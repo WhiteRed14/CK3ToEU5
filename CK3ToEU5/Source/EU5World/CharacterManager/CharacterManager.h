@@ -114,6 +114,22 @@ class CharacterManager
 		 int yearShift,
 		 const date& startDate,
 		 bool mayCreateCultures = true);
+	void importRuler(const std::string& tag,
+		 Country& country,
+		 CultureManager& cultureManager,
+		 const mappers::TraitMapper& traitMapper,
+		 const RegionManager& regionManager,
+		 const EU5LocalizationLoader& eu5Localizations,
+		 int yearShift,
+		 const date& startDate);
+	void importConsortAndHeir(const CK3::Character& ruler,
+		 Country& country,
+		 CultureManager& cultureManager,
+		 const mappers::TraitMapper& traitMapper,
+		 const RegionManager& regionManager,
+		 const EU5LocalizationLoader& eu5Localizations,
+		 int yearShift,
+		 const date& startDate);
 	std::string importDynasty(const CK3::House& ownHouse, const std::string& home, long long memberID);
 	std::string getFirstNameKey(const CK3::Character& ck3Character, const EU5LocalizationLoader& eu5Localizations);
 	std::string getRegnalNameKey(const CK3::Character& ck3Character,

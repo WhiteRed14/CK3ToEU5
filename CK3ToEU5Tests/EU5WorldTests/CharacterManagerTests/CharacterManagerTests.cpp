@@ -151,6 +151,44 @@ TEST(EU5World_CharacterManagerTests, cadetBranchesJoinTheirDynastysMainHouse)
 	EXPECT_EQ("krakow", piasts->home);
 }
 
+TEST(EU5World_CharacterManagerTests, aRulerWhoIsAlsoAnotherRealmsHeirComesFromTheirOwnRealm)
+{
+	// Tomasz rules Poland and is heir to Brittany, whose tag comes first. He is still born in his own capital, Poznan, and his
+	// Piasts are at home there, not in Brittany.
+	std::stringstream dynastyInput;
+	dynastyInput << "dynasty_house={ 1590={ localized_name=\"Piast\" dynasty=1590 head_of_house=2 } }\n";
+	dynastyInput << "dynasties={ 1590={ key=699 } }\n";
+	CK3::DynastyManager dynastyManager;
+	dynastyManager.loadDynasties(dynastyInput);
+	dynastyManager.linkDynasties();
+	dynastyManager.localizeHouses(CK3::LocalizationLoader(), CK3::HouseNameLoader());
+
+	std::stringstream input;
+	input << "1={ first_name=\"Alain\" birth=1080.1.1 }\n";
+	input << "2={ first_name=\"Tomasz\" birth=1091.1.30 }\n";
+	CK3::CharacterManager ck3Characters;
+	ck3Characters.loadCharacters(input);
+	ck3Characters.getCharacter(2)->setHouse(dynastyManager.getHouse(1590));
+	const std::map<std::string, std::shared_ptr<EU5::Country>> countries{{"BRI", makeRealm("BRI", ck3Characters.getCharacter(1))},
+		 {"POL", makeRealm("POL", ck3Characters.getCharacter(2))}};
+	countries.at("BRI")->getDetails().capital = "vannes";
+	countries.at("BRI")->getSourceTitle()->setHeirs({ck3Characters.getCharacter(2)});
+	countries.at("POL")->getDetails().capital = "poznan";
+
+	EU5::CultureManager cultureManager;
+	const mappers::TraitMapper traitMapper;
+	EU5::CharacterManager characterManager;
+	characterManager.importRulers(countries, cultureManager, traitMapper, {}, {}, date("1326.1.1"), date("1326.1.1"));
+
+	EXPECT_EQ("ck3_2", countries.at("BRI")->getDetails().heir);
+	EXPECT_EQ("ck3_2", countries.at("POL")->getDetails().ruler);
+	const auto& tomasz = findCharacter(characterManager.getCharacters(), "ck3_2");
+	EXPECT_EQ("poznan", tomasz->getDetails().birthLocation);
+	EXPECT_EQ("POL", tomasz->getDetails().tag);
+	ASSERT_EQ(1, characterManager.getDynasties().size());
+	EXPECT_EQ("poznan", characterManager.getDynasties().front().home);
+}
+
 TEST(EU5World_CharacterManagerTests, parentsAreWrittenBeforeTheirChildren)
 {
 	const auto son = std::make_shared<EU5::Character>("son");

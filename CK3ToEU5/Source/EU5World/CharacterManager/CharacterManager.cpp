@@ -30,47 +30,83 @@ void EU5::CharacterManager::importRulers(const std::map<std::string, std::shared
 	else if (yearShift < 0)
 		Log(LogLevel::Info) << "<> The game starts " << -yearShift << " years before the save. Birthdays move with it.";
 
-	for (const auto& [tag, country]: countries)
-	{
-		const auto& title = country->getSourceTitle();
-		if (!title)
-			continue;
-		auto& details = country->getDetails();
-		const auto& ruler = title->getHolder();
-		if (!ruler || ruler->isDead())
-			continue;
-		details.ruler = importCharacter(*ruler, *country, cultureManager, traitMapper, regionManager, eu5Localizations, yearShift, startDate);
-		const auto& eu5Ruler = getCharacter(details.ruler);
-		// A ruler of several realms (a personal union) belongs to the one of their primary title.
-		if (const auto& primary = ruler->getPrimaryTitle(); primary && primary->getName() == title->getName())
-			eu5Ruler->getDetails().tag = tag;
-		// CK3's title date is the day its holder got it: the start of the reign. EU5 allows a ruler more traits the longer they have
-		// reigned (see rulerTraitSlots), so the mapper may hand out only as many.
-		auto slots = 0;
-		if (title->getCreationDate() != date())
-		{
-			details.reignStart = pickReignStart(title->getCreationDate(), ruler->getBirthDate(), yearShift, startDate);
-			slots = rulerTraitSlots(*details.reignStart, startDate);
-		}
-		if (slots > 0) // The mapper takes 0 for "no limit".
-			eu5Ruler->getDetails().rulerTraits = traitMapper.getEU5Traits("ruler", ruler->getTraits(), slots);
-
-		if (const auto& spouse = ruler->getSpouse(); spouse && !spouse->isDead())
-		{
-			details.consort = importCharacter(*spouse, *country, cultureManager, traitMapper, regionManager, eu5Localizations, yearShift, startDate);
-			// Each is the other's spouse: EU5 wants the marriage on both characters.
-			eu5Ruler->getDetails().spouse = details.consort;
-			getCharacter(details.consort)->getDetails().spouse = details.ruler;
-		}
-
-		for (const auto& heir: title->getHeirs())
-			if (heir && !heir->isDead() && heir->getID() != ruler->getID())
-			{
-				details.heir = importCharacter(*heir, *country, cultureManager, traitMapper, regionManager, eu5Localizations, yearShift, startDate);
-				break;
-			}
-	}
+	// Whoever comes along first is made where they first come from: born in that country's capital, of the culture found there, and
+	// their dynasty at home there. So rulers come before consorts and heirs (the Emperor may be heir to Brittany too), and a ruler of
+	// several realms (a personal union) comes first with the realm of their primary title, to which they belong.
+	const auto& rulerOf = [](const Country& country) -> std::shared_ptr<CK3::Character> {
+		const auto& title = country.getSourceTitle();
+		if (!title || !title->getHolder() || title->getHolder()->isDead())
+			return nullptr;
+		return title->getHolder();
+	};
+	const auto& ruledAsPrimary = [&rulerOf](const Country& country) {
+		const auto& ruler = rulerOf(country);
+		const auto& primary = ruler ? ruler->getPrimaryTitle() : nullptr;
+		return primary && primary->getName() == country.getSourceTitle()->getName();
+	};
+	for (const auto primaryFirst: {true, false})
+		for (const auto& [tag, country]: countries)
+			if (rulerOf(*country) && ruledAsPrimary(*country) == primaryFirst)
+				importRuler(tag, *country, cultureManager, traitMapper, regionManager, eu5Localizations, yearShift, startDate);
+	for (const auto& country: countries | std::views::values)
+		if (const auto& ruler = rulerOf(*country))
+			importConsortAndHeir(*ruler, *country, cultureManager, traitMapper, regionManager, eu5Localizations, yearShift, startDate);
 	Log(LogLevel::Info) << "<> " << characters.size() << " characters of " << dynasties.size() << " dynasties come along.";
+}
+
+void EU5::CharacterManager::importRuler(const std::string& tag,
+	 Country& country,
+	 CultureManager& cultureManager,
+	 const mappers::TraitMapper& traitMapper,
+	 const RegionManager& regionManager,
+	 const EU5LocalizationLoader& eu5Localizations,
+	 const int yearShift,
+	 const date& startDate)
+{
+	const auto& title = country.getSourceTitle();
+	const auto& ruler = title->getHolder();
+	auto& details = country.getDetails();
+	details.ruler = importCharacter(*ruler, country, cultureManager, traitMapper, regionManager, eu5Localizations, yearShift, startDate);
+	const auto& eu5Ruler = getCharacter(details.ruler);
+	// A ruler of several realms (a personal union) belongs to the one of their primary title.
+	if (const auto& primary = ruler->getPrimaryTitle(); primary && primary->getName() == title->getName())
+		eu5Ruler->getDetails().tag = tag;
+	// CK3's title date is the day its holder got it: the start of the reign. EU5 allows a ruler more traits the longer they have
+	// reigned (see rulerTraitSlots), so the mapper may hand out only as many.
+	auto slots = 0;
+	if (title->getCreationDate() != date())
+	{
+		details.reignStart = pickReignStart(title->getCreationDate(), ruler->getBirthDate(), yearShift, startDate);
+		slots = rulerTraitSlots(*details.reignStart, startDate);
+	}
+	if (slots > 0) // The mapper takes 0 for "no limit".
+		eu5Ruler->getDetails().rulerTraits = traitMapper.getEU5Traits("ruler", ruler->getTraits(), slots);
+}
+
+void EU5::CharacterManager::importConsortAndHeir(const CK3::Character& ruler,
+	 Country& country,
+	 CultureManager& cultureManager,
+	 const mappers::TraitMapper& traitMapper,
+	 const RegionManager& regionManager,
+	 const EU5LocalizationLoader& eu5Localizations,
+	 const int yearShift,
+	 const date& startDate)
+{
+	auto& details = country.getDetails();
+	if (const auto& spouse = ruler.getSpouse(); spouse && !spouse->isDead())
+	{
+		details.consort = importCharacter(*spouse, country, cultureManager, traitMapper, regionManager, eu5Localizations, yearShift, startDate);
+		// Each is the other's spouse: EU5 wants the marriage on both characters.
+		getCharacter(details.ruler)->getDetails().spouse = details.consort;
+		getCharacter(details.consort)->getDetails().spouse = details.ruler;
+	}
+
+	for (const auto& heir: country.getSourceTitle()->getHeirs())
+		if (heir && !heir->isDead() && heir->getID() != ruler.getID())
+		{
+			details.heir = importCharacter(*heir, country, cultureManager, traitMapper, regionManager, eu5Localizations, yearShift, startDate);
+			break;
+		}
 }
 
 void EU5::CharacterManager::importFamilies(const std::map<std::string, std::shared_ptr<Country>>& countries,
