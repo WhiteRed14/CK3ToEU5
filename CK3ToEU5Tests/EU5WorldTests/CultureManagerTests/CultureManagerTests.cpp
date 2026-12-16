@@ -13,6 +13,7 @@ EU5::CultureManager prepareManager()
 	std::stringstream cultureRules;
 	cultureRules << "link = { eu5 = french ck3 = french }\n";
 	cultureRules << "link = { eu5 = swedish ck3 = swedish }\n";
+	cultureRules << "link = { eu5 = french ck3 = Burgundian }\n"; // a rule for an in-game culture EU5 has a namesake of
 	mappers::CultureMapper cultureMapper;
 	cultureMapper.loadMappingRules(cultureRules);
 
@@ -34,6 +35,9 @@ EU5::CultureManager prepareManager()
 	std::stringstream eu5Cultures;
 	eu5Cultures << "french = { language = french_language color = rgb { 1 2 3 } tags = { french_gfx european_gfx } culture_groups = { french_group } }\n";
 	eu5Cultures << "uyghur = { language = turkic_language tags = { turkic_gfx } culture_groups = { turkic_group } }\n";
+	eu5Cultures << "silesian = { language = polish_language tags = { slavic_gfx } culture_groups = { bohemian_group polish_group slavic_group } }\n";
+	eu5Cultures << "uzbek_culture = { language = turkic_language culture_groups = { turkic_group } }\n";
+	eu5Cultures << "burgundian = { language = french_language culture_groups = { french_group } }\n";
 	EU5::CultureLoader cultureLoader;
 	cultureLoader.loadCultures(eu5Cultures, commonItems::Color::Factory());
 
@@ -78,6 +82,61 @@ TEST(EU5World_CultureManagerTests, aDivergentCultureLooksLikeItsParent)
 	// Asked again, it's the same culture.
 	EXPECT_EQ("ck3_walloon", manager.matchCulture(*walloon, "catholic", {}, "BRB"));
 	EXPECT_EQ(1, manager.getNewCultures().size());
+}
+
+TEST(EU5World_CultureManagerTests, anInGameCultureNamedLikeAnEU5CultureBecomesIt)
+{
+	auto manager = prepareManager();
+	const auto& silesian = makeCulture("name=\"Silesian\" language=language_west_slavic heritage=heritage_west_slavic", 7);
+	const auto& uzbek = makeCulture("name=\"Uzbek\" language=language_turkic heritage=heritage_turkic", 8);
+
+	EXPECT_EQ("silesian", manager.matchCulture(*silesian, "catholic", {}, "SIL"));
+	EXPECT_EQ("uzbek_culture", manager.matchCulture(*uzbek, "sunni", {}, "UZB"));
+	EXPECT_EQ("silesian", manager.findCulture(*silesian, "catholic", {}, "SIL"));
+	EXPECT_TRUE(manager.getNewCultures().empty());
+}
+
+TEST(EU5World_CultureManagerTests, anInGameCultureIsKnownByItsEnglishName)
+{
+	auto manager = prepareManager();
+	const auto& silesian = makeCulture("name=\"Ślązacy\" language=language_west_slavic heritage=heritage_west_slavic", 7);
+	silesian->setLocalizedNames({{"english", "Silesian"}, {"polish", "Ślązacy"}});
+
+	EXPECT_EQ("silesian", manager.matchCulture(*silesian, "catholic", {}, "SIL"));
+	EXPECT_TRUE(manager.getNewCultures().empty());
+}
+
+TEST(EU5World_CultureManagerTests, aRuleBeatsAnEU5CultureOfTheSameName)
+{
+	auto manager = prepareManager();
+	const auto& burgundian = makeCulture("name=\"Burgundian\" language=language_oil heritage=heritage_frankish", 9);
+
+	EXPECT_EQ("french", manager.matchCulture(*burgundian, "catholic", {}, "BUR"));
+	EXPECT_TRUE(manager.getNewCultures().empty());
+}
+
+TEST(EU5World_CultureManagerTests, aBaseCultureIsNotTakenForAnEU5CultureOfTheSameName)
+{
+	auto manager = prepareManager();
+	const auto& uzbek = makeCulture("culture_template=uzbek name=uzbek language=language_turkic heritage=heritage_turkic", 10);
+
+	EXPECT_EQ("ck3_uzbek", manager.matchCulture(*uzbek, "sunni", {}, "UZB"));
+	EXPECT_EQ(1, manager.getNewCultures().size());
+}
+
+TEST(EU5World_CultureManagerTests, aHybridOfAnInGameNamesakeLooksLikeTheEU5Culture)
+{
+	auto manager = prepareManager();
+	const auto& silesian = makeCulture("name=\"Silesian\" language=language_west_slavic heritage=heritage_west_slavic", 7);
+	const auto& hybrid = makeCulture("name=\"Dano-Silesian\" language=language_west_slavic heritage=heritage_west_slavic", 11);
+	hybrid->setParents({silesian});
+
+	EXPECT_EQ("ck3_dano_silesian", manager.matchCulture(*hybrid, "catholic", {}, "SIL"));
+	ASSERT_EQ(1, manager.getNewCultures().size());
+	const auto& newCulture = manager.getNewCultures().front();
+	EXPECT_EQ("polish_language", newCulture.language);
+	EXPECT_THAT(newCulture.cultureGroups, testing::ElementsAre("bohemian_group", "polish_group", "slavic_group"));
+	EXPECT_THAT(newCulture.tags, testing::ElementsAre("slavic_gfx"));
 }
 
 TEST(EU5World_CultureManagerTests, anUnmappedCultureFindsItsFamilyThroughLanguageAndHeritage)

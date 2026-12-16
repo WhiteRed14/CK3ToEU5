@@ -93,8 +93,35 @@ std::optional<std::string> EU5::CultureManager::findCulture(const CK3::Culture& 
 	if (culture.getTemplate() && *culture.getTemplate() != culture.getName())
 		if (const auto& match = cultureMapper.cultureMatch(*culture.getTemplate(), eu5Religion, eu5Geography, eu5OwnerTag))
 			return match;
+	if (const auto& namesake = findNamesake(culture))
+		return namesake;
 	if (const auto& createdItr = createdCultures.find(culture.getID()); createdItr != createdCultures.end())
 		return createdItr->second;
+	return std::nullopt;
+}
+
+std::optional<std::string> EU5::CultureManager::findNamesake(const CK3::Culture& culture) const
+{
+	if (!culture.isDynamic())
+		return std::nullopt;
+	// The save has the name in the player's language; the English one, if we know it, is likelier to be EU5's key.
+	std::vector<std::string> names;
+	if (const auto& englishItr = culture.getLocalizedNames().find("english"); englishItr != culture.getLocalizedNames().end())
+		names.emplace_back(englishItr->second);
+	names.emplace_back(culture.getName());
+	for (const auto& name: names)
+	{
+		const auto& sanitized = CharacterManager::sanitizeKey(name);
+		if (sanitized.empty())
+			continue;
+		for (const auto& key: {sanitized, sanitized + "_culture"})
+			if (eu5Cultures.contains(key))
+			{
+				if (reportedNamesakes.insert(culture.getID()).second)
+					Log(LogLevel::Info) << "<> CK3 culture " << culture.getName() << " is EU5's " << key << ", by name.";
+				return key;
+			}
+	}
 	return std::nullopt;
 }
 
@@ -112,7 +139,9 @@ std::optional<std::string> EU5::CultureManager::findParentCulture(const CK3::Cul
 			continue;
 		if (const auto& match = cultureMapper.cultureMatch(parent->getName(), eu5Religion, eu5Geography, eu5OwnerTag); match && eu5Cultures.contains(*match))
 			return match;
-		if (const auto& match = findParentCulture(*parent, eu5Religion, eu5Geography, eu5OwnerTag, depth + 1))
+		if (const auto& namesake = findNamesake(*parent))
+			return namesake;
+		if (const auto& match = findParentCulture(*parent,eu5Religion, eu5Geography, eu5OwnerTag, depth + 1))
 			return match;
 	}
 	return std::nullopt;

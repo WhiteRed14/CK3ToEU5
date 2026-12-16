@@ -124,6 +124,9 @@ class CultureManager
 	[[nodiscard]] std::optional<std::string> getGroupLanguage(const std::string& cultureGroup) const;
 	// Its own dialect of its language, if CK3 gave it names. Points the culture at the dialect.
 	void makeDialect(const CK3::Culture& culture, NewCulture& newCulture);
+	// The EU5 culture an in-game culture is named for (Silesian is silesian, Uzbek is uzbek_culture), when no rule maps it. Base
+	// cultures are left to the rules: their keys may match EU5's by chance (CK3's Caucasian avar, EU5's Pannonian avar_culture).
+	[[nodiscard]] std::optional<std::string> findNamesake(const CK3::Culture& culture) const;
 	[[nodiscard]] std::optional<std::string> findParentCulture(const CK3::Culture& culture,
 		 const std::string& eu5Religion,
 		 const std::set<std::string>& eu5Geography,
@@ -139,6 +142,7 @@ class CultureManager
 	std::map<std::string, Religion> eu5Religions;
 
 	std::map<long long, std::optional<std::string>> createdCultures; // CK3 culture id -> our new culture, or nothing if we couldn't
+	mutable std::set<long long> reportedNamesakes;						  // CK3 culture ids whose namesake is logged already
 	std::vector<NewCulture> newCultures;
 	std::vector<NewDialect> newDialects;
 	std::map<std::string, std::string> speakableAs;										  // language -> the dialect a culture names to speak it
