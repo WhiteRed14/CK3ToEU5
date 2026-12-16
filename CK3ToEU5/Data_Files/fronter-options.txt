@@ -222,6 +222,37 @@ option = {
 		}
 	}
 }
+option = { #Which locations become towns and cities
+	name = town_ranks
+	displayName = TOWNRANKS
+	tooltip = TOWNRANKSTIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = TOWNRANKS1
+			tooltip = TOWNRANKS1TIP
+			default = true
+		}
+		radioOption = {
+			name = 2
+			displayName = TOWNRANKS2
+			tooltip = TOWNRANKS2TIP
+			default = false
+		}
+		radioOption = {
+			name = 3
+			displayName = TOWNRANKS3
+			tooltip = TOWNRANKS3TIP
+			default = false
+		}
+		radioOption = {
+			name = 4
+			displayName = TOWNRANKS4
+			tooltip = TOWNRANKS4TIP
+			default = false
+		}
+	}
+}
 option = { #Who has discovered the lands CK3 knew
 	name = discoveredBy
 	displayName = DISCOVEREDBY

@@ -73,7 +73,7 @@ class World
 
   private:
 	void loadEU5Installation(const Configuration& configuration);
-	void loadMappers(const CK3::World& sourceWorld, Configuration::CULTURES cultures);
+	void loadMappers(const CK3::World& sourceWorld, Configuration::CULTURES cultures, Configuration::TOWNRANKS townRanks);
 	void setStartDate(const Configuration& configuration, const CK3::World& sourceWorld);
 	void convertCK3World(const CK3::World& sourceWorld, const Configuration::ConfigBlock& config);
 	// The steps of convertCK3World, in this order.

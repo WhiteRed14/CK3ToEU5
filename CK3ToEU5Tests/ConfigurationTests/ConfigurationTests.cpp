@@ -143,6 +143,7 @@ TEST(ConfigurationTests, OptionsDefaultToFronterDefaults)
 	EXPECT_EQ(Configuration::CELESTIAL::Beijing, configuration.configBlock.celestial);
 	EXPECT_EQ(Configuration::SPLITVASSALS::Mapper, configuration.configBlock.splitVassals);
 	EXPECT_EQ(Configuration::DEVELOPMENT::Import, configuration.configBlock.development);
+	EXPECT_EQ(Configuration::TOWNRANKS::Rules, configuration.configBlock.townRanks);
 	EXPECT_EQ(Configuration::DISCOVEREDBY::Vanilla, configuration.configBlock.discoveredBy);
 	EXPECT_EQ(Configuration::TRIBALCONFEDERATIONS::Keep, configuration.configBlock.tribalConfederations);
 	EXPECT_EQ(Configuration::CULTURES::OneToOne, configuration.configBlock.cultures);
@@ -162,6 +163,7 @@ TEST(ConfigurationTests, OptionsCanBeSet)
 	configurationInput << "celestial_emperor = \"4\"\n";
 	configurationInput << "split_vassals = \"2\"\n";
 	configurationInput << "development = \"2\"\n";
+	configurationInput << "town_ranks = \"4\"\n";
 	configurationInput << "discoveredBy = \"2\"\n";
 	configurationInput << "tribalConfederations = \"2\"\n";
 	configurationInput << "cultures = \"3\"\n";
@@ -177,6 +179,7 @@ TEST(ConfigurationTests, OptionsCanBeSet)
 	EXPECT_EQ(Configuration::CELESTIAL::Destroy, configuration.configBlock.celestial);
 	EXPECT_EQ(Configuration::SPLITVASSALS::No, configuration.configBlock.splitVassals);
 	EXPECT_EQ(Configuration::DEVELOPMENT::Vanilla, configuration.configBlock.development);
+	EXPECT_EQ(Configuration::TOWNRANKS::Development, configuration.configBlock.townRanks);
 	EXPECT_EQ(Configuration::DISCOVEREDBY::Dynamic, configuration.configBlock.discoveredBy);
 	EXPECT_EQ(Configuration::TRIBALCONFEDERATIONS::Leave, configuration.configBlock.tribalConfederations);
 	EXPECT_EQ(Configuration::CULTURES::Vanilla, configuration.configBlock.cultures);

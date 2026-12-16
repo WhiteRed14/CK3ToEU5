@@ -262,9 +262,42 @@ std::map<std::string, std::string> EU5::LocationManager::allotRanks(std::vector<
 	return ranks;
 }
 
+std::map<std::string, std::string> EU5::LocationManager::allotRanksByDevelopment(std::vector<TownCandidate> candidates, int cities, int towns)
+{
+	// The cities go to the most developed who may be one. Then the towns: capitals first, as a realm is ruled from somewhere, then the
+	// most developed of the rest, would-be cities past the quota among them on an equal footing.
+	std::ranges::sort(candidates, [](const TownCandidate& lhs, const TownCandidate& rhs) {
+		return std::tie(rhs.development, lhs.location) < std::tie(lhs.development, rhs.location);
+	});
+	std::map<std::string, std::string> ranks;
+	for (const auto& candidate: candidates)
+		if (candidate.wantedRank >= 2 && cities > 0)
+		{
+			ranks.emplace(candidate.location, "city");
+			--cities;
+		}
+
+	std::ranges::stable_sort(candidates, [](const TownCandidate& lhs, const TownCandidate& rhs) {
+		return lhs.capital && !rhs.capital;
+	});
+	for (const auto& candidate: candidates)
+	{
+		if (ranks.contains(candidate.location))
+			continue;
+		if ((candidate.wantedRank >= 1 && towns > 0) || candidate.capital)
+		{
+			ranks.emplace(candidate.location, "town");
+			--towns; // More capitals than towns would leave the quota below zero: then only capitals are towns.
+		}
+	}
+	return ranks;
+}
+
 void EU5::LocationManager::importTowns(const std::map<std::string, VanillaBlock>& vanillaLocationSetups,
 	 const mappers::LocationRankMapper& locationRankMapper,
-	 const std::set<std::string>& capitals)
+	 const mappers::DevWeightsMapper& devWeightsMapper,
+	 const std::set<std::string>& capitals,
+	 const Configuration::TOWNRANKS townRanks)
 {
 	Log(LogLevel::Info) << "-> Raising towns where CK3 built them.";
 
@@ -290,10 +323,14 @@ void EU5::LocationManager::importTowns(const std::map<std::string, VanillaBlock>
 				 getRankOrder(locationRankMapper.getEU5LocationRank(province->getHoldingType(), buildings, candidate.capital, candidate.prosperity)));
 			candidate.buildings = std::max(candidate.buildings, buildings);
 		}
+		candidate.development = weighDevelopment(name, devWeightsMapper);
+		if (townRanks == Configuration::TOWNRANKS::Development)
+			candidate.wantedRank = 2; // Anyone may be a city; development alone decides.
 		candidates.emplace_back(candidate);
 	}
 
-	const auto& ranks = allotRanks(candidates, vanillaCities, vanillaTowns);
+	const auto& ranks = townRanks == Configuration::TOWNRANKS::Rules ? allotRanks(candidates, vanillaCities, vanillaTowns)
+																							: allotRanksByDevelopment(candidates, vanillaCities, vanillaTowns);
 	for (const auto& [name, rank]: ranks)
 	{
 		const auto& location = locations.at(name);
@@ -453,6 +490,21 @@ std::vector<std::string> EU5::LocationManager::pickBuildings(const std::map<std:
 	return picked;
 }
 
+double EU5::LocationManager::weighDevelopment(const std::string& location, const mappers::DevWeightsMapper& devWeightsMapper) const
+{
+	const auto& provinces = sourceProvinces.at(location);
+	if (provinces.empty())
+		return 0.0;
+	// Several baronies on one location are one bigger place, not several places on top of each other: we take their average.
+	const auto total = std::accumulate(provinces.begin(), provinces.end(), 0.0, [&devWeightsMapper](double sum, const auto& province) {
+		// An empty barony is land, not a holding.
+		const auto holdingless = province->getHoldingType().empty() ? devWeightsMapper.getDevFromHolding() : 0.0;
+		return sum + devWeightsMapper.getBaronyDevelopment(province->getProvinceSize(), province->countBuildings()) - holdingless;
+	});
+	// Prosperity is the county's, and counts once however many baronies the location has.
+	return total / static_cast<double>(provinces.size()) + getProsperity(location) * devWeightsMapper.getDevFromProsperity();
+}
+
 void EU5::LocationManager::importDevelopment(const mappers::DevWeightsMapper& devWeightsMapper,
 	 DevelopmentManager& developmentManager,
 	 const RegionManager& regionManager)
@@ -460,17 +512,9 @@ void EU5::LocationManager::importDevelopment(const mappers::DevWeightsMapper& de
 	Log(LogLevel::Info) << "-> Weighing CK3's development.";
 	for (const auto& [name, location]: locations)
 	{
-		const auto& provinces = sourceProvinces.at(name);
-		if (provinces.empty())
+		if (sourceProvinces.at(name).empty())
 			continue;
-		// Several baronies on one location are one bigger place, not several places on top of each other: we take their average.
-		const auto total = std::accumulate(provinces.begin(), provinces.end(), 0.0, [&devWeightsMapper](double sum, const auto& province) {
-			// An empty barony is land, not a holding.
-			const auto holdingless = province->getHoldingType().empty() ? devWeightsMapper.getDevFromHolding() : 0.0;
-			return sum + devWeightsMapper.getBaronyDevelopment(province->getProvinceSize(), province->countBuildings()) - holdingless;
-		});
-		// Prosperity is the county's, and counts once however many baronies the location has.
-		const auto development = total / static_cast<double>(provinces.size()) + getProsperity(name) * devWeightsMapper.getDevFromProsperity();
+		const auto development = weighDevelopment(name, devWeightsMapper);
 		location->setDevelopment(development);
 		developmentManager.setGeographicDevelopment(name, development, regionManager);
 	}

@@ -8,7 +8,7 @@ EU5::World::World(const Configuration& configuration, const CK3::World& sourceWo
 	Log(LogLevel::Progress) << "45 %";
 
 	loadEU5Installation(configuration);
-	loadMappers(sourceWorld, configuration.configBlock.cultures);
+	loadMappers(sourceWorld, configuration.configBlock.cultures, configuration.configBlock.townRanks);
 	setStartDate(configuration, sourceWorld);
 	Log(LogLevel::Progress) << "55 %";
 
@@ -94,7 +94,7 @@ void EU5::World::assignDiscovery(const std::set<std::string>& convertedLocations
 	Log(LogLevel::Info) << "<> CK3's map spans " << discoveryManager.getCK3Regions().size() << " EU5 regions.";
 }
 
-void EU5::World::loadMappers(const CK3::World& sourceWorld, const Configuration::CULTURES cultures)
+void EU5::World::loadMappers(const CK3::World& sourceWorld, const Configuration::CULTURES cultures, const Configuration::TOWNRANKS townRanks)
 {
 	Log(LogLevel::Info) << "-> Loading the mappings.";
 	provinceMapper.loadProvinceMappings(mappers::ProvinceMapper::getMappingsFileForMods("configurables", sourceWorld.getMods()));
@@ -117,6 +117,9 @@ void EU5::World::loadMappers(const CK3::World& sourceWorld, const Configuration:
 	religionGroupMapper.loadMappingRules("configurables/religion_group_map.txt");
 	cultureManager.loadEU5Religions(religionLoader, religionGroupMapper);
 	cultureManager.loadNameLists(sourceWorld.getNameListLoader());
+	// First match wins, so the extra rules go first.
+	if (townRanks == Configuration::TOWNRANKS::RulesByDevelopmentBigCastles)
+		locationRankMapper.loadMappingRules("configurables/location_rank_map_big_castles.txt");
 	locationRankMapper.loadMappingRules("configurables/location_rank_map.txt");
 	buildingMapper.loadMappingRules("configurables/building_map.txt");
 	devWeightsMapper.loadMappingRules("configurables/dev_weights.txt");
@@ -218,7 +221,7 @@ void EU5::World::convertLocations(const Configuration::ConfigBlock& config)
 		locationManager.assignDeJureCores(countryManager.getCountries());
 	else
 		Log(LogLevel::Info) << "<> No cores on de jure land, per configuration.";
-	locationManager.importTowns(vanillaSetup.getLocationSetups(), locationRankMapper, countryManager.getCapitals());
+	locationManager.importTowns(vanillaSetup.getLocationSetups(), locationRankMapper, devWeightsMapper, countryManager.getCapitals(), config.townRanks);
 	locationManager.importBuildings(buildingMapper, buildingTypeLoader, locationTemplateLoader, defaultMapParser);
 	locationManager.fillEmptyTowns(vanillaSetup.getLocationSetups(), regionManager, defaultMapParser);
 	if (config.development == Configuration::DEVELOPMENT::Import)

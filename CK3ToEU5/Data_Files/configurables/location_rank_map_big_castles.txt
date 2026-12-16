@@ -1,0 +1,8 @@
+# Extra location rank rules for town_ranks = 3 ("the biggest castles may be cities"). They are read before
+# location_rank_map.txt, so they come first; same format, first match wins. See location_rank_map.txt for the keys.
+#
+# CK3's county and duchy capitals are mostly castles, and location_rank_map.txt lets only city holdings and realm capitals be
+# cities. With districts, a big castle capital has far more building levels than any city holding: in an 1140 save Krakow's castle
+# had 58 and Prague's 67, while the best city holding had 44 (99% of castles stay under 55).
+
+link = { eu5 = city min_buildings = 45 min_prosperity = 60 }

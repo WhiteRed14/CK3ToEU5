@@ -190,6 +190,43 @@ TEST(EU5World_LocationManagerTests, capitalsCountAgainstTheQuotaAndProsperityBre
 	EXPECT_FALSE(ranks.contains("kalmar"));
 }
 
+TEST(EU5World_LocationManagerTests, byDevelopmentTheMostDevelopedGoFirst)
+{
+	// Krakow, a castle the rules let be a town only, is far more developed than the city holdings around it.
+	const std::vector<EU5::TownCandidate> candidates{
+		 {"poznan", 2, 40, true, 50, 53.0},
+		 {"plock", 2, 30, false, 60, 50.0},
+		 {"sandomierz", 2, 30, false, 90, 30.0},
+		 {"krakow", 1, 58, false, 62, 71.0},
+		 {"kalisz", 1, 12, false, 95, 25.0},
+		 {"gniezno", 0, 20, false, 40, 29.0},
+	};
+
+	const auto& ranks = EU5::LocationManager::allotRanksByDevelopment(candidates, 1, 3);
+
+	EXPECT_EQ("city", ranks.at("poznan"));		  // the most developed of those who may be cities
+	EXPECT_EQ("town", ranks.at("plock"));		  // a would-be city past the quota
+	EXPECT_EQ("town", ranks.at("krakow"));		  // before the more prosperous but smaller
+	EXPECT_EQ("town", ranks.at("sandomierz"));	  // a would-be city past the quota, ahead of Kalisz by development
+	EXPECT_FALSE(ranks.contains("kalisz"));	  // the quota is full
+	EXPECT_FALSE(ranks.contains("gniezno")); // the rules don't let it be one
+}
+
+TEST(EU5World_LocationManagerTests, byDevelopmentACapitalIsSureOfATownButNotOfACity)
+{
+	const std::vector<EU5::TownCandidate> candidates{
+		 {"uppsala", 2, 20, true, 30, 20.0},
+		 {"visby", 2, 30, false, 80, 40.0},
+		 {"sigtuna", 1, 12, false, 20, 30.0},
+	};
+
+	const auto& ranks = EU5::LocationManager::allotRanksByDevelopment(candidates, 1, 1);
+
+	EXPECT_EQ("city", ranks.at("visby"));
+	EXPECT_EQ("town", ranks.at("uppsala")); // the capital takes the one town
+	EXPECT_FALSE(ranks.contains("sigtuna"));
+}
+
 TEST(EU5World_LocationManagerTests, onlyTheHighestBuiltBuildingsStay)
 {
 	const auto& picked = EU5::LocationManager::pickBuildings({{"barracks", 2}, {"marketplace", 5}, {"temple", 3}, {"castle", 1}}, 2);

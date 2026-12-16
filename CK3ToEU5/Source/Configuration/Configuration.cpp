@@ -213,6 +213,22 @@ void Configuration::registerKeys()
 		}
 		Log(LogLevel::Info) << "Development: " << static_cast<int>(configBlock.development);
 	});
+	registerKeyword("town_ranks", [this](std::istream& theStream) {
+		const auto townRanksString = commonItems::getString(theStream);
+		try
+		{
+			const auto townRanks = std::stoi(townRanksString);
+			if (townRanks >= static_cast<int>(TOWNRANKS::Rules) && townRanks <= static_cast<int>(TOWNRANKS::Development))
+				configBlock.townRanks = static_cast<TOWNRANKS>(townRanks);
+			else
+				Log(LogLevel::Warning) << "Town ranks option " << townRanksString << " is unknown, defaulting to the rules.";
+		}
+		catch (const std::exception&)
+		{
+			Log(LogLevel::Warning) << "Town ranks option " << townRanksString << " is garbage, defaulting to the rules.";
+		}
+		Log(LogLevel::Info) << "Town ranks: " << static_cast<int>(configBlock.townRanks);
+	});
 	registerKeyword("discoveredBy", [this](std::istream& theStream) {
 		const auto discoveredByString = commonItems::getString(theStream);
 		try

@@ -2,6 +2,7 @@
 #define EU5_LOCATION_MANAGER_H
 #include "BuildingMapper/BuildingMapper.h"
 #include "BuildingTypeLoader/BuildingTypeLoader.h"
+#include "Configuration.h"
 #include "CultureManager/EU5CultureManager.h"
 #include "DefaultMapParser/DefaultMapParser.h"
 #include "DevWeightsMapper/DevWeightsMapper.h"
@@ -46,7 +47,8 @@ struct TownCandidate
 	int wantedRank = 0; // 0 rural, 1 town, 2 city: what the location rank mappings make of its best barony
 	int buildings = 0;  // of its best barony
 	bool capital = false;
-	int prosperity = 0; // of its CK3 county, 0-100
+	int prosperity = 0;		// of its CK3 county, 0-100
+	double development = 0; // as importDevelopment weighs it
 };
 
 class LocationManager
@@ -63,7 +65,9 @@ class LocationManager
 		 bool keepVanillaPeoples = false);
 	void importTowns(const std::map<std::string, VanillaBlock>& vanillaLocationSetups,
 		 const mappers::LocationRankMapper& locationRankMapper,
-		 const std::set<std::string>& capitals);
+		 const mappers::DevWeightsMapper& devWeightsMapper,
+		 const std::set<std::string>& capitals,
+		 Configuration::TOWNRANKS townRanks = Configuration::TOWNRANKS::Rules);
 	// A country gets cores on its title's de jure land that others hold: where the county that took the location is de jure its.
 	void assignDeJureCores(const std::map<std::string, std::shared_ptr<Country>>& countries) const;
 	void importBuildings(const mappers::BuildingMapper& buildingMapper,
@@ -76,6 +80,8 @@ class LocationManager
 		 const RegionManager& regionManager,
 		 const DefaultMapParser& defaultMap);
 	void importDevelopment(const mappers::DevWeightsMapper& devWeightsMapper, DevelopmentManager& developmentManager, const RegionManager& regionManager);
+	// How developed CK3 left the location: its baronies' holdings, sizes and buildings, and its county's prosperity.
+	[[nodiscard]] double weighDevelopment(const std::string& location, const mappers::DevWeightsMapper& devWeightsMapper) const;
 
 	[[nodiscard]] const auto& getLocations() const { return locations; }
 	[[nodiscard]] std::set<std::string> getLocationNames() const;
@@ -89,6 +95,9 @@ class LocationManager
 	[[nodiscard]] static std::vector<Pop> convertPops(const VanillaBlock& vanillaPops, const std::string& culture, const std::string& religion);
 	// The best candidates take the cities, then the towns, as far as the quotas go. A would-be city past the quota still makes a town.
 	[[nodiscard]] static std::map<std::string, std::string> allotRanks(std::vector<TownCandidate> candidates, int cities, int towns);
+	// The same quotas, filled by development: the most developed who want a city take the cities; then capitals, and the most
+	// developed of the rest who want a town or a city, take the towns. Being a capital makes a town, not a city.
+	[[nodiscard]] static std::map<std::string, std::string> allotRanksByDevelopment(std::vector<TownCandidate> candidates, int cities, int towns);
 	// Each EU5 building CK3 built here, with the highest CK3 level behind it. One-of-a-kind buildings beat any level.
 	[[nodiscard]] static std::map<std::string, int> tallyBuildings(const std::vector<std::shared_ptr<CK3::Province>>& provinces,
 		 const mappers::BuildingMapper& buildingMapper);

@@ -72,6 +72,16 @@ class Configuration: commonItems::parser
 		Vanilla = 2 // EU5 says it.
 	};
 
+	// Which locations become EU5's towns and cities. EU5's own count of them in the converted land is the cap in every case, and a
+	// realm's capital is at least a town.
+	enum class TOWNRANKS
+	{
+		Rules = 1,							  // location_rank_map.txt says who may be one; then capitals, wanted rank, prosperity, buildings.
+		RulesByDevelopment = 2,			  // location_rank_map.txt says who may be one; the most developed go first.
+		RulesByDevelopmentBigCastles = 3, // The same, and location_rank_map_big_castles.txt lets the biggest castles be cities.
+		Development = 4					  // Anyone may be one: the most developed are the cities, the next the towns.
+	};
+
 	enum class DISCOVEREDBY
 	{
 		Vanilla = 1, // What vanilla knew, inherited by whoever took the capital.
@@ -102,6 +112,7 @@ class Configuration: commonItems::parser
 		CELESTIAL celestial = CELESTIAL::Beijing;
 		SPLITVASSALS splitVassals = SPLITVASSALS::Mapper;
 		DEVELOPMENT development = DEVELOPMENT::Import;
+		TOWNRANKS townRanks = TOWNRANKS::Rules;
 		DISCOVEREDBY discoveredBy = DISCOVEREDBY::Vanilla;
 		TRIBALCONFEDERATIONS tribalConfederations = TRIBALCONFEDERATIONS::Keep;
 		CULTURES cultures = CULTURES::OneToOne;
