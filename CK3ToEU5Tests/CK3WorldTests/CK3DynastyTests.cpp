@@ -75,6 +75,37 @@ TEST(CK3World_DynastyTests, housesAreLinkedToDynastiesAndCoats)
 	EXPECT_EQ("pattern_checkers.dds", manager.getDynasty(0)->getCoat()->getPattern());
 }
 
+TEST(CK3World_DynastyTests, dynastiesKnowTheirMainHouse)
+{
+	std::stringstream input;
+	input << "dynasty_house={\n";
+	// A dynasty of history: its main line shares its id; it has a cadet of history, naming no parent, and branches founded in game.
+	input << "\t1590={ name=\"dynn_Piast\" dynasty=1590 }\n";
+	input << "\t12271={ key=\"house_piast_silesia\" dynasty=1590 }\n";
+	input << "\t50000={ localized_name=\"Piast-Opava\" dynasty=1590 parent_dynasty_house=1590 }\n";
+	input << "\t50001={ localized_name=\"Piast-Raciborz\" dynasty=1590 parent_dynasty_house=50000 }\n";
+	// A dynasty founded in game: its one house of no parent is its main line, whatever the ids.
+	input << "\t60000={ localized_name=\"Bobsons\" dynasty=2 }\n";
+	input << "\t60001={ localized_name=\"Bobsons-Smith\" dynasty=2 parent_dynasty_house=60000 }\n";
+	// Two houses of no parent, neither of the dynasty's id: we can't tell.
+	input << "\t70000={ name=\"dynn_A\" dynasty=3 }\n";
+	input << "\t70001={ name=\"dynn_B\" dynasty=3 }\n";
+	input << "}\n";
+	input << "dynasties={ 1590={ key=699 } 2={ localized_name=\"Bobsons\" } 3={ key=5 } }\n";
+	CK3::DynastyManager manager;
+	manager.loadDynasties(input);
+
+	manager.linkDynasties();
+
+	EXPECT_EQ(50000, manager.getHouse(50001)->getParentHouseID());
+	EXPECT_FALSE(manager.getHouse(1590)->getParentHouseID());
+	ASSERT_TRUE(manager.getDynasty(1590)->getMainHouse());
+	EXPECT_EQ(1590, manager.getDynasty(1590)->getMainHouse()->getID());
+	ASSERT_TRUE(manager.getDynasty(2)->getMainHouse());
+	EXPECT_EQ(60000, manager.getDynasty(2)->getMainHouse()->getID());
+	EXPECT_FALSE(manager.getDynasty(3)->getMainHouse());
+}
+
 TEST(CK3World_DynastyTests, houseNamesAreAlwaysLocalized)
 {
 	// A house is named by a localized key, by its definition in common/dynasty_houses, or by what the player typed. A key never

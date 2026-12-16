@@ -14,7 +14,7 @@
 #include <vector>
 
 /* The people who rule CK3's realms come along: the ruler, the consort and the heir of every converted country, with their houses
- * as dynasties. So does the ruler's family: their parents, dead or alive, and their living children. Everyone knows their father
+ * as dynasties: a cadet branch as the main house of its dynasty, since EU5 has no branches. So does the ruler's family: their parents, dead or alive, and their living children. Everyone knows their father
  * and mother among those who came along, and parents come first in 05_characters.txt, as EU5 asks. Names are localization keys:
  * EU5's own where it has the name (name_birger), ours where it doesn't. Nicknames likewise: EU5's own, or EU5's under another key
  * (nickname_map.txt), or ours.
@@ -114,7 +114,7 @@ class CharacterManager
 		 int yearShift,
 		 const date& startDate,
 		 bool mayCreateCultures = true);
-	std::string importDynasty(const CK3::House& house, const std::string& home);
+	std::string importDynasty(const CK3::House& ownHouse, const std::string& home, long long memberID);
 	std::string getFirstNameKey(const CK3::Character& ck3Character, const EU5LocalizationLoader& eu5Localizations);
 	std::string getRegnalNameKey(const CK3::Character& ck3Character,
 		 const mappers::RegnalNameMapper& regnalNameMapper,

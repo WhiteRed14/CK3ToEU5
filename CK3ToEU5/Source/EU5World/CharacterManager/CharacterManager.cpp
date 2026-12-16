@@ -3,6 +3,7 @@
 #include "CharacterManager/CK3CharacterManager.h"
 #include "CountryManager/EU5Country.h"
 #include "CultureManager/CK3Culture.h"
+#include "DynastyManager/CK3Dynasty.h"
 #include "DynastyManager/CK3House.h"
 #include "LocationManager/LocationManager.h"
 #include "Log.h"
@@ -318,17 +319,28 @@ std::string EU5::CharacterManager::importCharacter(const CK3::Character& ck3Char
 	details.mil = toAbility(skills.martial, skills.prowess);
 
 	if (const auto& house = ck3Character.getHouse())
-		details.dynasty = importDynasty(*house, countryDetails.capital);
+		details.dynasty = importDynasty(*house, countryDetails.capital, ck3Character.getID());
 
 	characters.emplace_back(character);
 	importedCharacters.emplace(ck3Character.getID(), character->getKey());
 	return character->getKey();
 }
 
-std::string EU5::CharacterManager::importDynasty(const CK3::House& house, const std::string& home)
+std::string EU5::CharacterManager::importDynasty(const CK3::House& ownHouse, const std::string& home, const long long memberID)
 {
+	// EU5 has no cadet branches. A Piast-Opava is a Piast, unless we can't tell what the Piasts are called.
+	const auto& mainHouse = ownHouse.getDynasty() ? ownHouse.getDynasty()->getMainHouse() : nullptr;
+	const auto& house = mainHouse && !mainHouse->getLocalizedNames().empty() ? *mainHouse : ownHouse;
+	// A dynasty is at home where its first member we meet lives, unless we meet the head of its house: then it's where they live.
+	const auto isHead = house.getHeadID() == memberID;
+
 	if (const auto& importedItr = importedHouses.find(house.getID()); importedItr != importedHouses.end())
+	{
+		if (isHead && !home.empty())
+			if (const auto& dynastyItr = std::ranges::find(dynasties, importedItr->second, &Dynasty::key); dynastyItr != dynasties.end())
+				dynastyItr->home = home;
 		return importedItr->second;
+	}
 	if (house.getLocalizedNames().empty())
 	{
 		Log(LogLevel::Warning) << "House " << house.getID() << " has no name we could read. Its members go without a dynasty.";

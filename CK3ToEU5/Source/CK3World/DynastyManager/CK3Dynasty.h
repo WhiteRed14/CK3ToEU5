@@ -6,12 +6,14 @@
 /* dynasties={ dynasties={ 0={ key=2 prestige={ ... } coat_of_arms_id=1809 dynasty_head=57471 } } }
  *
  * Dynasties carry little: a key, a coat and a head. Their names are on their houses.
+ * The save doesn't say which house is the dynasty's main line; DynastyManager::linkDynasties works it out.
  */
 
 namespace CK3
 {
 class CoatOfArms;
 class Character;
+class House;
 class Dynasty: commonItems::parser
 {
   public:
@@ -26,8 +28,10 @@ class Dynasty: commonItems::parser
 
 	// linked data
 	[[nodiscard]] const auto& getCoat() const { return coat; }
+	[[nodiscard]] std::shared_ptr<House> getMainHouse() const { return mainHouse.lock(); } // the house its cadets branch off
 
 	void setCoat(const std::shared_ptr<CoatOfArms>& theCoat) { coat = theCoat; }
+	void setMainHouse(const std::shared_ptr<House>& theHouse) { mainHouse = theHouse; }
 
   private:
 	void registerKeys();
@@ -38,6 +42,7 @@ class Dynasty: commonItems::parser
 	std::optional<long long> headID;
 
 	std::shared_ptr<CoatOfArms> coat;
+	std::weak_ptr<House> mainHouse; // weak: the house holds its dynasty already.
 };
 } // namespace CK3
 

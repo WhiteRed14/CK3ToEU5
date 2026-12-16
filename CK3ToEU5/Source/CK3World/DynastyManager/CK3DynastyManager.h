@@ -34,6 +34,7 @@ class DynastyManager: commonItems::parser
 
   private:
 	void registerKeys();
+	void linkMainHouses() const;
 	[[nodiscard]] static std::string makeReadable(const std::string& key);
 
 	parser housesParser;

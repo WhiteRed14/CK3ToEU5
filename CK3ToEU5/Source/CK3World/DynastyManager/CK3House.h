@@ -6,6 +6,9 @@
 
 /* dynasties={ dynasty_house={ 1={ name="dynn_Villeneuve" prefix="dynnp_de" dynasty=1 head_of_house=57471 coat_of_arms_id=3 } } }
  *
+ * A cadet branch founded in game names the house it split from: parent_dynasty_house=1590. Cadets of history (house_piast_silesia)
+ * name none.
+ *
  * A house names itself in one of three ways:
  *   name="dynn_Orsini"			 - a localization key,
  *   key="house_hauteville"		 - a key into common/dynasty_houses, which then holds the name key,
@@ -31,6 +34,7 @@ class House: commonItems::parser
 	[[nodiscard]] const auto& getTypedName() const { return typedName; }
 	[[nodiscard]] const auto& getPrefixKey() const { return prefixKey; }
 	[[nodiscard]] const auto& getDynastyID() const { return dynastyID; }
+	[[nodiscard]] const auto& getParentHouseID() const { return parentHouseID; }
 	[[nodiscard]] const auto& getHeadID() const { return headID; }
 	[[nodiscard]] const auto& getCoatID() const { return coatID; }
 
@@ -58,6 +62,7 @@ class House: commonItems::parser
 	std::string typedName;
 	std::string prefixKey;
 	std::optional<long long> dynastyID;
+	std::optional<long long> parentHouseID;
 	std::optional<long long> headID;
 	std::optional<long long> coatID;
 

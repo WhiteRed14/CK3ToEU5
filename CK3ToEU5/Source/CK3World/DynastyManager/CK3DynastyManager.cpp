@@ -85,6 +85,35 @@ void CK3::DynastyManager::linkDynasties() const
 			Log(LogLevel::Warning) << "House " << house->getID() << " has dynasty " << *house->getDynastyID() << " which has no definition!";
 	}
 	Log(LogLevel::Info) << "<> " << counter << " houses linked to dynasties.";
+	linkMainHouses();
+}
+
+void CK3::DynastyManager::linkMainHouses() const
+{
+	// Branches founded in game name the house they split from; the main line names none. Cadets of history (house_piast_silesia)
+	// name none either, but the main line of a dynasty of history shares its id (Piast is dynasty 1590 and house 1590).
+	std::map<long long, std::vector<std::shared_ptr<House>>> rootsByDynasty;
+	for (const auto& house: houses | std::views::values)
+		if (house->getDynasty() && !house->getParentHouseID())
+			rootsByDynasty[house->getDynasty()->getID()].emplace_back(house);
+
+	auto counter = 0;
+	for (const auto& [dynastyID, roots]: rootsByDynasty)
+	{
+		std::shared_ptr<House> mainHouse;
+		if (roots.size() == 1)
+			mainHouse = roots.front();
+		else if (const auto& sameIDItr = std::ranges::find(roots, dynastyID, &House::getID); sameIDItr != roots.end())
+			mainHouse = *sameIDItr;
+		if (!mainHouse)
+		{
+			Log(LogLevel::Debug) << "Dynasty " << dynastyID << " has " << roots.size() << " houses that could be its main line. Its houses stay apart.";
+			continue;
+		}
+		getDynasty(dynastyID)->setMainHouse(mainHouse);
+		++counter;
+	}
+	Log(LogLevel::Info) << "<> " << counter << " dynasties know their main house.";
 }
 
 void CK3::DynastyManager::linkHeads(const CharacterManager& characterManager) const

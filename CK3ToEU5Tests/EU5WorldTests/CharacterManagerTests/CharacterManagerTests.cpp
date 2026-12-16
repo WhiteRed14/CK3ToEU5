@@ -5,6 +5,8 @@
 #include "Color.h"
 #include "CountryManager/EU5Country.h"
 #include "CultureManager/CK3Culture.h"
+#include "DynastyManager/CK3DynastyManager.h"
+#include "HouseNameLoader/HouseNameLoader.h"
 #include "TitleManager/Title.h"
 #include "gtest/gtest.h"
 #include <gmock/gmock-matchers.h>
@@ -95,6 +97,58 @@ TEST(EU5World_CharacterManagerTests, aRulersParentsAndLivingChildrenComeAlong)
 	const auto& pedro = findCharacter(characterManager.getCharacters(), "ck3_22");
 	EXPECT_EQ("ck3_10", pedro->getDetails().father);
 	EXPECT_EQ("POR", pedro->getDetails().tag); // he came as Portugal's king, not as Castile's prince.
+}
+
+TEST(EU5World_CharacterManagerTests, cadetBranchesJoinTheirDynastysMainHouse)
+{
+	// EU5 has no cadet branches: the dukes of Opava and Raciborz are Piasts there, and the Piasts are at home where the head of their
+	// main line, King Boleslaw, rules. Bob's house founded a dynasty of its own.
+	std::stringstream dynastyInput;
+	dynastyInput << "dynasty_house={\n";
+	dynastyInput << "\t1590={ localized_name=\"Piast\" dynasty=1590 head_of_house=4 }\n";
+	dynastyInput << "\t50000={ localized_name=\"Piast-Opava\" dynasty=1590 parent_dynasty_house=1590 }\n";
+	dynastyInput << "\t50001={ localized_name=\"Piast-Raciborz\" dynasty=1590 parent_dynasty_house=50000 }\n";
+	dynastyInput << "\t60000={ localized_name=\"Bobsons\" dynasty=2 }\n";
+	dynastyInput << "}\n";
+	dynastyInput << "dynasties={ 1590={ key=699 } 2={ key=5 } }\n";
+	CK3::DynastyManager dynastyManager;
+	dynastyManager.loadDynasties(dynastyInput);
+	dynastyManager.linkDynasties();
+	dynastyManager.localizeHouses(CK3::LocalizationLoader(), CK3::HouseNameLoader());
+
+	std::stringstream input;
+	input << "1={ first_name=\"Mieszko\" birth=1100.1.1 }\n";
+	input << "2={ first_name=\"Wladyslaw\" birth=1105.1.1 }\n";
+	input << "3={ first_name=\"Bob\" birth=1110.1.1 }\n";
+	input << "4={ first_name=\"Boleslaw\" birth=1090.1.1 }\n";
+	CK3::CharacterManager ck3Characters;
+	ck3Characters.loadCharacters(input);
+	ck3Characters.getCharacter(1)->setHouse(dynastyManager.getHouse(50000));
+	ck3Characters.getCharacter(2)->setHouse(dynastyManager.getHouse(50001));
+	ck3Characters.getCharacter(3)->setHouse(dynastyManager.getHouse(60000));
+	ck3Characters.getCharacter(4)->setHouse(dynastyManager.getHouse(1590));
+	const std::map<std::string, std::shared_ptr<EU5::Country>> countries{{"OPA", makeRealm("OPA", ck3Characters.getCharacter(1))},
+		 {"RAC", makeRealm("RAC", ck3Characters.getCharacter(2))},
+		 {"BOB", makeRealm("BOB", ck3Characters.getCharacter(3))},
+		 {"POL", makeRealm("POL", ck3Characters.getCharacter(4))}};
+	countries.at("OPA")->getDetails().capital = "opava"; // met first, but Boleslaw is the head
+	countries.at("POL")->getDetails().capital = "krakow";
+	countries.at("RAC")->getDetails().capital = "raciborz";
+
+	EU5::CultureManager cultureManager;
+	const mappers::TraitMapper traitMapper;
+	EU5::CharacterManager characterManager;
+	characterManager.importRulers(countries, cultureManager, traitMapper, {}, {}, date("1326.1.1"), date("1326.1.1"));
+
+	EXPECT_EQ("ck3_house_1590", findCharacter(characterManager.getCharacters(), "ck3_1")->getDetails().dynasty);
+	EXPECT_EQ("ck3_house_1590", findCharacter(characterManager.getCharacters(), "ck3_2")->getDetails().dynasty);
+	EXPECT_EQ("ck3_house_60000", findCharacter(characterManager.getCharacters(), "ck3_3")->getDetails().dynasty);
+	EXPECT_EQ(2, characterManager.getDynasties().size());
+	EXPECT_EQ("ck3_house_1590", findCharacter(characterManager.getCharacters(), "ck3_4")->getDetails().dynasty);
+	EXPECT_EQ("Piast", characterManager.getLocalizations().at("ck3_house_1590").at("english"));
+	const auto& piasts = std::ranges::find(characterManager.getDynasties(), "ck3_house_1590", &EU5::Dynasty::key);
+	ASSERT_NE(piasts, characterManager.getDynasties().end());
+	EXPECT_EQ("krakow", piasts->home);
 }
 
 TEST(EU5World_CharacterManagerTests, parentsAreWrittenBeforeTheirChildren)
