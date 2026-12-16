@@ -127,6 +127,18 @@ class CultureManager
 	// The EU5 culture an in-game culture is named for (Silesian is silesian, Uzbek is uzbek_culture), when no rule maps it. Base
 	// cultures are left to the rules: their keys may match EU5's by chance (CK3's Caucasian avar, EU5's Pannonian avar_culture).
 	[[nodiscard]] std::optional<std::string> findNamesake(const CK3::Culture& culture) const;
+	// A new culture's EU5 groups: its heritage's, and those of every parent, through parents made in game to those EU5 knows.
+	// The most specific (fewest cultures) first.
+	[[nodiscard]] std::vector<std::string> gatherCultureGroups(const CK3::Culture& culture,
+		 const std::string& eu5Religion,
+		 const std::set<std::string>& eu5Geography,
+		 const std::string& eu5OwnerTag) const;
+	void collectCultureGroups(const CK3::Culture& culture,
+		 const std::string& eu5Religion,
+		 const std::set<std::string>& eu5Geography,
+		 const std::string& eu5OwnerTag,
+		 std::vector<std::string>& groups,
+		 int depth) const;
 	[[nodiscard]] std::optional<std::string> findParentCulture(const CK3::Culture& culture,
 		 const std::string& eu5Religion,
 		 const std::set<std::string>& eu5Geography,
@@ -138,6 +150,7 @@ class CultureManager
 	mappers::LanguageMapper languageMapper;
 	mappers::HeritageMapper heritageMapper;
 	std::map<std::string, CultureParser> eu5Cultures;
+	std::map<std::string, int> cultureGroupSizes; // EU5 culture group -> how many EU5 cultures are in it
 	mappers::ReligionGroupMapper religionGroupMapper;
 	std::map<std::string, Religion> eu5Religions;
 

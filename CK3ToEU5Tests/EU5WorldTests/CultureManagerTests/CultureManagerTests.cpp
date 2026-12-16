@@ -38,6 +38,7 @@ EU5::CultureManager prepareManager()
 	eu5Cultures << "silesian = { language = polish_language tags = { slavic_gfx } culture_groups = { bohemian_group polish_group slavic_group } }\n";
 	eu5Cultures << "uzbek_culture = { language = turkic_language culture_groups = { turkic_group } }\n";
 	eu5Cultures << "burgundian = { language = french_language culture_groups = { french_group } }\n";
+	eu5Cultures << "swedish = { language = swedish_language tags = { norse_gfx } culture_groups = { scandinavian_group } }\n";
 	EU5::CultureLoader cultureLoader;
 	cultureLoader.loadCultures(eu5Cultures, commonItems::Color::Factory());
 
@@ -137,6 +138,37 @@ TEST(EU5World_CultureManagerTests, aHybridOfAnInGameNamesakeLooksLikeTheEU5Cultu
 	EXPECT_EQ("polish_language", newCulture.language);
 	EXPECT_THAT(newCulture.cultureGroups, testing::ElementsAre("bohemian_group", "polish_group", "slavic_group"));
 	EXPECT_THAT(newCulture.tags, testing::ElementsAre("slavic_gfx"));
+}
+
+TEST(EU5World_CultureManagerTests, aHybridBelongsToTheGroupsOfBothParentsTheMostSpecificFirst)
+{
+	// french_group has two EU5 cultures (french, burgundian), scandinavian_group one (swedish).
+	auto manager = prepareManager();
+	const auto& french = makeCulture("culture_template=french name=french", 1);
+	const auto& swedish = makeCulture("culture_template=swedish name=swedish", 12);
+	const auto& hybrid = makeCulture("name=\"Franco-Swedish\" language=language_oil heritage=heritage_frankish", 13);
+	hybrid->setParents({french, swedish});
+
+	EXPECT_EQ("ck3_franco_swedish", manager.matchCulture(*hybrid, "catholic", {}, "FRA"));
+	ASSERT_EQ(1, manager.getNewCultures().size());
+	EXPECT_THAT(manager.getNewCultures().front().cultureGroups, testing::ElementsAre("scandinavian_group", "french_group"));
+}
+
+TEST(EU5World_CultureManagerTests, groupsComeThroughParentsMadeInGameAndWithTheHeritage)
+{
+	// Normand, made in game from the French, maps to nothing; its heritage and its French parent count for its own hybrid child.
+	// turkic_group (uyghur, uzbek_culture) and french_group are as specific as each other, so they keep the order they came in.
+	auto manager = prepareManager();
+	const auto& french = makeCulture("culture_template=french name=french", 1);
+	const auto& swedish = makeCulture("culture_template=swedish name=swedish", 12);
+	const auto& normand = makeCulture("name=\"Normand\" language=language_oil heritage=heritage_turkic", 14);
+	normand->setParents({french});
+	const auto& hybrid = makeCulture("name=\"Normanno-Swedish\" language=language_oil heritage=heritage_frankish", 15);
+	hybrid->setParents({normand, swedish});
+
+	EXPECT_EQ("ck3_normanno_swedish", manager.matchCulture(*hybrid, "catholic", {}, "NRM"));
+	ASSERT_EQ(1, manager.getNewCultures().size());
+	EXPECT_THAT(manager.getNewCultures().front().cultureGroups, testing::ElementsAre("scandinavian_group", "turkic_group", "french_group"));
 }
 
 TEST(EU5World_CultureManagerTests, anUnmappedCultureFindsItsFamilyThroughLanguageAndHeritage)

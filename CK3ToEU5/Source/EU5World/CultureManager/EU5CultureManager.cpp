@@ -5,6 +5,7 @@
 #include "ReligionManager/CK3Faith.h"
 #include "ReligionManager/CK3Religion.h"
 #include <algorithm>
+#include <limits>
 #include <ranges>
 
 void EU5::CultureManager::loadMappers(const mappers::CultureMapper& theCultureMapper,
@@ -21,6 +22,10 @@ void EU5::CultureManager::loadMappers(const mappers::CultureMapper& theCultureMa
 void EU5::CultureManager::loadEU5Cultures(const CultureLoader& cultureLoader)
 {
 	eu5Cultures = cultureLoader.getCultures();
+	cultureGroupSizes.clear();
+	for (const auto& definition: eu5Cultures | std::views::values)
+		for (const auto& group: definition.getCultureGroups())
+			++cultureGroupSizes[group];
 	dialectLanguages = cultureLoader.getDialectLanguages();
 	speakableAs = cultureLoader.getSpeakableAs();
 }
@@ -145,6 +150,54 @@ std::optional<std::string> EU5::CultureManager::findParentCulture(const CK3::Cul
 			return match;
 	}
 	return std::nullopt;
+}
+
+std::vector<std::string> EU5::CultureManager::gatherCultureGroups(const CK3::Culture& culture,
+	 const std::string& eu5Religion,
+	 const std::set<std::string>& eu5Geography,
+	 const std::string& eu5OwnerTag) const
+{
+	std::vector<std::string> groups;
+	collectCultureGroups(culture, eu5Religion, eu5Geography, eu5OwnerTag, groups, 0);
+	// The most specific first: polish_group (a few cultures) before slavic_group (dozens). What looks and speaks like the first
+	// group's people is what a culture without a parent of its own looks and speaks like.
+	std::ranges::stable_sort(groups, {}, [this](const std::string& group) {
+		const auto& sizeItr = cultureGroupSizes.find(group);
+		return sizeItr != cultureGroupSizes.end() ? sizeItr->second : std::numeric_limits<int>::max();
+	});
+	return groups;
+}
+
+void EU5::CultureManager::collectCultureGroups(const CK3::Culture& culture,
+	 const std::string& eu5Religion,
+	 const std::set<std::string>& eu5Geography,
+	 const std::string& eu5OwnerTag,
+	 std::vector<std::string>& groups,
+	 const int depth) const
+{
+	if (depth > 10)
+		return; // A culture its own grandparent is a broken save.
+	const auto& add = [&groups](const std::vector<std::string>& more) {
+		for (const auto& group: more)
+			if (std::ranges::find(groups, group) == groups.end())
+				groups.emplace_back(group);
+	};
+
+	add(heritageMapper.getEU5CultureGroups(culture.getHeritage()));
+	// Every parent counts, not just the first: an Anglo-Nordic is british and scandinavian. A parent EU5 has a culture for brings
+	// that culture's groups; one made in game brings its own heritage's and its parents'.
+	for (const auto& parent: culture.getParents())
+	{
+		if (!parent)
+			continue;
+		auto match = cultureMapper.cultureMatch(parent->getName(), eu5Religion, eu5Geography, eu5OwnerTag);
+		if (!match || !eu5Cultures.contains(*match))
+			match = findNamesake(*parent);
+		if (match && eu5Cultures.contains(*match))
+			add(eu5Cultures.at(*match).getCultureGroups());
+		else
+			collectCultureGroups(*parent, eu5Religion, eu5Geography, eu5OwnerTag, groups, depth + 1);
+	}
 }
 
 std::optional<std::string> EU5::CultureManager::createReligion(const CK3::Faith& faith)
@@ -286,9 +339,7 @@ std::optional<std::string> EU5::CultureManager::createCulture(const CK3::Culture
 	newCulture.language = languageMapper.getEU5Language(culture.getLanguage()).value_or("");
 	if (newCulture.language.empty() && parentDefinition)
 		newCulture.language = parentDefinition->getLanguage();
-	newCulture.cultureGroups = heritageMapper.getEU5CultureGroups(culture.getHeritage());
-	if (newCulture.cultureGroups.empty() && parentDefinition)
-		newCulture.cultureGroups = parentDefinition->getCultureGroups();
+	newCulture.cultureGroups = gatherCultureGroups(culture, eu5Religion, eu5Geography, eu5OwnerTag);
 	// A language EU5 doesn't know (Etruscan, Gothic) borrows the one its family speaks most. A heritage EU5 has no group for
 	// (Albanians) leaves the culture groupless, as EU5 leaves its own.
 	if (newCulture.language.empty() && !newCulture.cultureGroups.empty())
