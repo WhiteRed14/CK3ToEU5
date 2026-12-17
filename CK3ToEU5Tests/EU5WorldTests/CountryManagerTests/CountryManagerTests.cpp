@@ -497,3 +497,25 @@ TEST(EU5World_CountryManagerTests, aPeopleIsItsCK3CultureOrElseItsEU5One)
 	EXPECT_EQ("ck3 42", EU5::CountryManager::getPeople(42, "polish"));
 	EXPECT_EQ("eu5 polish", EU5::CountryManager::getPeople(std::nullopt, "polish"));
 }
+
+TEST(EU5World_CountryManagerTests, aCountryTakesItsRulersFaithByDefault)
+{
+	const std::map<std::string, double> believers{{"sunni", 900.0}, {"catholic", 100.0}};
+	EXPECT_EQ("catholic", EU5::CountryManager::pickCountryReligion("catholic", believers, Configuration::COUNTRYRELIGION::Ruler));
+}
+
+TEST(EU5World_CountryManagerTests, aCountryCanTakeTheFaithMostOfItsPeopleHold)
+{
+	const std::map<std::string, double> believers{{"sunni", 600.0}, {"orthodox", 300.0}, {"catholic", 400.0}};
+	EXPECT_EQ("sunni", EU5::CountryManager::pickCountryReligion("catholic", believers, Configuration::COUNTRYRELIGION::Land));
+	EXPECT_EQ("sunni", EU5::CountryManager::pickCountryReligion("", believers, Configuration::COUNTRYRELIGION::Land));
+	EXPECT_EQ("catholic", EU5::CountryManager::pickCountryReligion("catholic", {}, Configuration::COUNTRYRELIGION::Land));
+}
+
+TEST(EU5World_CountryManagerTests, aRulersFaithStaysTheCountrysWhereAQuarterOfItShareIt)
+{
+	const std::map<std::string, double> believers{{"sunni", 700.0}, {"catholic", 250.0}, {"orthodox", 50.0}};
+	EXPECT_EQ("catholic", EU5::CountryManager::pickCountryReligion("catholic", believers, Configuration::COUNTRYRELIGION::RulerIfQuarter)); // 25%
+	EXPECT_EQ("sunni", EU5::CountryManager::pickCountryReligion("orthodox", believers, Configuration::COUNTRYRELIGION::RulerIfQuarter));	 // 5%
+	EXPECT_EQ("sunni", EU5::CountryManager::pickCountryReligion("tengri", believers, Configuration::COUNTRYRELIGION::RulerIfQuarter));		 // none
+}

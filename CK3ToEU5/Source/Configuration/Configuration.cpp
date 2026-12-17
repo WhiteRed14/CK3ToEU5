@@ -293,6 +293,22 @@ void Configuration::registerKeys()
 		}
 		Log(LogLevel::Info) << "Country culture: " << static_cast<int>(configBlock.countryCulture);
 	});
+	registerKeyword("country_religion", [this](std::istream& theStream) {
+		const auto countryReligionString = commonItems::getString(theStream);
+		try
+		{
+			const auto countryReligion = std::stoi(countryReligionString);
+			if (countryReligion >= static_cast<int>(COUNTRYRELIGION::Ruler) && countryReligion <= static_cast<int>(COUNTRYRELIGION::RulerIfQuarter))
+				configBlock.countryReligion = static_cast<COUNTRYRELIGION>(countryReligion);
+			else
+				Log(LogLevel::Warning) << "Country religion option " << countryReligionString << " is unknown, defaulting to the ruler's.";
+		}
+		catch (const std::exception&)
+		{
+			Log(LogLevel::Warning) << "Country religion option " << countryReligionString << " is garbage, defaulting to the ruler's.";
+		}
+		Log(LogLevel::Info) << "Country religion: " << static_cast<int>(configBlock.countryReligion);
+	});
 	registerKeyword("output_name", [this](std::istream& theStream) {
 		const auto nameString = commonItems::getString(theStream);
 		outputName = std::filesystem::u8path(nameString);

@@ -148,6 +148,7 @@ TEST(ConfigurationTests, OptionsDefaultToFronterDefaults)
 	EXPECT_EQ(Configuration::TRIBALCONFEDERATIONS::Keep, configuration.configBlock.tribalConfederations);
 	EXPECT_EQ(Configuration::CULTURES::OneToOne, configuration.configBlock.cultures);
 	EXPECT_EQ(Configuration::COUNTRYCULTURE::Ruler, configuration.configBlock.countryCulture);
+	EXPECT_EQ(Configuration::COUNTRYRELIGION::Ruler, configuration.configBlock.countryReligion);
 }
 
 TEST(ConfigurationTests, OptionsCanBeSet)
@@ -169,6 +170,7 @@ TEST(ConfigurationTests, OptionsCanBeSet)
 	configurationInput << "tribalConfederations = \"2\"\n";
 	configurationInput << "cultures = \"3\"\n";
 	configurationInput << "country_culture = \"3\"\n";
+	configurationInput << "country_religion = \"2\"\n";
 	const commonItems::ConverterVersion converterVersion;
 	const auto configuration = Configuration(configurationInput, converterVersion);
 
@@ -186,6 +188,7 @@ TEST(ConfigurationTests, OptionsCanBeSet)
 	EXPECT_EQ(Configuration::TRIBALCONFEDERATIONS::Leave, configuration.configBlock.tribalConfederations);
 	EXPECT_EQ(Configuration::CULTURES::Vanilla, configuration.configBlock.cultures);
 	EXPECT_EQ(Configuration::COUNTRYCULTURE::RulerIfQuarter, configuration.configBlock.countryCulture);
+	EXPECT_EQ(Configuration::COUNTRYRELIGION::Land, configuration.configBlock.countryReligion);
 }
 
 TEST(ConfigurationTests, BrokenOptionsWarnAndKeepDefaults)

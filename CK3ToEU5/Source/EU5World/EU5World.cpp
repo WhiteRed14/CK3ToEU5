@@ -201,7 +201,8 @@ void EU5::World::convertCountries(const CK3::World& sourceWorld, const Configura
 		 successionMapper,
 		 cultureManager,
 		 regionManager,
-		 config.countryCulture);
+		 config.countryCulture,
+		 config.countryReligion);
 
 	mappers::CountryTemplateMapper templateMapper;
 	templateMapper.loadMappingRules("configurables/country_template_map.txt");

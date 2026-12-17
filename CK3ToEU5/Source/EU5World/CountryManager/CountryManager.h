@@ -22,7 +22,8 @@
 
 /* Every independent CK3 realm with land becomes an EU5 country. First we hand out tags, asking the tag mappings with the realm's
  * capital, so that k_france sitting in Paris is FRA. Once the locations are shared out we know what each realm really got, and
- * fill in the rest: capital, rank, government and heir selection, culture and religion from the ruler, colors and names.
+ * fill in the rest: capital, rank, government and heir selection, culture and religion from the ruler or the people (as the
+ * country_culture and country_religion options ask), colors and names.
  *
  * A realm that ends up with no location at all (its whole land mapped onto someone else's) is no country.
  */
@@ -69,7 +70,8 @@ class CountryManager
 		 const mappers::SuccessionMapper& successionMapper,
 		 CultureManager& cultureManager,
 		 const RegionManager& regionManager,
-		 Configuration::COUNTRYCULTURE countryCulture = Configuration::COUNTRYCULTURE::Ruler);
+		 Configuration::COUNTRYCULTURE countryCulture = Configuration::COUNTRYCULTURE::Ruler,
+		 Configuration::COUNTRYRELIGION countryReligion = Configuration::COUNTRYRELIGION::Ruler);
 
 	[[nodiscard]] const auto& getCountries() const { return countries; }
 	[[nodiscard]] std::set<std::string> getTags() const;
@@ -96,7 +98,13 @@ class CountryManager
 		 Configuration::COUNTRYCULTURE countryCulture);
 	// How pickCountryCulture names a people: "ck3 <culture ID>" or "eu5 <culture>".
 	[[nodiscard]] static std::string getPeople(const std::optional<long long>& ck3Culture, const std::string& eu5Culture);
-	static constexpr double rulerCultureShare = 0.25; // How many of the people must share the ruler's culture, for RulerIfQuarter.
+	// A country's religion, as the configuration asks, the same way: the ruler's, most people's, or the ruler's where at least a quarter
+	// of the country shares it. Faiths are counted as EU5 religions: CK3 faiths EU5 has as one religion are one. believers: EU5
+	// religion -> how many of the country's people hold it.
+	[[nodiscard]] static std::string pickCountryReligion(const std::string& rulerReligion,
+		 const std::map<std::string, double>& believers,
+		 Configuration::COUNTRYRELIGION countryReligion);
+	static constexpr double rulerShare = 0.25; // How many people must share the ruler's culture or faith, for RulerIfQuarter.
 	// language -> name, and language -> adjective, for a country of this title and religion group. See undoubleDynasticNames.
 	[[nodiscard]] static std::pair<std::map<std::string, std::string>, std::map<std::string, std::string>> pickNames(const CK3::Title& title,
 		 const std::string& religionGroup);
@@ -134,16 +142,29 @@ class CountryManager
 		 CountryDetails& details,
 		 const mappers::GovernmentMapper& governmentMapper,
 		 const mappers::SuccessionMapper& successionMapper);
-	// The ruler's faith is the country's; the culture is picked by pickCountryCulture. Failing those, the faith and culture of most people in
-	// its capital. True if the country took a culture other than its ruler's.
-	static bool convertCultureAndReligion(const std::string& tag,
+	// The core of pickCountryCulture and pickCountryReligion. rulerFirst: the ruler's, if there is one. quarterIsEnough: the ruler's
+	// where at least rulerShare of the people share it. Otherwise the ruler's only if their people are the biggest.
+	[[nodiscard]] static std::string pickByPeople(const std::string& rulerPeople,
+		 const std::string& rulerValue,
+		 const std::map<std::pair<std::string, std::string>, double>& peoples,
+		 bool rulerFirst,
+		 bool quarterIsEnough);
+	struct TookPeoples
+	{
+		bool culture = false;  // The country took a culture other than its ruler's.
+		bool religion = false; // And a faith.
+	};
+	// Culture and faith picked by pickCountryCulture and pickCountryReligion. Failing those, the faith and culture of most people in its
+	// capital.
+	static TookPeoples convertCultureAndReligion(const std::string& tag,
 		 const CK3::Title& title,
 		 const std::set<std::string>& ownedLocations,
 		 CountryDetails& details,
 		 const LocationManager& locationManager,
 		 CultureManager& cultureManager,
 		 const RegionManager& regionManager,
-		 Configuration::COUNTRYCULTURE countryCulture);
+		 Configuration::COUNTRYCULTURE countryCulture,
+		 Configuration::COUNTRYRELIGION countryReligion);
 
 	std::map<std::string, std::shared_ptr<Country>> countries;
 	std::map<std::string, std::string> wantedCapitals; // tag -> location

@@ -341,6 +341,31 @@ option = { #Whose culture is a country's primary culture
 		}
 	}
 }
+option = { #Whose faith is a country's religion
+	name = country_religion
+	displayName = COUNTRYRELIGION
+	tooltip = COUNTRYRELIGIONTIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = COUNTRYRELIGION1
+			tooltip = COUNTRYRELIGION1TIP
+			default = true
+		}
+		radioOption = {
+			name = 2
+			displayName = COUNTRYRELIGION2
+			tooltip = COUNTRYRELIGION2TIP
+			default = false
+		}
+		radioOption = {
+			name = 3
+			displayName = COUNTRYRELIGION3
+			tooltip = COUNTRYRELIGION3TIP
+			default = false
+		}
+	}
+}
 option = {
 	name = output_name
 	displayName = MODNAME

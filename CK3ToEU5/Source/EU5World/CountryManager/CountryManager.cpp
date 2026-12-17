@@ -185,8 +185,35 @@ std::string EU5::CountryManager::pickCountryCulture(const std::string& rulerPeop
 	 const std::map<std::pair<std::string, std::string>, double>& peoples,
 	 const Configuration::COUNTRYCULTURE countryCulture)
 {
-	if (countryCulture == Configuration::COUNTRYCULTURE::Ruler && !rulerCulture.empty())
-		return rulerCulture;
+	return pickByPeople(rulerPeople,
+		 rulerCulture,
+		 peoples,
+		 countryCulture == Configuration::COUNTRYCULTURE::Ruler,
+		 countryCulture == Configuration::COUNTRYCULTURE::RulerIfQuarter);
+}
+
+std::string EU5::CountryManager::pickCountryReligion(const std::string& rulerReligion,
+	 const std::map<std::string, double>& believers,
+	 const Configuration::COUNTRYRELIGION countryReligion)
+{
+	std::map<std::pair<std::string, std::string>, double> peoples;
+	for (const auto& [religion, size]: believers)
+		peoples.emplace(std::pair{religion, religion}, size);
+	return pickByPeople({},
+		 rulerReligion,
+		 peoples,
+		 countryReligion == Configuration::COUNTRYRELIGION::Ruler,
+		 countryReligion == Configuration::COUNTRYRELIGION::RulerIfQuarter);
+}
+
+std::string EU5::CountryManager::pickByPeople(const std::string& rulerPeople,
+	 const std::string& rulerValue,
+	 const std::map<std::pair<std::string, std::string>, double>& peoples,
+	 const bool rulerFirst,
+	 const bool quarterIsEnough)
+{
+	if (rulerFirst && !rulerValue.empty())
+		return rulerValue;
 
 	std::map<std::string, double> sizes; // people -> how many
 	auto everyone = 0.0;
@@ -196,7 +223,7 @@ std::string EU5::CountryManager::pickCountryCulture(const std::string& rulerPeop
 		const auto& [people, culture] = key;
 		sizes[people] += size;
 		everyone += size;
-		if (!rulerCulture.empty() && ((!rulerPeople.empty() && people == rulerPeople) || culture == rulerCulture))
+		if (!rulerValue.empty() && ((!rulerPeople.empty() && people == rulerPeople) || culture == rulerValue))
 			rulers += size;
 	}
 	// The map's order breaks a tie: the same people every run.
@@ -204,13 +231,13 @@ std::string EU5::CountryManager::pickCountryCulture(const std::string& rulerPeop
 		return entry.second;
 	});
 	if (most == sizes.end() || everyone <= 0)
-		return rulerCulture;
-	if (!rulerCulture.empty())
+		return rulerValue;
+	if (!rulerValue.empty())
 	{
 		if (rulers >= most->second)
-			return rulerCulture;
-		if (countryCulture == Configuration::COUNTRYCULTURE::RulerIfQuarter && rulers >= rulerCultureShare * everyone)
-			return rulerCulture;
+			return rulerValue;
+		if (quarterIsEnough && rulers >= rulerShare * everyone)
+			return rulerValue;
 	}
 
 	std::string biggest;
@@ -224,40 +251,54 @@ std::string EU5::CountryManager::pickCountryCulture(const std::string& rulerPeop
 	return biggest;
 }
 
-bool EU5::CountryManager::convertCultureAndReligion(const std::string& tag,
+EU5::CountryManager::TookPeoples EU5::CountryManager::convertCultureAndReligion(const std::string& tag,
 	 const CK3::Title& title,
 	 const std::set<std::string>& ownedLocations,
 	 CountryDetails& details,
 	 const LocationManager& locationManager,
 	 CultureManager& cultureManager,
 	 const RegionManager& regionManager,
-	 const Configuration::COUNTRYCULTURE countryCulture)
+	 const Configuration::COUNTRYCULTURE countryCulture,
+	 const Configuration::COUNTRYRELIGION countryReligion)
 {
 	std::string rulerPeople;
 	std::string rulerCulture;
+	std::string rulerReligion;
 	if (const auto& holder = title.getHolder())
 	{
 		details.gold = pickStartingGold(holder->getGold());
 		if (const auto& rite = holder->getRite(); rite && rite->getFaith())
-			details.religion = cultureManager.matchReligion(*rite->getFaith()).value_or("");
+			rulerReligion = cultureManager.matchReligion(*rite->getFaith()).value_or("");
+		// The ruler's culture is matched with the ruler's own faith, whatever the country's.
 		if (const auto& culture = holder->getCulture(); culture && !details.capital.empty())
 		{
 			rulerPeople = getPeople(culture->getID(), {});
 			rulerCulture =
-				 cultureManager.matchCulture(*culture, details.religion, LocationManager::getGeography(details.capital, regionManager), tag).value_or("");
+				 cultureManager.matchCulture(*culture, rulerReligion, LocationManager::getGeography(details.capital, regionManager), tag).value_or("");
 		}
 	}
 	std::map<std::pair<std::string, std::string>, double> peoples;
-	if (countryCulture != Configuration::COUNTRYCULTURE::Ruler)
-		for (const auto& location: ownedLocations)
-			if (const auto& locationItr = locationManager.getLocations().find(location); locationItr != locationManager.getLocations().end())
-				for (const auto& pop: locationItr->second->getPops())
-					if (!pop.culture.empty())
-						peoples[{getPeople(locationItr->second->getSourceCulture(), pop.culture), pop.culture}] += pop.size;
+	std::map<std::string, double> believers;
+	for (const auto& location: ownedLocations)
+		if (const auto& locationItr = locationManager.getLocations().find(location); locationItr != locationManager.getLocations().end())
+			for (const auto& pop: locationItr->second->getPops())
+			{
+				if (countryCulture != Configuration::COUNTRYCULTURE::Ruler && !pop.culture.empty())
+					peoples[{getPeople(locationItr->second->getSourceCulture(), pop.culture), pop.culture}] += pop.size;
+				if (countryReligion != Configuration::COUNTRYRELIGION::Ruler && !pop.religion.empty())
+					believers[pop.religion] += pop.size;
+			}
+
+	TookPeoples took;
 	details.culture = pickCountryCulture(rulerPeople, rulerCulture, peoples, countryCulture);
-	const auto tookAnother = !rulerCulture.empty() && details.culture != rulerCulture;
-	if (tookAnother)
+	took.culture = !rulerCulture.empty() && details.culture != rulerCulture;
+	if (took.culture)
 		Log(LogLevel::Debug) << tag << " (" << title.getName() << ") is " << details.culture << " like most of its people, not " << rulerCulture
+									<< " like its ruler.";
+	details.religion = pickCountryReligion(rulerReligion, believers, countryReligion);
+	took.religion = !rulerReligion.empty() && details.religion != rulerReligion;
+	if (took.religion)
+		Log(LogLevel::Debug) << tag << " (" << title.getName() << ") is " << details.religion << " like most of its people, not " << rulerReligion
 									<< " like its ruler.";
 	if ((details.culture.empty() || details.religion.empty()) && locationManager.getLocations().contains(details.capital))
 	{
@@ -273,7 +314,7 @@ bool EU5::CountryManager::convertCultureAndReligion(const std::string& tag,
 	}
 	if (details.culture.empty() || details.religion.empty())
 		Log(LogLevel::Warning) << tag << " (" << title.getName() << ") has no culture or no religion. EU5 will be upset.";
-	return tookAnother;
+	return took;
 }
 
 void EU5::CountryManager::convertCountries(const LocationManager& locationManager,
@@ -282,10 +323,12 @@ void EU5::CountryManager::convertCountries(const LocationManager& locationManage
 	 const mappers::SuccessionMapper& successionMapper,
 	 CultureManager& cultureManager,
 	 const RegionManager& regionManager,
-	 const Configuration::COUNTRYCULTURE countryCulture)
+	 const Configuration::COUNTRYCULTURE countryCulture,
+	 const Configuration::COUNTRYRELIGION countryReligion)
 {
 	Log(LogLevel::Info) << "-> Dressing up the countries.";
 	auto tookPeoplesCulture = 0;
+	auto tookPeoplesReligion = 0;
 	for (const auto& [tag, country]: countries)
 	{
 		const auto& title = country->getSourceTitle();
@@ -295,8 +338,10 @@ void EU5::CountryManager::convertCountries(const LocationManager& locationManage
 		details.color = title->getColor();
 
 		convertGovernment(tag, *title, details, governmentMapper, successionMapper);
-		if (convertCultureAndReligion(tag, *title, country->getLocations(), details, locationManager, cultureManager, regionManager, countryCulture))
-			++tookPeoplesCulture;
+		const auto took =
+			 convertCultureAndReligion(tag, *title, country->getLocations(), details, locationManager, cultureManager, regionManager, countryCulture, countryReligion);
+		tookPeoplesCulture += took.culture;
+		tookPeoplesReligion += took.religion;
 		// The court language is always written out, as the culture's own. Left unsaid, a setup template may bring another
 		// (lithuanian_monarchy sets Belarusian).
 		if (const auto& language = cultureManager.getCultureLanguage(details.culture))
@@ -310,6 +355,8 @@ void EU5::CountryManager::convertCountries(const LocationManager& locationManage
 	Log(LogLevel::Info) << "<> " << countries.size() << " countries dressed.";
 	if (countryCulture != Configuration::COUNTRYCULTURE::Ruler)
 		Log(LogLevel::Info) << "<> " << tookPeoplesCulture << " countries took their people's culture over their ruler's.";
+	if (countryReligion != Configuration::COUNTRYRELIGION::Ruler)
+		Log(LogLevel::Info) << "<> " << tookPeoplesReligion << " countries took their people's faith over their ruler's.";
 }
 
 void EU5::CountryManager::assignReligiousSchools(const std::map<std::string, VanillaCountry>& vanillaCountries,
