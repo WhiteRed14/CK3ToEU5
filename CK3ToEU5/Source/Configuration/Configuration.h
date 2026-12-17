@@ -101,6 +101,14 @@ class Configuration: commonItems::parser
 		Vanilla = 3	  // Pops keep vanilla's cultures and religions.
 	};
 
+	// Whose culture is a country's primary culture.
+	enum class COUNTRYCULTURE
+	{
+		Ruler = 1,			 // The ruler's.
+		Land = 2,			 // That of most of the country's people.
+		RulerIfQuarter = 3 // The ruler's if at least a quarter of the country's people share it; otherwise most people's.
+	};
+
 	struct ConfigBlock
 	{
 		STARTDATE startDate = STARTDATE::EU;
@@ -116,6 +124,7 @@ class Configuration: commonItems::parser
 		DISCOVEREDBY discoveredBy = DISCOVEREDBY::Vanilla;
 		TRIBALCONFEDERATIONS tribalConfederations = TRIBALCONFEDERATIONS::Keep;
 		CULTURES cultures = CULTURES::OneToOne;
+		COUNTRYCULTURE countryCulture = COUNTRYCULTURE::Ruler;
 	} configBlock;
 
 	void setOutputName(const std::filesystem::path& name) { outputName = name; }

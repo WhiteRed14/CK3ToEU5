@@ -2,6 +2,7 @@
 #define EU5_COUNTRY_MANAGER_H
 #include "CountryRankMapper/CountryRankMapper.h"
 #include "CountryTemplateMapper/CountryTemplateMapper.h"
+#include "Configuration.h"
 #include "CultureManager/EU5CultureManager.h"
 #include "DefaultMapParser/DefaultMapParser.h"
 #include "EU5Country.h"
@@ -67,7 +68,8 @@ class CountryManager
 		 const mappers::GovernmentMapper& governmentMapper,
 		 const mappers::SuccessionMapper& successionMapper,
 		 CultureManager& cultureManager,
-		 const RegionManager& regionManager);
+		 const RegionManager& regionManager,
+		 Configuration::COUNTRYCULTURE countryCulture = Configuration::COUNTRYCULTURE::Ruler);
 
 	[[nodiscard]] const auto& getCountries() const { return countries; }
 	[[nodiscard]] std::set<std::string> getTags() const;
@@ -82,6 +84,19 @@ class CountryManager
 	// CK3's gold, scaled to EU5's: vanilla sets a treasury only for the notably rich or indebted (Venice 500, Mali 2500, Denmark -500)
 	// and leaves the rest to EU5. So do we.
 	[[nodiscard]] static std::optional<int> pickStartingGold(double ck3Gold);
+	// A country's primary culture, as the configuration asks: the ruler's, that of the people most of the country belongs to, or the
+	// ruler's where at least a quarter of the country shares it. A people is a CK3 culture, which the regional culture map may split
+	// over several EU5 cultures (Han over wu and liang); people of the ruler's CK3 culture or the ruler's EU5 culture are the ruler's own.
+	// Where pops kept vanilla's culture, their EU5 culture is their people. peoples: (people, EU5 culture) -> how many hold it. A
+	// people won by someone else's brings its biggest EU5 culture. Where the ruler has no culture or the country no people, the other
+	// decides; empty if neither does.
+	[[nodiscard]] static std::string pickCountryCulture(const std::string& rulerPeople,
+		 const std::string& rulerCulture,
+		 const std::map<std::pair<std::string, std::string>, double>& peoples,
+		 Configuration::COUNTRYCULTURE countryCulture);
+	// How pickCountryCulture names a people: "ck3 <culture ID>" or "eu5 <culture>".
+	[[nodiscard]] static std::string getPeople(const std::optional<long long>& ck3Culture, const std::string& eu5Culture);
+	static constexpr double rulerCultureShare = 0.25; // How many of the people must share the ruler's culture, for RulerIfQuarter.
 	// language -> name, and language -> adjective, for a country of this title and religion group. See undoubleDynasticNames.
 	[[nodiscard]] static std::pair<std::map<std::string, std::string>, std::map<std::string, std::string>> pickNames(const CK3::Title& title,
 		 const std::string& religionGroup);
@@ -119,13 +134,16 @@ class CountryManager
 		 CountryDetails& details,
 		 const mappers::GovernmentMapper& governmentMapper,
 		 const mappers::SuccessionMapper& successionMapper);
-	// The ruler's faith and culture are the country's. Failing that, those of most people in its capital.
-	static void convertCultureAndReligion(const std::string& tag,
+	// The ruler's faith is the country's; the culture is picked by pickCountryCulture. Failing those, the faith and culture of most people in
+	// its capital. True if the country took a culture other than its ruler's.
+	static bool convertCultureAndReligion(const std::string& tag,
 		 const CK3::Title& title,
+		 const std::set<std::string>& ownedLocations,
 		 CountryDetails& details,
 		 const LocationManager& locationManager,
 		 CultureManager& cultureManager,
-		 const RegionManager& regionManager);
+		 const RegionManager& regionManager,
+		 Configuration::COUNTRYCULTURE countryCulture);
 
 	std::map<std::string, std::shared_ptr<Country>> countries;
 	std::map<std::string, std::string> wantedCapitals; // tag -> location

@@ -40,6 +40,7 @@ class Location
 	[[nodiscard]] const auto& getBuildings() const { return buildings; }
 	[[nodiscard]] const auto& getDevelopment() const { return development; }
 	[[nodiscard]] const auto& getSourceProvinces() const { return sourceProvinces; }
+	[[nodiscard]] const auto& getSourceCulture() const { return sourceCulture; }
 	[[nodiscard]] double getPopulation() const;
 
 	void setOwner(const std::string& theOwner) { owner = theOwner; }
@@ -50,6 +51,7 @@ class Location
 	void addBuilding(const Building& theBuilding) { buildings.emplace_back(theBuilding); }
 	void setDevelopment(double theDevelopment) { development = theDevelopment; }
 	void setSourceProvinces(const std::vector<long long>& theProvinces) { sourceProvinces = theProvinces; }
+	void setSourceCulture(long long theCultureID) { sourceCulture = theCultureID; }
 
   private:
 	std::string name;
@@ -60,6 +62,7 @@ class Location
 	std::vector<Building> buildings;
 	std::optional<double> development;
 	std::vector<long long> sourceProvinces; // CK3 baronies this location came from
+	std::optional<long long> sourceCulture; // The CK3 culture its pops took theirs from; none where they kept vanilla's.
 };
 } // namespace EU5
 

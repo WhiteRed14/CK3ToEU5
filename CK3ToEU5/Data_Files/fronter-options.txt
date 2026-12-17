@@ -316,6 +316,31 @@ option = {
 		}
 	}
 }
+option = { #Whose culture is a country's primary culture
+	name = country_culture
+	displayName = COUNTRYCULTURE
+	tooltip = COUNTRYCULTURETIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = COUNTRYCULTURE1
+			tooltip = COUNTRYCULTURE1TIP
+			default = true
+		}
+		radioOption = {
+			name = 2
+			displayName = COUNTRYCULTURE2
+			tooltip = COUNTRYCULTURE2TIP
+			default = false
+		}
+		radioOption = {
+			name = 3
+			displayName = COUNTRYCULTURE3
+			tooltip = COUNTRYCULTURE3TIP
+			default = false
+		}
+	}
+}
 option = {
 	name = output_name
 	displayName = MODNAME

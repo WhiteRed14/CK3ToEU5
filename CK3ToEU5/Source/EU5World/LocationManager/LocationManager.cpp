@@ -220,7 +220,11 @@ void EU5::LocationManager::importPops(const std::map<std::string, VanillaBlock>&
 			if (const auto& rite = detail->getRite(); rite && rite->getFaith())
 				religion = cultureManager.matchReligion(*rite->getFaith()).value_or("");
 			if (const auto& ck3Culture = detail->getCulture())
+			{
 				culture = cultureManager.matchCulture(*ck3Culture, religion, getGeography(name, regionManager), location->getOwner()).value_or("");
+				if (!culture.empty())
+					location->setSourceCulture(ck3Culture->getID());
+			}
 		}
 		location->setPops(convertPops(vanillaItr->second, culture, religion));
 	}

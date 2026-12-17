@@ -195,7 +195,13 @@ void EU5::World::convertCountries(const CK3::World& sourceWorld, const Configura
 	locationManager.assignLocations(countryManager.getCountries(), provinceMapper, regionManager, defaultMapParser);
 	countryManager.dropLandless();
 	locationManager.importPops(vanillaSetup.getPops(), cultureManager, regionManager, config.cultures == Configuration::CULTURES::Vanilla);
-	countryManager.convertCountries(locationManager, countryRankMapper, governmentMapper, successionMapper, cultureManager, regionManager);
+	countryManager.convertCountries(locationManager,
+		 countryRankMapper,
+		 governmentMapper,
+		 successionMapper,
+		 cultureManager,
+		 regionManager,
+		 config.countryCulture);
 
 	mappers::CountryTemplateMapper templateMapper;
 	templateMapper.loadMappingRules("configurables/country_template_map.txt");

@@ -428,3 +428,72 @@ TEST(EU5World_CountryManagerTests, aCountryFittingNoTemplateKeepsOnlyWhatCK3Says
 	EXPECT_EQ(-20, details.centralization); // one step tighter than nothing
 	EXPECT_THAT(details.laws, testing::ElementsAre(testing::Pair("marriage_law", "monogamous_marriage")));
 }
+
+namespace
+{
+using Peoples = std::map<std::pair<std::string, std::string>, double>;
+const auto Ruler = Configuration::COUNTRYCULTURE::Ruler;
+const auto Land = Configuration::COUNTRYCULTURE::Land;
+const auto RulerIfQuarter = Configuration::COUNTRYCULTURE::RulerIfQuarter;
+} // namespace
+
+TEST(EU5World_CountryManagerTests, aCountryTakesItsRulersCultureByDefault)
+{
+	const Peoples peoples{{{"ck3 2", "czech"}, 900.0}, {{"ck3 1", "polish"}, 100.0}};
+	EXPECT_EQ("polish", EU5::CountryManager::pickCountryCulture("ck3 1", "polish", peoples, Ruler));
+}
+
+TEST(EU5World_CountryManagerTests, aCountryCanTakeTheCultureOfThePeopleMostOfItBelongsTo)
+{
+	const Peoples peoples{{{"ck3 2", "czech"}, 600.0}, {{"ck3 3", "german"}, 300.0}, {{"ck3 1", "polish"}, 400.0}};
+	EXPECT_EQ("czech", EU5::CountryManager::pickCountryCulture("ck3 1", "polish", peoples, Land));
+	EXPECT_EQ("czech", EU5::CountryManager::pickCountryCulture("ck3 9", "french", peoples, Land));
+}
+
+TEST(EU5World_CountryManagerTests, aPeopleSplitByRegionIsStillOnePeople)
+{
+	// The ruler's Han are wu in most of the land but liang around the capital: still the ruler's people, and the ruler's culture.
+	const Peoples han{{{"ck3 1", "wu_culture"}, 600.0}, {{"ck3 1", "liang_culture"}, 100.0}, {{"ck3 2", "tibetan"}, 400.0}};
+	EXPECT_EQ("liang_culture", EU5::CountryManager::pickCountryCulture("ck3 1", "liang_culture", han, Land));
+	// Czechs and Moravians together outnumber the Polish ruler's people; the bigger of the two is the country's.
+	const Peoples czechs{{{"ck3 2", "czech"}, 300.0}, {{"ck3 2", "moravian"}, 200.0}, {{"ck3 1", "polish"}, 400.0}};
+	EXPECT_EQ("czech", EU5::CountryManager::pickCountryCulture("ck3 1", "polish", czechs, Land));
+}
+
+TEST(EU5World_CountryManagerTests, aRulersCultureStaysTheCountrysWhereAQuarterOfItShareIt)
+{
+	const Peoples peoples{{{"ck3 2", "czech"}, 700.0}, {{"ck3 1", "polish"}, 250.0}, {{"ck3 3", "german"}, 50.0}};
+	EXPECT_EQ("polish", EU5::CountryManager::pickCountryCulture("ck3 1", "polish", peoples, RulerIfQuarter)); // 25%
+	EXPECT_EQ("czech", EU5::CountryManager::pickCountryCulture("ck3 3", "german", peoples, RulerIfQuarter));  // 5%
+	EXPECT_EQ("czech", EU5::CountryManager::pickCountryCulture("ck3 9", "french", peoples, RulerIfQuarter)); // none
+	EXPECT_EQ("czech", EU5::CountryManager::pickCountryCulture("ck3 1", "polish", peoples, Land));
+}
+
+TEST(EU5World_CountryManagerTests, peopleWhoKeptVanillasCultureCountForTheRulerOfThatCulture)
+{
+	const Peoples peoples{{{"eu5 polish", "polish"}, 300.0}, {{"eu5 czech", "czech"}, 700.0}};
+	EXPECT_EQ("polish", EU5::CountryManager::pickCountryCulture("ck3 1", "polish", peoples, RulerIfQuarter));
+	EXPECT_EQ("czech", EU5::CountryManager::pickCountryCulture("ck3 1", "polish", peoples, Land));
+}
+
+TEST(EU5World_CountryManagerTests, whereTheRulerOrThePeopleHaveNoCultureTheOtherDecides)
+{
+	const Peoples peoples{{{"ck3 2", "czech"}, 600.0}, {{"ck3 1", "polish"}, 100.0}};
+	EXPECT_EQ("czech", EU5::CountryManager::pickCountryCulture("", "", peoples, Ruler));
+	EXPECT_EQ("czech", EU5::CountryManager::pickCountryCulture("", "", peoples, RulerIfQuarter));
+	EXPECT_EQ("polish", EU5::CountryManager::pickCountryCulture("ck3 1", "polish", {}, Land));
+	EXPECT_EQ("polish", EU5::CountryManager::pickCountryCulture("ck3 1", "polish", {}, RulerIfQuarter));
+	EXPECT_EQ("", EU5::CountryManager::pickCountryCulture("", "", {}, Land));
+}
+
+TEST(EU5World_CountryManagerTests, aTieBetweenPeoplesGoesTheSameWayEveryTime)
+{
+	const Peoples peoples{{{"ck3 3", "german"}, 500.0}, {{"ck3 2", "czech"}, 500.0}};
+	EXPECT_EQ("czech", EU5::CountryManager::pickCountryCulture("ck3 1", "polish", peoples, Land));
+}
+
+TEST(EU5World_CountryManagerTests, aPeopleIsItsCK3CultureOrElseItsEU5One)
+{
+	EXPECT_EQ("ck3 42", EU5::CountryManager::getPeople(42, "polish"));
+	EXPECT_EQ("eu5 polish", EU5::CountryManager::getPeople(std::nullopt, "polish"));
+}
