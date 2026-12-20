@@ -7,6 +7,11 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\CK3ToEU5\Source\Output\outHolySites\outHolySites.cpp" />
+    <ClCompile Include="..\CK3ToEU5\Source\Mappers\HolySiteMapper\HolySiteMapper.cpp" />
+    <ClCompile Include="..\CK3ToEU5\Source\EU5World\Loaders\HolySiteLoader\HolySiteLoader.cpp" />
+    <ClCompile Include="..\CK3ToEU5\Source\EU5World\HolySiteManager\HolySiteManager.cpp" />
+    <ClCompile Include="..\CK3ToEU5\Source\CK3World\ReligionManager\CK3HolySite.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\CK3ToEU5Converter.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\CK3World\ArtifactManager\ArtifactManager.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\CK3World\ArtifactManager\Artifact.cpp" />
@@ -160,6 +165,11 @@
     <ClCompile Include="..\CK3ToEU5\Source\Output\outWorld.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\CK3ToEU5\Source\Output\outHolySites\outHolySites.h" />
+    <ClInclude Include="..\CK3ToEU5\Source\Mappers\HolySiteMapper\HolySiteMapper.h" />
+    <ClInclude Include="..\CK3ToEU5\Source\EU5World\Loaders\HolySiteLoader\HolySiteLoader.h" />
+    <ClInclude Include="..\CK3ToEU5\Source\EU5World\HolySiteManager\HolySiteManager.h" />
+    <ClInclude Include="..\CK3ToEU5\Source\CK3World\ReligionManager\CK3HolySite.h" />
     <ClInclude Include="..\CK3ToEU5\Source\CK3ToEU5Converter.h" />
     <ClInclude Include="..\CK3ToEU5\Source\CK3World\ArtifactManager\ArtifactManager.h" />
     <ClInclude Include="..\CK3ToEU5\Source\CK3World\ArtifactManager\Artifact.h" />

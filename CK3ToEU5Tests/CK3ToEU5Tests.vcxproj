@@ -53,6 +53,8 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="EU5WorldTests\HolySiteManagerTests\HolySiteManagerTests.cpp" />
+    <ClCompile Include="MapperTests\HolySiteMapperTests\HolySiteMapperTests.cpp" />
     <ClCompile Include="CK3WorldTests\CK3ArtifactTests.cpp" />
     <ClCompile Include="CK3WorldTests\CK3CharacterTests.cpp" />
     <ClCompile Include="CK3WorldTests\CK3CoatOfArmsTests.cpp" />

@@ -309,6 +309,54 @@ void Configuration::registerKeys()
 		}
 		Log(LogLevel::Info) << "Country religion: " << static_cast<int>(configBlock.countryReligion);
 	});
+	registerKeyword("holy_sites", [this](std::istream& theStream) {
+		const auto holySitesString = commonItems::getString(theStream);
+		try
+		{
+			const auto holySites = std::stoi(holySitesString);
+			if (holySites >= static_cast<int>(HOLYSITES::Off) && holySites <= static_cast<int>(HOLYSITES::Replace))
+				configBlock.holySites = static_cast<HOLYSITES>(holySites);
+			else
+				Log(LogLevel::Warning) << "Holy sites option " << holySitesString << " is unknown, defaulting to EU5's own.";
+		}
+		catch (const std::exception&)
+		{
+			Log(LogLevel::Warning) << "Holy sites option " << holySitesString << " is garbage, defaulting to EU5's own.";
+		}
+		Log(LogLevel::Info) << "Holy sites: " << static_cast<int>(configBlock.holySites);
+	});
+	registerKeyword("holy_site_cities", [this](std::istream& theStream) {
+		const auto holySiteCitiesString = commonItems::getString(theStream);
+		try
+		{
+			const auto holySiteCities = std::stoi(holySiteCitiesString);
+			if (holySiteCities >= static_cast<int>(HOLYSITECITIES::None) && holySiteCities <= static_cast<int>(HOLYSITECITIES::EminentAndDeveloped))
+				configBlock.holySiteCities = static_cast<HOLYSITECITIES>(holySiteCities);
+			else
+				Log(LogLevel::Warning) << "Holy site cities option " << holySiteCitiesString << " is unknown, defaulting to eminent holy sites.";
+		}
+		catch (const std::exception&)
+		{
+			Log(LogLevel::Warning) << "Holy site cities option " << holySiteCitiesString << " is garbage, defaulting to eminent holy sites.";
+		}
+		Log(LogLevel::Info) << "Holy site cities: " << static_cast<int>(configBlock.holySiteCities);
+	});
+	registerKeyword("holy_site_buildings", [this](std::istream& theStream) {
+		const auto holySiteBuildingsString = commonItems::getString(theStream);
+		try
+		{
+			const auto holySiteBuildings = std::stoi(holySiteBuildingsString);
+			if (holySiteBuildings >= static_cast<int>(HOLYSITEBUILDINGS::None) && holySiteBuildings <= static_cast<int>(HOLYSITEBUILDINGS::AllTemples))
+				configBlock.holySiteBuildings = static_cast<HOLYSITEBUILDINGS>(holySiteBuildings);
+			else
+				Log(LogLevel::Warning) << "Holy site buildings option " << holySiteBuildingsString << " is unknown, defaulting to great buildings.";
+		}
+		catch (const std::exception&)
+		{
+			Log(LogLevel::Warning) << "Holy site buildings option " << holySiteBuildingsString << " is garbage, defaulting to great buildings.";
+		}
+		Log(LogLevel::Info) << "Holy site buildings: " << static_cast<int>(configBlock.holySiteBuildings);
+	});
 	registerKeyword("output_name", [this](std::istream& theStream) {
 		const auto nameString = commonItems::getString(theStream);
 		outputName = std::filesystem::u8path(nameString);

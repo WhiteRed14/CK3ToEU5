@@ -1,6 +1,18 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <Filter Include="Output\outHolySites">
+      <UniqueIdentifier>{4132adbc-4193-40cb-b483-1bfb3447a2a8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Mappers\HolySiteMapper">
+      <UniqueIdentifier>{e72bb9b1-586e-4f8e-a9b4-15aba77e8fdd}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EU5World\Loaders\HolySiteLoader">
+      <UniqueIdentifier>{ba11c2cc-faf4-474f-9050-5a910df0a633}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EU5World\HolySiteManager">
+      <UniqueIdentifier>{20031bd5-6238-41a0-bf3b-db1650916ae9}</UniqueIdentifier>
+    </Filter>
     <Filter Include="CK3World">
       <UniqueIdentifier>{2c4bd703-99af-3eaa-d708-0459293dfac0}</UniqueIdentifier>
     </Filter>
@@ -249,6 +261,21 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\CK3ToEU5\Source\Output\outHolySites\outHolySites.cpp">
+      <Filter>Output\outHolySites</Filter>
+    </ClCompile>
+    <ClCompile Include="..\CK3ToEU5\Source\Mappers\HolySiteMapper\HolySiteMapper.cpp">
+      <Filter>Mappers\HolySiteMapper</Filter>
+    </ClCompile>
+    <ClCompile Include="..\CK3ToEU5\Source\EU5World\Loaders\HolySiteLoader\HolySiteLoader.cpp">
+      <Filter>EU5World\Loaders\HolySiteLoader</Filter>
+    </ClCompile>
+    <ClCompile Include="..\CK3ToEU5\Source\EU5World\HolySiteManager\HolySiteManager.cpp">
+      <Filter>EU5World\HolySiteManager</Filter>
+    </ClCompile>
+    <ClCompile Include="..\CK3ToEU5\Source\CK3World\ReligionManager\CK3HolySite.cpp">
+      <Filter>CK3World\ReligionManager</Filter>
+    </ClCompile>
     <ClCompile Include="..\CK3ToEU5\Source\CK3ToEU5Converter.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\CK3World\ArtifactManager\ArtifactManager.cpp">
       <Filter>CK3World\ArtifactManager</Filter>
@@ -702,6 +729,21 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\CK3ToEU5\Source\Output\outHolySites\outHolySites.h">
+      <Filter>Output\outHolySites</Filter>
+    </ClInclude>
+    <ClInclude Include="..\CK3ToEU5\Source\Mappers\HolySiteMapper\HolySiteMapper.h">
+      <Filter>Mappers\HolySiteMapper</Filter>
+    </ClInclude>
+    <ClInclude Include="..\CK3ToEU5\Source\EU5World\Loaders\HolySiteLoader\HolySiteLoader.h">
+      <Filter>EU5World\Loaders\HolySiteLoader</Filter>
+    </ClInclude>
+    <ClInclude Include="..\CK3ToEU5\Source\EU5World\HolySiteManager\HolySiteManager.h">
+      <Filter>EU5World\HolySiteManager</Filter>
+    </ClInclude>
+    <ClInclude Include="..\CK3ToEU5\Source\CK3World\ReligionManager\CK3HolySite.h">
+      <Filter>CK3World\ReligionManager</Filter>
+    </ClInclude>
     <ClInclude Include="..\CK3ToEU5\Source\CK3ToEU5Converter.h" />
     <ClInclude Include="..\CK3ToEU5\Source\CK3World\ArtifactManager\ArtifactManager.h">
       <Filter>CK3World\ArtifactManager</Filter>

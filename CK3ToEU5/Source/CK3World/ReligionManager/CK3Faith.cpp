@@ -69,6 +69,14 @@ void CK3::Faith::registerKeys(const commonItems::Color::Factory& colorFactory)
 		if (const auto theID = commonItems::getLlong(theStream); theID != noneID)
 			religiousHeadID = theID;
 	});
+	registerKeyword("holy_sites", [this](std::istream& theStream) {
+		for (const auto siteID: commonItems::getLlongs(theStream))
+			holySiteIDs.insert(siteID);
+	});
+	registerKeyword("eminent_holy_sites", [this](std::istream& theStream) {
+		for (const auto siteID: commonItems::getLlongs(theStream))
+			eminentHolySiteIDs.insert(siteID);
+	});
 	registerKeyword("variables", [this](std::istream& theStream) {
 		if (commonItems::stringOfItem(theStream).getString().find("has_been_reformed") != std::string::npos)
 			reformed = true;

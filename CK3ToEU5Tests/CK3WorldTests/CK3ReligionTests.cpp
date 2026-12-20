@@ -13,6 +13,13 @@ std::stringstream religionInput()
 	input << "\t0={ religion_type=christianity_religion tag=\"christianity_religion\" family=rf_abrahamic faiths={ 14 15 } }\n";
 	input << "\t1={ religion_type=akom_religion tag=\"akom_religion\" family=rf_pagan faiths={ 0 99 } }\n";
 	input << "}\n";
+	input << "great_holy_wars={ 100663296=none }\n";
+	input << "holy_sites={\n";
+	input << "\t0={ holy_site_type=jerusalem inventory={ holy_site_owner=0 equipped={ holy_relic_1=64 } artifacts={ 64 69 } } is_active=yes\n";
+	input << "\t\ttotal_artifact_rarity=5 faiths={ 14 15 } barony=9139 }\n";
+	input << "\t1={ holy_site_type=site_of_ancestors faiths={ 14 } barony=3480 }\n";
+	input << "\t2={ faiths={ 14 } barony=1 }\n";
+	input << "}\n";
 	return input;
 }
 
@@ -28,7 +35,7 @@ std::stringstream faithInput()
 	input << "\t\ttenet=tenet_adorcism\n";
 	input << "\t\tdoctrine=pagan_hostility_doctrine doctrine=doctrine_monogamy\n";
 	input << "\t}\n";
-	input << "\t14={ faith_type=catholic religion=0 main_rite=0 tag=\"catholic\" name=\"Catholicism\" religious_head=500 }\n";
+	input << "\t14={ faith_type=catholic religion=0 main_rite=0 holy_sites={ 0 1 } eminent_holy_sites={ 0 } tag=\"catholic\" name=\"Catholicism\" religious_head=500 }\n";
 	input << "\t15={ template=orthodox religion=0 tag=\"orthodox\" religious_head=600 variables={ data={ { flag=has_been_reformed } } } }\n";
 	input << "\t16={ tag=\"lost_faith\" religion=77 main_rite=77 }\n";
 	input << "\t17=none\n";
@@ -168,4 +175,33 @@ TEST(CK3World_ReligionTests, religiousHeadsAreLinkedByTitle)
 	ASSERT_TRUE(manager.getFaith(14)->getReligiousHead());
 	EXPECT_EQ("k_papal_state", manager.getFaith(14)->getReligiousHeadName());
 	EXPECT_FALSE(manager.getFaith(15)->getReligiousHead()); // title 600 doesn't exist.
+}
+
+TEST(CK3World_ReligionTests, holySitesCanBeLoaded)
+{
+	const LoadedReligions religions;
+	const auto& manager = religions.manager;
+
+	// The one without a type is no holy site at all.
+	ASSERT_EQ(2, manager.getHolySites().size());
+	const auto& jerusalem = manager.getHolySites().at(0);
+	EXPECT_EQ("jerusalem", jerusalem->getType());
+	EXPECT_EQ(9139, jerusalem->getBaronyID());
+	EXPECT_THAT(jerusalem->getFaithIDs(), testing::ElementsAre(14, 15));
+	EXPECT_EQ(5, jerusalem->getRelicRarity());
+	const auto& krakow = manager.getHolySites().at(1);
+	EXPECT_EQ("site_of_ancestors", krakow->getType());
+	EXPECT_EQ(3480, krakow->getBaronyID());
+	EXPECT_EQ(0, krakow->getRelicRarity());
+}
+
+TEST(CK3World_ReligionTests, faithsKnowTheirHolySitesAndWhichAreEminent)
+{
+	const LoadedReligions religions;
+	const auto& catholic = religions.manager.getFaith(14);
+	ASSERT_TRUE(catholic);
+
+	EXPECT_THAT(catholic->getHolySiteIDs(), testing::ElementsAre(0, 1));
+	EXPECT_THAT(catholic->getEminentHolySiteIDs(), testing::ElementsAre(0));
+	EXPECT_TRUE(religions.manager.getFaith(0)->getHolySiteIDs().empty());
 }

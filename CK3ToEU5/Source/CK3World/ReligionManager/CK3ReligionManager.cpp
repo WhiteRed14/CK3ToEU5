@@ -11,6 +11,7 @@ void CK3::ReligionManager::loadReligions(std::istream& theStream)
 	parseStream(theStream);
 	clearRegisteredKeywords();
 	religionsParser.clearRegisteredKeywords();
+	holySitesParser.clearRegisteredKeywords();
 }
 
 void CK3::ReligionManager::loadFaiths(std::istream& theStream, const commonItems::Color::Factory& colorFactory)
@@ -44,6 +45,9 @@ void CK3::ReligionManager::registerReligionKeys()
 	registerKeyword("religions", [this](std::istream& theStream) {
 		religionsParser.parseStream(theStream);
 	});
+	registerKeyword("holy_sites", [this](std::istream& theStream) {
+		holySitesParser.parseStream(theStream);
+	});
 	registerRegex(commonItems::catchallRegex, commonItems::ignoreItem);
 
 	religionsParser.registerRegex(commonItems::integerRegex, [this](const std::string& religionID, std::istream& theStream) {
@@ -53,6 +57,14 @@ void CK3::ReligionManager::registerReligionKeys()
 		religions[newReligion->getID()] = newReligion;
 	});
 	religionsParser.registerRegex(commonItems::catchallRegex, commonItems::ignoreItem);
+
+	holySitesParser.registerRegex(commonItems::integerRegex, [this](const std::string& siteID, std::istream& theStream) {
+		const auto newSite = std::make_shared<HolySite>(theStream, std::stoll(siteID));
+		if (newSite->foundScalar() || newSite->getType().empty())
+			return;
+		holySites[newSite->getID()] = newSite;
+	});
+	holySitesParser.registerRegex(commonItems::catchallRegex, commonItems::ignoreItem);
 }
 
 void CK3::ReligionManager::registerDatabaseKeys(const std::function<void(const std::string&, std::istream&)>& entryFunction)

@@ -117,6 +117,32 @@ class Configuration: commonItems::parser
 		RulerIfQuarter = 3 // The ruler's if at least a quarter of the country's people share it; otherwise most people's.
 	};
 
+	// What becomes of CK3's holy sites. configurables/holy_sites.txt says how they are converted.
+	enum class HOLYSITES
+	{
+		Off = 1,		// EU5 keeps its own, and CK3's are left behind.
+		Add = 2,		// EU5 keeps its own, and CK3's are added where EU5 has none for that religion in that location.
+		Replace = 3 // CK3's replace EU5's for every religion CK3 gives holy sites to. Others keep theirs.
+	};
+
+	// Which converted holy sites also become "city" holy sites of their religions, as Varanasi is both a temple and a holy city.
+	// Only with HOLYSITES on. The thresholds are in configurables/holy_sites.txt.
+	enum class HOLYSITECITIES
+	{
+		None = 1,
+		Eminent = 2,				 // Eminent holy sites in a converted city with enough development.
+		EminentAndDeveloped = 3 // Those, and ordinary ones in a converted city with a lot of development.
+	};
+
+	// Which CK3 buildings make lesser holy sites (importance 1-2, as EU5's own cathedrals) of their county's faith. Only with
+	// HOLYSITES on. Which buildings, how important and for which religions: configurables/holy_sites.txt.
+	enum class HOLYSITEBUILDINGS
+	{
+		None = 1,
+		Great = 2,		  // Grand cathedrals and the famous religious buildings: Notre-Dame, the Friday Mosque, Angkor Wat.
+		AllTemples = 3 // Those, and every temple holding built up to the top.
+	};
+
 	struct ConfigBlock
 	{
 		STARTDATE startDate = STARTDATE::EU;
@@ -134,6 +160,9 @@ class Configuration: commonItems::parser
 		CULTURES cultures = CULTURES::OneToOne;
 		COUNTRYCULTURE countryCulture = COUNTRYCULTURE::Ruler;
 		COUNTRYRELIGION countryReligion = COUNTRYRELIGION::Ruler;
+		HOLYSITES holySites = HOLYSITES::Off;
+		HOLYSITECITIES holySiteCities = HOLYSITECITIES::Eminent;
+		HOLYSITEBUILDINGS holySiteBuildings = HOLYSITEBUILDINGS::Great;
 	} configBlock;
 
 	void setOutputName(const std::filesystem::path& name) { outputName = name; }

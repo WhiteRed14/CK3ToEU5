@@ -3,6 +3,7 @@
 #include "Color.h"
 #include "Parser.h"
 #include <optional>
+#include <set>
 #include <vector>
 
 /* faiths={ database={ 14={ faith_type=catholic religion=8 main_rite=0 tag="catholic" name="Catholicism" religious_head=6 ... } } }
@@ -39,6 +40,8 @@ class Faith: commonItems::parser
 	[[nodiscard]] const auto& getMainRiteID() const { return mainRiteID; }
 	[[nodiscard]] const auto& getReligiousHeadID() const { return religiousHeadID; } // a title.
 	[[nodiscard]] auto isReformed() const { return reformed; }
+	[[nodiscard]] const auto& getHolySiteIDs() const { return holySiteIDs; }			 // all it reveres, eminent ones too.
+	[[nodiscard]] const auto& getEminentHolySiteIDs() const { return eminentHolySiteIDs; } // those whose blessings reach every follower.
 
 	// linked data
 	[[nodiscard]] const auto& getReligion() const { return religion; }
@@ -72,6 +75,8 @@ class Faith: commonItems::parser
 	std::optional<long long> mainRiteID;
 	std::optional<long long> religiousHeadID;
 	bool reformed = false;
+	std::set<long long> holySiteIDs;
+	std::set<long long> eminentHolySiteIDs;
 
 	std::shared_ptr<Religion> religion;
 	std::shared_ptr<Rite> mainRite;

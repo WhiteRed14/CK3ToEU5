@@ -292,7 +292,8 @@ void CK3::World::registerKeys()
 	registerKeyword("religion", [this](std::istream& theStream) {
 		Log(LogLevel::Info) << "-> Loading religions.";
 		religionManager.loadReligions(theStream);
-		Log(LogLevel::Info) << "<> Loaded " << religionManager.getReligions().size() << " religions.";
+		Log(LogLevel::Info) << "<> Loaded " << religionManager.getReligions().size() << " religions and " << religionManager.getHolySites().size()
+								  << " holy sites.";
 	});
 	registerKeyword("faiths", [this, &colorFactory](std::istream& theStream) {
 		Log(LogLevel::Info) << "-> Loading faiths.";

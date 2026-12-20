@@ -149,6 +149,9 @@ TEST(ConfigurationTests, OptionsDefaultToFronterDefaults)
 	EXPECT_EQ(Configuration::CULTURES::OneToOne, configuration.configBlock.cultures);
 	EXPECT_EQ(Configuration::COUNTRYCULTURE::Ruler, configuration.configBlock.countryCulture);
 	EXPECT_EQ(Configuration::COUNTRYRELIGION::Ruler, configuration.configBlock.countryReligion);
+	EXPECT_EQ(Configuration::HOLYSITES::Off, configuration.configBlock.holySites);
+	EXPECT_EQ(Configuration::HOLYSITECITIES::Eminent, configuration.configBlock.holySiteCities);
+	EXPECT_EQ(Configuration::HOLYSITEBUILDINGS::Great, configuration.configBlock.holySiteBuildings);
 }
 
 TEST(ConfigurationTests, OptionsCanBeSet)
@@ -171,6 +174,9 @@ TEST(ConfigurationTests, OptionsCanBeSet)
 	configurationInput << "cultures = \"3\"\n";
 	configurationInput << "country_culture = \"3\"\n";
 	configurationInput << "country_religion = \"2\"\n";
+	configurationInput << "holy_sites = \"3\"\n";
+	configurationInput << "holy_site_cities = \"3\"\n";
+	configurationInput << "holy_site_buildings = \"3\"\n";
 	const commonItems::ConverterVersion converterVersion;
 	const auto configuration = Configuration(configurationInput, converterVersion);
 
@@ -189,6 +195,9 @@ TEST(ConfigurationTests, OptionsCanBeSet)
 	EXPECT_EQ(Configuration::CULTURES::Vanilla, configuration.configBlock.cultures);
 	EXPECT_EQ(Configuration::COUNTRYCULTURE::RulerIfQuarter, configuration.configBlock.countryCulture);
 	EXPECT_EQ(Configuration::COUNTRYRELIGION::Land, configuration.configBlock.countryReligion);
+	EXPECT_EQ(Configuration::HOLYSITES::Replace, configuration.configBlock.holySites);
+	EXPECT_EQ(Configuration::HOLYSITECITIES::EminentAndDeveloped, configuration.configBlock.holySiteCities);
+	EXPECT_EQ(Configuration::HOLYSITEBUILDINGS::AllTemples, configuration.configBlock.holySiteBuildings);
 }
 
 TEST(ConfigurationTests, BrokenOptionsWarnAndKeepDefaults)

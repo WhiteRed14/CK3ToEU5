@@ -1,0 +1,198 @@
+# How CK3's holy sites become EU5's, when the launcher's holy_sites option is on.
+#
+# An EU5 holy site (in_game/common/holy_sites) is a location with a type, an importance (1-5) and the religions that revere it.
+# The type's modifiers (in_game/common/holy_site_types) apply to the location where its religion is dominant, and to the owner,
+# scaled by importance. One CK3 holy site becomes one EU5 holy site per type and importance among its religions: Jerusalem is a
+# Christian holy site for Christians, an Islamic one for Muslims, a temple for Jews.
+
+# Importance, for each religion at a holy site: "holy_site" for an ordinary holy site of the religion's faith, "eminent" if the
+# faith holds it eminent in CK3. Each "relics" threshold the relics enshrined there pass (their total rarity: 1 common, 2 masterwork,
+# 3 famed, 4 illustrious, per relic) adds its "add". Never below 1 or above 5.
+importance = {
+	holy_site = 2
+	eminent = 3
+	relics = { rarity = 5 add = 1 }
+	relics = { rarity = 10 add = 1 }
+}
+
+# Holy cities, for the launcher's holy_site_cities option: a converted holy site in a location of one of these ranks may also
+# become a "city" holy site of its religions, with the same importance. Option 2: if it is eminent and the location has at least
+# eminent_development. Option 3: also if it is an ordinary holy site and the location has at least holy_site_development.
+# Development is what CK3 left there, as the development import weighs it (before EU5 adds terrain, rivers and the like).
+# The name: $LOCATION$ is the location's name. Languages not listed take the English.
+holy_city = {
+	rank = city
+	rank = megalopolis
+	eminent_development = 45
+	holy_site_development = 50
+	name = {
+		english = "$LOCATION$ Holy City"
+		french = "Cité sacrée de $LOCATION$"
+		german = "Heilige Stadt $LOCATION$"
+		polish = "Święte miasto $LOCATION$"
+	}
+}
+
+# With holy_sites = 3 (Replace), EU5's holy sites lose the religions CK3 gives holy sites to. Those tied to a god or avatar (most
+# of the Hindu ones) stay if this is yes: without them, Hindu countries can't reach their gods.
+keep_gods = yes
+
+# Where a CK3 holy site or building is, if not where its barony maps to: ck3 = CK3 holy site type or building, eu5 = EU5 location.
+location = { ck3 = rome eu5 = rome } # The Vatican barony maps onto Bracciano.
+location = { ck3 = kanchipuram eu5 = kanchipuram }
+location = { ck3 = ayodhya eu5 = ayodhya }
+location = { ck3 = amaravati eu5 = amaravati }
+location = { ck3 = palitana eu5 = palitana } # Shatrunjaya hill is Palitana's.
+location = { ck3 = uppsala eu5 = uppsala } # The barony is Sigtuna's, which maps onto Stockholm.
+location = { ck3 = novgorod eu5 = novgorod } # Peryn, by Novgorod.
+location = { ck3 = basra eu5 = basra }
+location = { ck3 = harar eu5 = harar }
+location = { ck3 = khotan eu5 = khotan }
+location = { ck3 = sukhothai eu5 = sukhothai }
+location = { ck3 = pam_lateran_basilica_01 eu5 = rome } # The barony maps onto Velletri.
+location = { ck3 = imam_reza_shrine_01 eu5 = mashhad } # Where EU5 has the shrine.
+location = { ck3 = meteora_01 eu5 = trikala } # Where EU5 has the monasteries.
+location = { ck3 = meteora_02 eu5 = trikala }
+
+# Types. First match wins. A link matches if every kind of condition it has matches one of its values:
+#   ck3 = CK3 holy site type (holy_site_types in CK3; * is a wildcard), religion = EU5 religion (a religion made from a CK3
+#   faith also matches as the EU5 religion it looks like), group = EU5 religion group.
+# EU5's types: christian_holy_site, orthodox_church_holy_site, episcopal_see, islam_holy_site, city, temple, shrine, mountain,
+# inti_holy_site, mayan_holy_site.
+
+# The Abrahamic religions, as EU5 types theirs, wherever the site is (Sinai is a Christian holy site for Christians).
+link = { eu5 = christian_holy_site religion = catholic religion = bosnian_church religion = catharism religion = waldensian religion = lollardy religion = hussite religion = lutheran religion = calvinist }
+link = { eu5 = orthodox_church_holy_site religion = orthodox religion = strigolniki }
+link = { eu5 = episcopal_see religion = miaphysite religion = nestorianism }
+link = { eu5 = city religion = bogomilism religion = paulicianism }
+link = { eu5 = christian_holy_site group = christian }
+link = { eu5 = islam_holy_site group = muslim }
+
+# Mountains.
+link = { eu5 = mountain ck3 = mount_* ck3 = olympus ck3 = fuji ck3 = wutai ck3 = tiantai ck3 = baekdu ck3 = taebaek ck3 = halla ck3 = mani ck3 = seorak ck3 = kirinyaga ck3 = kilimanjaro ck3 = aneto ck3 = tavan_bogd ck3 = pinatubo ck3 = makkarinupuri }
+
+# Religions EU5 gives shrines.
+link = { eu5 = shrine religion = shinto religion = hellenism_religion }
+
+# Everything else: temples.
+default = temple
+
+# Religions of these types sharing one CK3 holy site all take the shared type: EU5 makes holy sites Orthodox Christians share with
+# Miaphysites episcopal sees, and those of the Orthodox alone Orthodox holy sites.
+shared = { eu5 = episcopal_see type = orthodox_church_holy_site type = episcopal_see }
+
+# Lesser holy sites from buildings, for the launcher's holy_site_buildings option. A building makes a holy site of the faith of the
+# county it stands in, of this importance, if that faith's EU5 religion is of one of the building's groups (any, without groups).
+# Not where that religion has a holy site already (CK3's or EU5's); of several buildings in one location, the most important.
+#   ck3 = CK3 building, importance = 1-5, group = EU5 religion group, type = EU5 type (else the links above decide),
+#   named = yes: called what CK3 calls the building (else a building_name below), everywhere = yes: only with option 3.
+
+# Grand cathedrals: Romanesque, then Gothic and Flamboyant. Only Christians build them.
+building = { ck3 = great_project_cathedral_01 importance = 1 group = christian }
+building = { ck3 = great_project_cathedral_02 importance = 2 group = christian }
+building = { ck3 = great_project_cathedral_03 importance = 2 group = christian }
+
+# Famous churches, abbeys and monasteries.
+building = { ck3 = notre_dame_01 importance = 2 group = christian named = yes }
+building = { ck3 = pam_reims_cathedral_01 importance = 2 group = christian named = yes }
+building = { ck3 = pam_lateran_basilica_01 importance = 2 group = christian named = yes }
+building = { ck3 = hagia_sophia_01 importance = 2 group = christian group = muslim named = yes }
+building = { ck3 = hagia_sophia_02 importance = 2 group = christian group = muslim named = yes }
+building = { ck3 = etchmiadzin_cathedral importance = 2 group = christian named = yes }
+building = { ck3 = cluny_abbey_02 importance = 2 group = christian named = yes }
+building = { ck3 = cluny_abbey_01 importance = 1 group = christian named = yes }
+building = { ck3 = lund_cathedral_01 importance = 1 group = christian named = yes }
+building = { ck3 = pam_abbey_of_st_gall_01 importance = 1 group = christian named = yes }
+building = { ck3 = heddal_stave_church_01 importance = 1 group = christian named = yes }
+building = { ck3 = apollinare_nuovo importance = 1 group = christian named = yes }
+building = { ck3 = cattolica_stilo importance = 1 group = christian named = yes }
+building = { ck3 = church_of_the_theotokos importance = 1 group = christian named = yes }
+building = { ck3 = hagios_demetrios importance = 1 group = christian named = yes }
+building = { ck3 = hosios_loukas importance = 1 group = christian named = yes }
+building = { ck3 = sofia_ohrid importance = 1 group = christian named = yes }
+building = { ck3 = saint_catherine importance = 1 group = christian named = yes }
+building = { ck3 = jvari_monastery importance = 1 group = christian named = yes }
+building = { ck3 = sumela_monastery_01 importance = 1 group = christian named = yes }
+building = { ck3 = sumela_monastery_02 importance = 2 group = christian named = yes }
+building = { ck3 = meteora_01 importance = 1 group = christian named = yes }
+building = { ck3 = meteora_02 importance = 2 group = christian named = yes }
+building = { ck3 = mount_athos_01 importance = 1 group = christian named = yes }
+building = { ck3 = mount_athos_02 importance = 2 group = christian named = yes }
+building = { ck3 = mount_athos_03 importance = 2 group = christian named = yes }
+
+# Mosques and shrines.
+building = { ck3 = the_friday_mosque_01 importance = 2 group = muslim named = yes }
+building = { ck3 = damascus_mosque_01 importance = 2 group = muslim named = yes }
+building = { ck3 = imam_reza_shrine_01 importance = 2 group = muslim named = yes }
+building = { ck3 = dome_of_the_rock_01 importance = 2 group = muslim named = yes }
+building = { ck3 = shah_i_zinda_01 importance = 1 group = muslim named = yes }
+building = { ck3 = shah_i_zinda_02 importance = 2 group = muslim named = yes }
+building = { ck3 = temple_in_jerusalem_01 importance = 2 group = israelite_group named = yes }
+
+# Temples, stupas, pagodas and shrines of the East. EU5 counts Shinto and the Three Teachings among the Buddhist religions.
+building = { ck3 = angkor_wat_01 importance = 2 group = dharmic group = buddhist named = yes }
+building = { ck3 = brihadeeswarar_temple_01 importance = 2 group = dharmic named = yes }
+building = { ck3 = khajuraho_01 importance = 1 group = dharmic named = yes }
+building = { ck3 = konark_temple_01 importance = 1 group = dharmic named = yes }
+building = { ck3 = besakih_temple_01 importance = 1 group = dharmic named = yes }
+building = { ck3 = po_klong_garai_01 importance = 1 group = dharmic named = yes }
+building = { ck3 = dieng_plateau_01 importance = 1 group = dharmic group = buddhist named = yes }
+building = { ck3 = sanchi_stupa_01 importance = 1 group = buddhist group = dharmic named = yes }
+building = { ck3 = borobudur_01 importance = 2 group = buddhist named = yes }
+building = { ck3 = shwedagon_pagoda_01 importance = 2 group = buddhist named = yes }
+building = { ck3 = ananda_temple_01 importance = 1 group = buddhist named = yes }
+building = { ck3 = muaro_jambi_01 importance = 1 group = buddhist named = yes }
+building = { ck3 = dau_temple_01 importance = 1 group = buddhist named = yes }
+building = { ck3 = buddhas_of_bamian_01 importance = 1 group = buddhist named = yes }
+building = { ck3 = giant_wild_goose_pagoda_01 importance = 1 group = buddhist named = yes }
+building = { ck3 = lingyin_temple_01 importance = 1 group = buddhist named = yes }
+building = { ck3 = liuhe_pagoda_01 importance = 1 group = buddhist named = yes }
+building = { ck3 = nanhua_temple_01 importance = 1 group = buddhist named = yes }
+building = { ck3 = hanging_temple_01 importance = 1 group = buddhist named = yes }
+building = { ck3 = jizu_shan_temples_01 importance = 1 group = buddhist named = yes }
+building = { ck3 = tiantai_monasteries_01 importance = 1 group = buddhist named = yes }
+building = { ck3 = shaolin_monastery_01 importance = 1 group = buddhist named = yes }
+building = { ck3 = wudang_mountain_temples_01 importance = 1 group = buddhist named = yes }
+building = { ck3 = pagoda_of_fogong_temple_01 importance = 1 group = buddhist named = yes }
+building = { ck3 = leshan_giant_buddha_01 importance = 1 group = buddhist named = yes }
+building = { ck3 = yungang_grottoes_01 importance = 1 group = buddhist named = yes }
+building = { ck3 = confucius_temple_01 importance = 1 group = buddhist named = yes }
+building = { ck3 = hwangnyongsa_01 importance = 1 group = buddhist named = yes }
+building = { ck3 = kofuku_ji_01 importance = 1 group = buddhist named = yes }
+building = { ck3 = enryaku_ji_01 importance = 2 group = buddhist named = yes }
+building = { ck3 = ise_jingu_01 importance = 2 group = buddhist named = yes }
+building = { ck3 = itsukushima_jinja_01 importance = 1 group = buddhist named = yes }
+building = { ck3 = itsukushima_jinja_02 importance = 2 group = buddhist named = yes }
+
+# The old gods.
+building = { ck3 = temple_of_uppsala_01 importance = 1 group = folk_european_group named = yes }
+building = { ck3 = temple_of_uppsala_02 importance = 2 group = folk_european_group named = yes }
+
+# Option 3: every temple holding built up to the top, of any faith.
+building = { ck3 = temple_04 importance = 1 everywhere = yes }
+building = { ck3 = temple_citadel_04 importance = 1 everywhere = yes }
+
+# Names of buildings' holy sites that have none of their own, by EU5 type; the one without types for all others.
+# $LOCATION$ is the location's name. Languages not listed take the English.
+building_name = {
+	type = christian_holy_site
+	type = orthodox_church_holy_site
+	type = episcopal_see
+	english = "$LOCATION$ Cathedral"
+	french = "Cathédrale de $LOCATION$"
+	german = "Dom zu $LOCATION$"
+	polish = "Katedra w $LOCATION$"
+}
+building_name = {
+	type = islam_holy_site
+	english = "Great Mosque of $LOCATION$"
+	french = "Grande mosquée de $LOCATION$"
+	german = "Große Moschee von $LOCATION$"
+	polish = "Wielki meczet w $LOCATION$"
+}
+building_name = {
+	english = "Great Temple of $LOCATION$"
+	french = "Grand temple de $LOCATION$"
+	german = "Großer Tempel von $LOCATION$"
+	polish = "Wielka świątynia w $LOCATION$"
+}

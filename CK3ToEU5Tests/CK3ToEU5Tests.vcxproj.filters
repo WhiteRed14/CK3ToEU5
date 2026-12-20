@@ -1,6 +1,12 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup>
+    <Filter Include="EU5WorldTests\HolySiteManagerTests">
+      <UniqueIdentifier>{35a711f0-5a1c-4458-9e26-16ba880c332d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="MapperTests\HolySiteMapperTests">
+      <UniqueIdentifier>{13672670-9ac9-4ae3-a7f0-360c240058fd}</UniqueIdentifier>
+    </Filter>
     <Filter Include="CK3WorldTests">
       <UniqueIdentifier>{e244c464-a75a-9159-4dea-c2a2eb2c30fc}</UniqueIdentifier>
     </Filter>
@@ -153,6 +159,12 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="EU5WorldTests\HolySiteManagerTests\HolySiteManagerTests.cpp">
+      <Filter>EU5WorldTests\HolySiteManagerTests</Filter>
+    </ClCompile>
+    <ClCompile Include="MapperTests\HolySiteMapperTests\HolySiteMapperTests.cpp">
+      <Filter>MapperTests\HolySiteMapperTests</Filter>
+    </ClCompile>
     <ClCompile Include="CK3WorldTests\CK3ArtifactTests.cpp">
       <Filter>CK3WorldTests</Filter>
     </ClCompile>

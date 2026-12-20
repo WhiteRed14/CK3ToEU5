@@ -47,6 +47,7 @@ void EU5::World::loadEU5Installation(const Configuration& configuration)
 	locationTemplateLoader.loadLocationTemplates(eu5FS);
 	setupTemplateLoader.loadSetupTemplates(eu5FS);
 	heirSelectionLoader.loadHeirSelections(eu5FS);
+	holySiteLoader.loadHolySites(eu5FS);
 	vanillaSetup.loadVanillaSetup(eu5FS);
 	developmentManager.loadVanillaFormula(vanillaSetup.getDevelopment());
 	discoveryManager.loadVanillaDiscovery(vanillaSetup.getCountries()); // before filterSetup cuts CK3's lands out of them
@@ -179,6 +180,7 @@ void EU5::World::convertCK3World(const CK3::World& sourceWorld, const Configurat
 		localizations[key] = texts;
 
 	convertArt(sourceWorld);
+	convertHolySites(sourceWorld, config);
 	convertDiplomacy(sourceWorld, config);
 	armyManager.importArmies(countryManager.getCountries(), sourceWorld.getMilitaryManager());
 	characters = characterManager.getCharacters();
@@ -267,6 +269,44 @@ void EU5::World::convertArt(const CK3::World& sourceWorld)
 	artManager.importArtifacts(countryManager.getCountries(), sourceWorld.getArtifactManager(), artMapper, sourceWorld.getConversionDate(), startDate);
 	worksOfArt = artManager.getWorksOfArt();
 	for (const auto& [key, texts]: artManager.getLocalizations())
+		localizations[key] = texts;
+}
+
+void EU5::World::convertHolySites(const CK3::World& sourceWorld, const Configuration::ConfigBlock& config)
+{
+	if (config.holySites == Configuration::HOLYSITES::Off)
+	{
+		Log(LogLevel::Info) << "<> EU5 keeps its own holy sites, per configuration.";
+		return;
+	}
+	mappers::HolySiteMapper holySiteMapper;
+	holySiteMapper.loadMappingRules("configurables/holy_sites.txt");
+
+	// How developed CK3 left each place, whether we import development or not.
+	std::map<std::string, double> developments;
+	for (const auto& [name, location]: locationManager.getLocations())
+		developments.emplace(name, location->getDevelopment().value_or(locationManager.weighDevelopment(name, devWeightsMapper)));
+
+	std::map<std::string, HolySiteReligion> religions;
+	for (const auto& [name, religion]: religionLoader.getAllReligions())
+		religions.emplace(name, HolySiteReligion{religion.group, {}});
+	for (const auto& religion: cultureManager.getNewReligions())
+		religions.emplace(religion.key, HolySiteReligion{religion.group, religion.lookalike});
+
+	holySiteManager.importHolySites(sourceWorld.getReligionManager(),
+		 sourceWorld.getTitleManager(),
+		 sourceWorld.getLocalizationLoader(),
+		 provinceMapper,
+		 locationManager.getLocations(),
+		 developments,
+		 cultureManager,
+		 religions,
+		 holySiteLoader,
+		 holySiteMapper,
+		 config.holySites,
+		 config.holySiteCities,
+		 config.holySiteBuildings);
+	for (const auto& [key, texts]: holySiteManager.getLocalizations())
 		localizations[key] = texts;
 }
 

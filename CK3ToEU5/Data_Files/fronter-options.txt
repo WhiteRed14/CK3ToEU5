@@ -366,6 +366,81 @@ option = { #Whose faith is a country's religion
 		}
 	}
 }
+option = { #What becomes of CK3's holy sites
+	name = holy_sites
+	displayName = HOLYSITES
+	tooltip = HOLYSITESTIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = HOLYSITES1
+			tooltip = HOLYSITES1TIP
+			default = true
+		}
+		radioOption = {
+			name = 2
+			displayName = HOLYSITES2
+			tooltip = HOLYSITES2TIP
+			default = false
+		}
+		radioOption = {
+			name = 3
+			displayName = HOLYSITES3
+			tooltip = HOLYSITES3TIP
+			default = false
+		}
+	}
+}
+option = { #Which converted holy sites are also holy cities
+	name = holy_site_cities
+	displayName = HOLYSITECITIES
+	tooltip = HOLYSITECITIESTIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = HOLYSITECITIES1
+			tooltip = HOLYSITECITIES1TIP
+			default = false
+		}
+		radioOption = {
+			name = 2
+			displayName = HOLYSITECITIES2
+			tooltip = HOLYSITECITIES2TIP
+			default = true
+		}
+		radioOption = {
+			name = 3
+			displayName = HOLYSITECITIES3
+			tooltip = HOLYSITECITIES3TIP
+			default = false
+		}
+	}
+}
+option = { #Which CK3 buildings make lesser holy sites
+	name = holy_site_buildings
+	displayName = HOLYSITEBUILDINGS
+	tooltip = HOLYSITEBUILDINGSTIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = HOLYSITEBUILDINGS1
+			tooltip = HOLYSITEBUILDINGS1TIP
+			default = false
+		}
+		radioOption = {
+			name = 2
+			displayName = HOLYSITEBUILDINGS2
+			tooltip = HOLYSITEBUILDINGS2TIP
+			default = true
+		}
+		radioOption = {
+			name = 3
+			displayName = HOLYSITEBUILDINGS3
+			tooltip = HOLYSITEBUILDINGS3TIP
+			default = false
+		}
+	}
+}
 option = {
 	name = output_name
 	displayName = MODNAME

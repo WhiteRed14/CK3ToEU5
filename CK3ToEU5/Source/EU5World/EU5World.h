@@ -24,6 +24,8 @@
 #include "EU5NamedColorLoader/NamedColorLoader.h"
 #include "EU5ReligionLoader/ReligionLoader.h"
 #include "HeirSelectionLoader/HeirSelectionLoader.h"
+#include "HolySiteLoader/HolySiteLoader.h"
+#include "HolySiteManager/HolySiteManager.h"
 #include "LocationManager/EU5Location.h"
 #include "LocationManager/LocationManager.h"
 #include "LocationTemplateLoader/LocationTemplateLoader.h"
@@ -70,6 +72,8 @@ class World
 	[[nodiscard]] const auto& getLanguageFiles() const { return cultureLoader.getLanguageFiles(); }
 	[[nodiscard]] const auto& getCountryDefinitions() const { return countrySetupLoader.getCountrySetups(); }
 	[[nodiscard]] const auto& getCoatTexturesToCopy() const { return coatOfArmsManager.getTexturesToCopy(); }
+	[[nodiscard]] const auto& getHolySites() const { return holySiteManager.getHolySites(); }
+	[[nodiscard]] const auto& getChangedVanillaHolySites() const { return holySiteManager.getVanillaFiles(); }
 
   private:
 	void loadEU5Installation(const Configuration& configuration);
@@ -81,6 +85,7 @@ class World
 	void convertLocations(const Configuration::ConfigBlock& config);
 	void convertCharacters(const CK3::World& sourceWorld);
 	void convertArt(const CK3::World& sourceWorld);
+	void convertHolySites(const CK3::World& sourceWorld, const Configuration::ConfigBlock& config);
 	void convertDiplomacy(const CK3::World& sourceWorld, const Configuration::ConfigBlock& config);
 	void findPlayerTag(const CK3::World& sourceWorld);
 	void importVanillaWorld(const std::set<std::string>& convertedLocations, const std::set<std::string>& reservedTags);
@@ -100,6 +105,7 @@ class World
 	LocationTemplateLoader locationTemplateLoader;
 	SetupTemplateLoader setupTemplateLoader;
 	HeirSelectionLoader heirSelectionLoader;
+	HolySiteLoader holySiteLoader;
 	VanillaSetupLoader vanillaSetup;
 	DevelopmentManager developmentManager;
 	DiscoveryManager discoveryManager;
@@ -110,6 +116,7 @@ class World
 	CoatOfArmsManager coatOfArmsManager;
 	DiplomacyManager diplomacyManager;
 	ArmyManager armyManager;
+	HolySiteManager holySiteManager;
 
 	mappers::ProvinceMapper provinceMapper;
 	mappers::TitleTagMapper titleTagMapper;

@@ -7,6 +7,7 @@
 #include "outCountries/outCountries.h"
 #include "outCultures/outCultures.h"
 #include "outDiplomacy/outDiplomacy.h"
+#include "outHolySites/outHolySites.h"
 #include "outFile.h"
 #include "outLocalizations/outLocalizations.h"
 #include "outLocations/outLocations.h"
@@ -67,6 +68,7 @@ void OUT::exportWorld(const Configuration& configuration, const EU5::World& worl
 	exportLanguages(outputName, world.getLanguageBlocks(), world.getLanguageFiles(), world.getNewDialects());
 	Log(LogLevel::Info) << "<- Writing Religions";
 	exportReligions(outputName, world.getNewReligions(), world.getReligionIcons());
+	exportHolySites(outputName, world.getHolySites(), world.getChangedVanillaHolySites());
 	Log(LogLevel::Info) << "<- Writing Characters and Dynasties";
 	exportCharacters(outputName, vanilla.getCharacters(), world.getCharacters(), world.getDynasties());
 	Log(LogLevel::Progress) << "92 %";
