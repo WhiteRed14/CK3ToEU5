@@ -76,6 +76,9 @@
     <Filter Include="CK3World\VariableManager">
       <UniqueIdentifier>{c2519e83-ba72-2b48-6398-32537ecfb035}</UniqueIdentifier>
     </Filter>
+    <Filter Include="CK3World\SituationManager">
+      <UniqueIdentifier>{22bcf7ea-6506-4091-a4a5-1e400abf82c8}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Configuration">
       <UniqueIdentifier>{fa9162c2-76b1-7422-6631-a5c9103f8cc6}</UniqueIdentifier>
     </Filter>
@@ -441,6 +444,9 @@
     </ClCompile>
     <ClCompile Include="..\CK3ToEU5\Source\CK3World\VariableManager\CK3Variable.cpp">
       <Filter>CK3World\VariableManager</Filter>
+    </ClCompile>
+    <ClCompile Include="..\CK3ToEU5\Source\CK3World\SituationManager\SituationManager.cpp">
+      <Filter>CK3World\SituationManager</Filter>
     </ClCompile>
     <ClCompile Include="..\CK3ToEU5\Source\CK3World\World.cpp">
       <Filter>CK3World</Filter>
@@ -915,6 +921,9 @@
     </ClInclude>
     <ClInclude Include="..\CK3ToEU5\Source\CK3World\VariableManager\CK3Variable.h">
       <Filter>CK3World\VariableManager</Filter>
+    </ClInclude>
+    <ClInclude Include="..\CK3ToEU5\Source\CK3World\SituationManager\SituationManager.h">
+      <Filter>CK3World\SituationManager</Filter>
     </ClInclude>
     <ClInclude Include="..\CK3ToEU5\Source\CK3World\World.h">
       <Filter>CK3World</Filter>

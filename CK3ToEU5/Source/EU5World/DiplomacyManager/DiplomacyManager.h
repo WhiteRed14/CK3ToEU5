@@ -115,9 +115,45 @@ class DiplomacyManager
 	static constexpr double HRE_LAND_MAJORITY = 0.5;
 	void importCatholicChurch(const std::map<std::string, std::shared_ptr<Country>>& countries);
 	// Without a Celestial Emperor in CK3, whoever holds fallbackLocation gets the Mandate; with no fallbackLocation, nobody does.
+	// Fork (celestial_emperor 5-7): or fallbackTag, the strongest country by pickMandateHolder, which goes before any location.
 	void importMiddleKingdom(const std::shared_ptr<CK3::Title>& celestialTitle,
 		 const std::map<std::string, std::shared_ptr<Country>>& countries,
-		 const std::string& fallbackLocation = "");
+		 const std::string& fallbackLocation = "",
+		 const std::string& fallbackTag = "");
+	// Fork (plan 6): EU5's China, as the Middle Kingdom's choices count it: the four regions vanilla's Middle Kingdom and its
+	// land ownership rule are about. Not indochina_region, which merely has "china" in its name.
+	static const std::set<std::string> CHINA_REGIONS;
+	// Fork (celestial_emperor 5-7): the country with the greatest strength (locations in the cycle's core, locations or development
+	// in China, as EU5World::convertDiplomacy measures it). Ties go to the first tag in alphabetical order, for a stable result;
+	// nobody above 0 means nobody. Pure.
+	[[nodiscard]] static std::string pickMandateHolder(const std::map<std::string, double>& strengths);
+	// Fork (middle_kingdom_members 2-4): what EU5's middle_kingdom can_join_trigger asks of a country, gathered by EU5World.
+	struct MiddleKingdomCandidate
+	{
+		std::string capitalRegion;					 // EU5 region of the capital
+		std::string capitalContinent;				 // EU5 continent of the capital: asia
+		bool independent = true;					 // not anyone's subject
+		std::string rank;								 // rank_empire can't join
+		std::set<std::string> cultureGroups;	 // of its primary culture: chinese_group, confucian_group
+		std::string religionGroup;					 // of its religion: folk_asian_group, buddhist
+		bool operator==(const MiddleKingdomCandidate& rhs) const = default;
+	};
+	// Who joins the Middle Kingdom besides the emperor and its subjects (who are members anyway). Never a country at war with
+	// the emperor: EU5's auto_leave_trigger would throw it out at once (atWarWithEmperor). Never an empire-rank country, never
+	// someone else's subject: EU5's can_join_trigger forbids both.
+	//   China / ChinaTributaries: every independent with its capital in CHINA_REGIONS.
+	//   EU5Rules: every independent whose capital is in Asia, or whose culture is in the chinese or confucian group, or whose
+	//     religion is folk Asian or Buddhist (can_join_trigger's OR). EU5's own "at_war = no" is about joining in game; at the start
+	//     only war with the emperor matters, as above.
+	// Subjects: nobody. Sorted by tag. Pure.
+	[[nodiscard]] static std::vector<std::string> pickMiddleKingdomJoiners(const std::string& emperor,
+		 const std::map<std::string, MiddleKingdomCandidate>& candidates,
+		 const std::set<std::string>& atWarWithEmperor,
+		 Configuration::MIDDLEKINGDOM choice);
+	// Fork (middle_kingdom_members 2-4): adds pickMiddleKingdomJoiners' countries to the Middle Kingdom importMiddleKingdom made,
+	// and with ChinaTributaries makes them the emperor's tributaries too. After importWars, to know who fights the emperor.
+	void expandMiddleKingdom(const std::map<std::string, MiddleKingdomCandidate>& candidates, Configuration::MIDDLEKINGDOM choice, const date& startDate);
+	[[nodiscard]] const auto& getOverlords() const { return overlords; } // subject -> overlord
 	// CK3's nomadic confederations, as far as their members are tribes in EU5 (herders are; hordes can't join one). Leagues and
 	// house blocs are something else.
 	void importTribalConfederations(const CK3::ConfederationManager& confederationManager,

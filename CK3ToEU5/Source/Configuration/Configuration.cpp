@@ -223,7 +223,7 @@ void Configuration::registerKeys()
 		try
 		{
 			const auto celestial = std::stoi(celestialString);
-			if (celestial >= static_cast<int>(CELESTIAL::Beijing) && celestial <= static_cast<int>(CELESTIAL::Destroy))
+			if (celestial >= static_cast<int>(CELESTIAL::Beijing) && celestial <= static_cast<int>(CELESTIAL::MostDevelopment))
 				configBlock.celestial = static_cast<CELESTIAL>(celestial);
 			else
 				Log(LogLevel::Warning) << "Celestial emperor option " << celestialString << " is unknown, defaulting to Beijing.";
@@ -233,6 +233,23 @@ void Configuration::registerKeys()
 			Log(LogLevel::Warning) << "Celestial emperor option " << celestialString << " is garbage, defaulting to Beijing.";
 		}
 		Log(LogLevel::Info) << "Celestial emperor: " << static_cast<int>(configBlock.celestial);
+	});
+	// Fork: middle_kingdom_members 1-4, see MIDDLEKINGDOM.
+	registerKeyword("middle_kingdom_members", [this](std::istream& theStream) {
+		const auto membersString = commonItems::getString(theStream);
+		try
+		{
+			const auto members = std::stoi(membersString);
+			if (members >= static_cast<int>(MIDDLEKINGDOM::Subjects) && members <= static_cast<int>(MIDDLEKINGDOM::ChinaTributaries))
+				configBlock.middleKingdom = static_cast<MIDDLEKINGDOM>(members);
+			else
+				Log(LogLevel::Warning) << "Middle Kingdom members option " << membersString << " is unknown, defaulting to the emperor's subjects.";
+		}
+		catch (const std::exception&)
+		{
+			Log(LogLevel::Warning) << "Middle Kingdom members option " << membersString << " is garbage, defaulting to the emperor's subjects.";
+		}
+		Log(LogLevel::Info) << "Middle Kingdom members: " << static_cast<int>(configBlock.middleKingdom);
 	});
 	// split_vassals 1-6: 4-6 (fork) split counts too (TitleManager::splitCountsAndUp).
 	registerKeyword("split_vassals", [this](std::istream& theStream) {

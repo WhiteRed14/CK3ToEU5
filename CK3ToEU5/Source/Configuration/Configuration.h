@@ -96,7 +96,20 @@ class Configuration: commonItems::parser
 		Beijing = 1, // Without h_china, the Middle Kingdom goes to whoever holds Beijing,
 		Nanjing = 2, // or Nanjing,
 		Canton = 3,	 // or Canton,
-		Destroy = 4	 // or nobody at all.
+		Destroy = 4, // or nobody at all.
+		// Fork (plan 6): or the strongest, measured on the converted countries (DiplomacyManager::pickMandateHolder):
+		CycleCore = 5,			// the independent country with the most locations in the CK3 dynastic cycle's core counties,
+		MostLocations = 6,	// the independent country with its capital in EU5's China and the most locations,
+		MostDevelopment = 7	// the same, by the sum of its locations' development.
+	};
+
+	// Fork (plan 6): who is in the Middle Kingdom besides its leader (DiplomacyManager::pickMiddleKingdomJoiners).
+	enum class MIDDLEKINGDOM
+	{
+		Subjects = 1,			 // The emperor's own subjects only, as before.
+		China = 2,				 // Also every independent country with its capital in EU5's north, south, east or west China.
+		EU5Rules = 3,			 // Also every independent country EU5's can_join_trigger accepts (Asia, Chinese culture, Asian faiths).
+		ChinaTributaries = 4 // As China, and those countries become the emperor's tributaries.
 	};
 
 	// Which CK3 vassals become EU5 subjects rather than part of their liege's country (the CK3::World constructor, after the personal
@@ -206,6 +219,7 @@ class Configuration: commonItems::parser
 		SHATTER_EMPIRES shatterEmpires = SHATTER_EMPIRES::None;
 		SHATTER_LEVEL shatterLevel = SHATTER_LEVEL::Duchy;
 		CELESTIAL celestial = CELESTIAL::Beijing;
+		MIDDLEKINGDOM middleKingdom = MIDDLEKINGDOM::Subjects;
 		SPLITVASSALS splitVassals = SPLITVASSALS::Mapper;
 		DEVELOPMENT development = DEVELOPMENT::Import;
 		TOWNRANKS townRanks = TOWNRANKS::Rules;

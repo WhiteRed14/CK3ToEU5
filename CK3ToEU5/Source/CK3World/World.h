@@ -24,6 +24,7 @@
 #include "ProvinceManager/CK3ProvinceManager.h"
 #include "ReligionManager/CK3ReligionManager.h"
 #include "TitleManager/TitleManager.h"
+#include "SituationManager/SituationManager.h"
 #include "VariableManager/CK3VariableManager.h"
 
 /* The CK3 side. Reads the save and CK3's own files (with the save's mods), weaves everything together, and then shapes the
@@ -61,6 +62,7 @@ class World: commonItems::parser
 	[[nodiscard]] const auto& getCoatOfArmsManager() const { return coatOfArmsManager; }
 	[[nodiscard]] const auto& getConfederationManager() const { return confederationManager; }
 	[[nodiscard]] const auto& getVariableManager() const { return variableManager; }
+	[[nodiscard]] const auto& getSituationManager() const { return situationManager; } // fork: the dynastic cycle's core
 	[[nodiscard]] const auto& getMilitaryManager() const { return militaryManager; }
 	[[nodiscard]] const auto& getArtifactManager() const { return artifactManager; }
 
@@ -118,6 +120,7 @@ class World: commonItems::parser
 	CoatOfArmsManager coatOfArmsManager;
 	ConfederationManager confederationManager;
 	VariableManager variableManager;
+	SituationManager situationManager; // fork (plan 6)
 	MilitaryManager militaryManager;
 	ArtifactManager artifactManager;
 };

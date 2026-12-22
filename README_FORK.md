@@ -8,7 +8,7 @@ for anyone who knows the original converter. For the converter in general, see [
 
 - **Based on upstream commit:** `e072223` ("Crystal ball-ing the eu5 version.")
 - **Fork changes:** listed in the [changelog](#changelog) below.
-- **Tests:** 614 unit tests, all passing (upstream had 532 at the base commit).
+- **Tests:** 622 unit tests, all passing (upstream had 532 at the base commit).
 
 ## Contents
 - [Principles](#principles)
@@ -27,6 +27,7 @@ for anyone who knows the original converter. For the converter in general, see [
   - [Down to counties: new choices for `shatter_hre_level`, `shatter_level` and `split_vassals`](#down-to-counties-new-choices-for-shatter_hre_level-shatter_level-and-split_vassals)
   - [Guelphs and Ghibellines (`guelphs_ghibellines`, `guelphs_ghibellines_situation`)](#guelphs-and-ghibellines-guelphs_ghibellines-guelphs_ghibellines_situation)
   - [Discovery (`discoveredBy`)](#discovery-discoveredby)
+  - [The Mandate of Heaven and the Middle Kingdom (`celestial_emperor`, `middle_kingdom_members`)](#the-mandate-of-heaven-and-the-middle-kingdom-celestial_emperor-middle_kingdom_members)
 - [New and changed files](#new-and-changed-files)
 - [Building and testing](#building-and-testing)
 - [Changelog](#changelog)
@@ -64,6 +65,8 @@ for anyone who knows the original converter. For the converter in general, see [
 | Who joins the Guelphs and Ghibellines | Option | `guelphs_ghibellines` = 1-4 | 1, nobody (as upstream) |
 | Guelph-Ghibelline struggle running from the start | Option | `guelphs_ghibellines_situation` = 1-2 | 1, left to chance (as upstream) |
 | What countries know of the world: dealings, surroundings | New choices 3-6 | `discoveredBy` = 1-6 | 1, vanilla's (as upstream) |
+| Who takes the Mandate of Heaven without a CK3 emperor | New choices 5-7 | `celestial_emperor` = 1-7 | 1, holder of Beijing (as upstream) |
+| Who is in the Middle Kingdom | Option | `middle_kingdom_members` = 1-4 | 1, the emperor's subjects (as upstream) |
 
 ---
 
@@ -587,6 +590,75 @@ one's `discovered_areas` (on top of these, every country keeps the exploration t
 - Tests in `LocationMapLoaderTests.cpp` (tiny PNGs with every row filter, a palette and the wrap), `DiscoveryManagerTests.cpp`
   and `ConfigurationTests.cpp`.
 
+### The Mandate of Heaven and the Middle Kingdom (`celestial_emperor`, `middle_kingdom_members`)
+*Commit "Middle Kingdom" (2026-12-22).*
+
+**Upstream.** The holder of CK3's h_china (the Celestial Emperor) leads EU5's Middle Kingdom. When nobody holds h_china,
+`celestial_emperor` picks who does: the holder of Beijing (`dadu`, the default), Nanjing, Canton, or nobody. The members
+are the emperor and its own subjects. The regions listed are north, south and west China. Vanilla's Middle Kingdom has
+about 250 members: CHI, tributaries such as Champa and Dai Viet, vassals such as Korea, and many tusi.
+
+**Fork, `celestial_emperor`: three new ways to pick an emperor when nobody holds h_china.** Only independent converted
+countries can be picked. Ties go to the first tag alphabetically.
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| **1** (default) | Holder of Beijing | As upstream. |
+| 2-4 | Nanjing / Canton / destroy the Mandate | As upstream. |
+| 5 | The strongest in the dynastic cycle's core | The country with the most locations in the core counties of CK3's dynastic cycle, the situation over China (save keys `situation_manager` and `situation_sub_region_manager`). With no dynastic cycle in the save, nobody gets the Mandate (and a warning says so). |
+| 6 | The biggest in China | The country with its capital in EU5's north, south, east or west China region and the most locations. |
+| 7 | The most developed in China | The same, by the sum of its locations' development (the weighed CK3 development the holy sites and town ranks use). |
+
+**Fork, `middle_kingdom_members` (new option): who joins the emperor.** Every choice keeps EU5's own rules (`can_join_trigger`
+and `auto_leave_trigger` in `middle_kingdom.txt`):
+- a country at war with the emperor stays out (EU5 would throw it out at once);
+- an empire-rank country stays out;
+- so does anyone else's subject.
+EU5's `at_war = no` only covers joining during play, so a country at war with someone else may still join at the start.
+Only converted countries are considered.
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| **1** (default) | The emperor's subjects | As upstream. |
+| 2 | Also every independent country in China | Plus every independent country with its capital in north, south, east or west China. |
+| 3 | Also everyone EU5 allows | Plus every independent country EU5's join rules accept: a capital anywhere on the Asian continent (India, Persia and Anatolia included), or a culture in the Chinese or Confucian group, or a folk Asian or Buddhist faith. |
+| 4 | Every independent country in China, as tributaries | As 2, and those countries also become the emperor's tributaries (`dependency` agreements, `subject_type = tributary`). |
+
+The memberships are settled after the wars are converted, so the converter knows who fights the emperor.
+
+**Log.** `The dynastic cycle's core spans N counties.` (on the CK3 side, always); with choices 5-7,
+`N countries could claim the Mandate; X is the strongest, at S.` and `Nobody holds the Mandate of Heaven in CK3; X is the
+strongest and takes it.`; with `middle_kingdom_members` 2-4, `N more countries join the Middle Kingdom (, M of them as
+tributaries); K at war with X stay out.`
+
+**Result on the 1172 test save.** Nobody holds h_china: China is in the chaos phase of its dynastic cycle, whose core spans
+385 counties. With the defaults, Y23 (68 locations, capital Dadu) holds Beijing and takes the Mandate, with no subjects.
+
+| Run | Emperor | Members | Tributaries of the emperor |
+|---|---|---|---|
+| defaults | Y23 (Dadu, 68 locations) | 1 | 0 |
+| `celestial_emperor = 5` | Y11 (Minxian, east China, 136 locations, all in the core; 55 countries had a claim) | 1 | 0 |
+| `celestial_emperor = 6` | Y11 (52 countries in China) | 1 | 0 |
+| `celestial_emperor = 7` | Y11 (development 2976) | 1 | 0 |
+| `middle_kingdom_members = 2` | Y23 | 52: west China 20, south 15, north 10, east 7 | 0 |
+| `middle_kingdom_members = 3` | Y23 | 241: also Indonesia 29, Tibet 29, Indochina 19, Khorasan 16, west Siberia 14, Anatolia 13, Mongolia 12, Xinjiang 11, Bengal 9... | 0 |
+| `celestial_emperor = 6`, `middle_kingdom_members = 4` | Y11 | 52 | 51 |
+
+- With the defaults the output is byte-identical to upstream. No new warnings in any run.
+- On this save the three new `celestial_emperor` choices agree, because Y11 is the biggest country in China, the richest and
+  wholly inside the core. They differ where a big poor realm in the west or a realm with land outside the core is in the lead.
+- Nobody in China was at war with the emperor here, so nobody was kept out for that.
+- Choice 3 follows EU5's rules to the letter, so Anatolia, Khorasan and Bengal (Asian continent) and Buddhists everywhere
+  join too.
+
+**Code.**
+- `CK3::SituationManager` (new, `CK3World/SituationManager/`): situations and sub-regions, and the dynastic cycle's core
+  counties. Read in `CK3::World`, and linked to titles in `crosslinkDatabases`.
+- `DiplomacyManager::pickMandateHolder()`, `pickMiddleKingdomJoiners()` (pure), `expandMiddleKingdom()` and `CHINA_REGIONS`;
+  `importMiddleKingdom()` takes the strongest tag.
+- `EU5World::measureMandateStrengths()` and `surveyMiddleKingdomCandidates()`, called from `convertDiplomacy`.
+- Tests in `CK3SituationTests.cpp`, `DiplomacyManagerTests.cpp` and `ConfigurationTests.cpp`.
+
 ---
 
 ## New and changed files
@@ -603,6 +675,8 @@ hre_subjects = "1"
 guelphs_ghibellines = "1"
 guelphs_ghibellines_situation = "1"
 discoveredBy = "1"   # upstream key; the fork adds choices 3-6
+celestial_emperor = "1"   # upstream key; the fork adds choices 5-7
+middle_kingdom_members = "1"
 ```
 
 **New data files** (`configurables/`):
@@ -633,6 +707,7 @@ Newest first. Every change was tested with the unit tests and a full conversion 
 
 | Commit | Change | Kind |
 |---|---|---|
+| (2026-12-22) "Middle Kingdom" | Who takes the Mandate of Heaven and who is in the Middle Kingdom: `celestial_emperor` 5-7, `middle_kingdom_members` | Options |
 | `a54e88f` | What countries know of the world: `discoveredBy` 3-6 | Option (new choices) |
 | `458a693` | Who joins the Guelphs and Ghibellines: `guelphs_ghibellines`, `guelphs_ghibellines_situation` | Options |
 | `7bd0d1a` | Down to counties: `shatter_hre_level` and `shatter_level` 3-4, `split_vassals` 4-6 | Options (new choices) |

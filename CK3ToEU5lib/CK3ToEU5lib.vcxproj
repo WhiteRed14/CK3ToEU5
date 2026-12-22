@@ -66,6 +66,7 @@
     <ClCompile Include="..\CK3ToEU5\Source\CK3World\TitleManager\TitleManager.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\CK3World\VariableManager\CK3VariableManager.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\CK3World\VariableManager\CK3Variable.cpp" />
+    <ClCompile Include="..\CK3ToEU5\Source\CK3World\SituationManager\SituationManager.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\CK3World\World.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\Configuration\Configuration.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\ArmyManager\ArmyManager.cpp" />
@@ -226,6 +227,7 @@
     <ClInclude Include="..\CK3ToEU5\Source\CK3World\TitleManager\TitleManager.h" />
     <ClInclude Include="..\CK3ToEU5\Source\CK3World\VariableManager\CK3VariableManager.h" />
     <ClInclude Include="..\CK3ToEU5\Source\CK3World\VariableManager\CK3Variable.h" />
+    <ClInclude Include="..\CK3ToEU5\Source\CK3World\SituationManager\SituationManager.h" />
     <ClInclude Include="..\CK3ToEU5\Source\CK3World\World.h" />
     <ClInclude Include="..\CK3ToEU5\Source\Configuration\Configuration.h" />
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\ArmyManager\ArmyManager.h" />

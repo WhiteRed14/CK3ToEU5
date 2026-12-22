@@ -421,6 +421,16 @@ void EU5::World::convertDiplomacy(const CK3::World& sourceWorld, const Configura
 		case Configuration::CELESTIAL::Destroy: // No fallback location: without a CK3 emperor nobody gets the Mandate.
 			diplomacyManager.importMiddleKingdom(sourceWorld.getCelestialTitle(), countryManager.getCountries());
 			break;
+		case Configuration::CELESTIAL::CycleCore: // Fork: the strongest takes it, measured three ways.
+		case Configuration::CELESTIAL::MostLocations:
+		case Configuration::CELESTIAL::MostDevelopment:
+		{
+			std::string strongest;
+			if (!sourceWorld.getCelestialTitle()) // only measured when it's needed: a CK3 emperor goes first anyway
+				strongest = DiplomacyManager::pickMandateHolder(measureMandateStrengths(sourceWorld, config.celestial));
+			diplomacyManager.importMiddleKingdom(sourceWorld.getCelestialTitle(), countryManager.getCountries(), "", strongest);
+			break;
+		}
 	}
 	if (config.tribalConfederations == Configuration::TRIBALCONFEDERATIONS::Keep)
 		diplomacyManager.importTribalConfederations(sourceWorld.getConfederationManager(), countryManager.getCountries(), startDate);
@@ -429,6 +439,9 @@ void EU5::World::convertDiplomacy(const CK3::World& sourceWorld, const Configura
 		 locationManager.getSourceCounties(),
 		 sourceWorld.getConversionDate(),
 		 startDate);
+	// Fork: middle_kingdom_members 2-4, after the wars, as nobody at war with the emperor may join.
+	if (config.middleKingdom != Configuration::MIDDLEKINGDOM::Subjects)
+		diplomacyManager.expandMiddleKingdom(surveyMiddleKingdomCandidates(), config.middleKingdom, startDate);
 	diplomacyManager.importAlliances(countryManager.getCountries(), sourceWorld.getMilitaryManager());
 	diplomacyManager.importTruces(countryManager.getCountries(), sourceWorld.getMilitaryManager(), sourceWorld.getConversionDate(), startDate);
 	agreements = diplomacyManager.getAgreements();
@@ -461,6 +474,85 @@ void EU5::World::convertDiplomacy(const CK3::World& sourceWorld, const Configura
 	truces = diplomacyManager.getTruces();
 	opinions = diplomacyManager.getOpinions();
 	rivalries = diplomacyManager.getRivalries();
+}
+
+std::map<std::string, double> EU5::World::measureMandateStrengths(const CK3::World& sourceWorld, const Configuration::CELESTIAL celestial) const
+{
+	// Only independent converted countries may take the Mandate: EU5's leader isn't anyone's subject, and vanilla countries outside
+	// CK3's map are none of CK3's business.
+	const auto& overlords = diplomacyManager.getOverlords();
+	const auto& core = sourceWorld.getSituationManager().getDynasticCycleCounties();
+	const auto& sourceCounties = locationManager.getSourceCounties(); // location -> its CK3 county
+	const auto& locations = locationManager.getLocations();
+	if (celestial == Configuration::CELESTIAL::CycleCore && core.empty())
+		Log(LogLevel::Warning) << "The save has no dynastic cycle with core counties. Nobody takes the Mandate of Heaven.";
+
+	std::map<std::string, double> strengths;
+	for (const auto& [tag, country]: countryManager.getCountries())
+	{
+		if (country->isVanilla() || overlords.contains(tag) || country->getLocations().empty())
+			continue;
+		double strength = 0.0;
+		if (celestial == Configuration::CELESTIAL::CycleCore)
+		{
+			// Locations whose CK3 county is in the cycle's core: "counties held there", in EU5's finer grain.
+			for (const auto& location: country->getLocations())
+				if (const auto& county = sourceCounties.find(location); county != sourceCounties.end() && county->second && core.contains(county->second->getName()))
+					strength += 1.0;
+		}
+		else
+		{
+			const auto& region = regionManager.getParentRegionName(country->getDetails().capital);
+			if (!region || !DiplomacyManager::CHINA_REGIONS.contains(*region))
+				continue;
+			if (celestial == Configuration::CELESTIAL::MostLocations)
+				strength = static_cast<double>(country->getLocations().size());
+			else // MostDevelopment: the same development the holy sites and town ranks use, imported or not
+				for (const auto& name: country->getLocations())
+					if (const auto& location = locations.find(name); location != locations.end())
+						strength += location->second->getDevelopment().value_or(locationManager.weighDevelopment(name, devWeightsMapper));
+		}
+		if (strength > 0.0)
+			strengths.emplace(tag, strength);
+	}
+	if (const auto& strongest = DiplomacyManager::pickMandateHolder(strengths); !strongest.empty())
+		Log(LogLevel::Info) << "<> " << strengths.size() << " countries could claim the Mandate; " << strongest << " is the strongest, at " << strengths.at(strongest)
+								  << ".";
+	return strengths;
+}
+
+std::map<std::string, EU5::DiplomacyManager::MiddleKingdomCandidate> EU5::World::surveyMiddleKingdomCandidates() const
+{
+	std::map<std::string, std::string> religionGroups;
+	for (const auto& [name, religion]: religionLoader.getAllReligions())
+		religionGroups.emplace(name, religion.group);
+	for (const auto& religion: cultureManager.getNewReligions())
+		religionGroups.emplace(religion.key, religion.group);
+	std::map<std::string, std::vector<std::string>> cultureGroups;
+	for (const auto& [name, culture]: cultureLoader.getCultures())
+		cultureGroups.emplace(name, culture.getCultureGroups());
+	for (const auto& culture: cultureManager.getNewCultures())
+		cultureGroups.emplace(culture.key, culture.cultureGroups);
+
+	const auto& overlords = diplomacyManager.getOverlords();
+	std::map<std::string, DiplomacyManager::MiddleKingdomCandidate> candidates;
+	for (const auto& [tag, country]: countryManager.getCountries())
+	{
+		if (country->isVanilla() || country->getLocations().empty())
+			continue; // Vanilla countries outside CK3's map keep vanilla's memberships, if any survive.
+		const auto& details = country->getDetails();
+		DiplomacyManager::MiddleKingdomCandidate candidate;
+		candidate.capitalRegion = regionManager.getParentRegionName(details.capital).value_or("");
+		candidate.capitalContinent = regionManager.getParentContinentName(details.capital).value_or("");
+		candidate.independent = !overlords.contains(tag);
+		candidate.rank = details.rank;
+		if (const auto& groups = cultureGroups.find(details.culture); groups != cultureGroups.end())
+			candidate.cultureGroups.insert(groups->second.begin(), groups->second.end());
+		if (const auto& group = religionGroups.find(details.religion); group != religionGroups.end())
+			candidate.religionGroup = group->second;
+		candidates.emplace(tag, candidate);
+	}
+	return candidates;
 }
 
 void EU5::World::findPlayerTag(const CK3::World& sourceWorld)

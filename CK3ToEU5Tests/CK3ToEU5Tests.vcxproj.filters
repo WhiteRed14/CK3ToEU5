@@ -180,6 +180,9 @@
     <ClCompile Include="CK3WorldTests\CK3ConfederationTests.cpp">
       <Filter>CK3WorldTests</Filter>
     </ClCompile>
+    <ClCompile Include="CK3WorldTests\CK3SituationTests.cpp">
+      <Filter>CK3WorldTests</Filter>
+    </ClCompile>
     <ClCompile Include="CK3WorldTests\CK3CultureTests.cpp">
       <Filter>CK3WorldTests</Filter>
     </ClCompile>

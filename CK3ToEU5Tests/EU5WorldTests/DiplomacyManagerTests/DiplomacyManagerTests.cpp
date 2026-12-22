@@ -692,3 +692,85 @@ TEST(EU5World_DiplomacyManagerTests, italyIsSurveyedAndItsFactionsFounded)
 	EXPECT_EQ("hre", ours[0].type); // other organizations are never touched
 	EXPECT_EQ("ghibellines_io", ours[1].type);
 }
+
+// Fork (plan 6): who takes the Mandate, and who joins the Middle Kingdom.
+using testing::ElementsAre;
+
+TEST(EU5World_DiplomacyManagerTests, theStrongestTakesTheMandate)
+{
+	EXPECT_EQ("Y11", EU5::DiplomacyManager::pickMandateHolder({{"Y11", 136.0}, {"Y1K", 124.0}, {"Y1U", 120.0}}));
+	EXPECT_EQ("AAA", EU5::DiplomacyManager::pickMandateHolder({{"BBB", 5.0}, {"AAA", 5.0}})); // a tie: first tag
+	EXPECT_TRUE(EU5::DiplomacyManager::pickMandateHolder({{"AAA", 0.0}}).empty());
+	EXPECT_TRUE(EU5::DiplomacyManager::pickMandateHolder({}).empty());
+}
+
+TEST(EU5World_DiplomacyManagerTests, theStrongestGoesBeforeTheFallbackCity)
+{
+	const std::map<std::string, std::shared_ptr<EU5::Country>> countries{{"YUA", makeRealm("YUA", 1, {"dadu"})}, {"SNG", makeRealm("SNG", 2, {"shangyuan"})}};
+
+	EU5::DiplomacyManager strongest;
+	strongest.importMiddleKingdom(nullptr, countries, "dadu", "SNG");
+	ASSERT_EQ(1, strongest.getInternationalOrganizations().size());
+	EXPECT_EQ("SNG", strongest.getInternationalOrganizations()[0].leader);
+
+	EU5::DiplomacyManager unknown; // a tag that isn't a country is ignored
+	unknown.importMiddleKingdom(nullptr, countries, "", "XXX");
+	EXPECT_TRUE(unknown.getInternationalOrganizations().empty());
+}
+
+namespace
+{
+std::map<std::string, EU5::DiplomacyManager::MiddleKingdomCandidate> prepareCandidates()
+{
+	using Candidate = EU5::DiplomacyManager::MiddleKingdomCandidate;
+	return {
+		 {"SNG", Candidate{"east_china_region", "asia", true, "rank_empire", {"chinese_group"}, "folk_asian_group"}}, // the emperor
+		 {"SHU", Candidate{"west_china_region", "asia", true, "rank_kingdom", {"chinese_group"}, "folk_asian_group"}},
+		 {"MIN", Candidate{"south_china_region", "asia", false, "rank_duchy", {"chinese_group"}, "folk_asian_group"}}, // someone's subject
+		 {"JIN", Candidate{"north_china_region", "asia", true, "rank_empire", {"tungusic_group"}, "folk_asian_group"}}, // an empire
+		 {"WEI", Candidate{"north_china_region", "asia", true, "rank_kingdom", {"chinese_group"}, "folk_asian_group"}}, // at war with SNG
+		 {"KOR", Candidate{"korea_region", "asia", true, "rank_kingdom", {"korean_group"}, "buddhist"}},
+		 {"PER", Candidate{"persia_region", "asia", true, "rank_kingdom", {"iranian_group"}, "muslim"}},
+		 {"TIB", Candidate{"tibet_region", "asia", true, "rank_kingdom", {"tibetan_group"}, "buddhist"}},
+		 {"FRA", Candidate{"france_region", "europe", true, "rank_kingdom", {"french_group"}, "christian"}},
+		 {"SIN", Candidate{"france_region", "europe", true, "rank_county", {"confucian_group"}, "christian"}}, // Chinese abroad
+	};
+}
+} // namespace
+
+TEST(EU5World_DiplomacyManagerTests, middleKingdomJoinersFollowTheChoice)
+{
+	const auto candidates = prepareCandidates();
+	const std::set<std::string> atWar = {"WEI"};
+	using enum Configuration::MIDDLEKINGDOM;
+
+	EXPECT_TRUE(EU5::DiplomacyManager::pickMiddleKingdomJoiners("SNG", candidates, atWar, Subjects).empty());
+	EXPECT_THAT(EU5::DiplomacyManager::pickMiddleKingdomJoiners("SNG", candidates, atWar, China), ElementsAre("SHU"));
+	EXPECT_THAT(EU5::DiplomacyManager::pickMiddleKingdomJoiners("SNG", candidates, atWar, ChinaTributaries), ElementsAre("SHU"));
+	EXPECT_THAT(EU5::DiplomacyManager::pickMiddleKingdomJoiners("SNG", candidates, atWar, EU5Rules), ElementsAre("KOR", "PER", "SHU", "SIN", "TIB"));
+	EXPECT_THAT(EU5::DiplomacyManager::pickMiddleKingdomJoiners("SNG", candidates, {}, China), ElementsAre("SHU", "WEI"));
+}
+
+TEST(EU5World_DiplomacyManagerTests, middleKingdomGrowsAndTakesTribute)
+{
+	const std::map<std::string, std::shared_ptr<EU5::Country>> countries{{"SNG", makeRealm("SNG", 1, {"shangyuan"})}, {"SHU", makeRealm("SHU", 2, {"chengdu"})}};
+	const auto candidates = prepareCandidates();
+
+	EU5::DiplomacyManager members;
+	members.importMiddleKingdom(nullptr, countries, "shangyuan");
+	members.expandMiddleKingdom(candidates, Configuration::MIDDLEKINGDOM::China, date("1337.4.1"));
+	ASSERT_EQ(1, members.getInternationalOrganizations().size());
+	EXPECT_THAT(members.getInternationalOrganizations()[0].members, ElementsAre("SNG", "SHU", "WEI"));
+	EXPECT_TRUE(members.getAgreements().empty());
+
+	EU5::DiplomacyManager tributaries;
+	tributaries.importMiddleKingdom(nullptr, countries, "shangyuan");
+	tributaries.expandMiddleKingdom(candidates, Configuration::MIDDLEKINGDOM::ChinaTributaries, date("1337.4.1"));
+	EXPECT_THAT(tributaries.getAgreements(),
+		 ElementsAre(EU5::Agreement{"dependency", "SNG", "SHU", "tributary", date("1337.4.1")}, EU5::Agreement{"dependency", "SNG", "WEI", "tributary", date("1337.4.1")}));
+	EXPECT_EQ("SNG", tributaries.getOverlords().at("SHU"));
+
+	EU5::DiplomacyManager noEmperor; // nothing to grow
+	noEmperor.expandMiddleKingdom(candidates, Configuration::MIDDLEKINGDOM::China, date("1337.4.1"));
+	EXPECT_TRUE(noEmperor.getInternationalOrganizations().empty());
+}

@@ -95,6 +95,11 @@ class World
 	// diplomacy, and for the range choices EU5's map (LocationMapLoader) and configurables/discovery_range.txt.
 	void assignDiscovery(const std::set<std::string>& convertedLocations, Configuration::DISCOVEREDBY discoveredBy, const CK3::World& sourceWorld);
 	[[nodiscard]] std::vector<std::pair<std::string, std::string>> findRulerFamilies(const CK3::World& sourceWorld) const;
+	// Fork (plan 6). celestial_emperor 5-7: each independent converted country's claim to the Mandate (locations in the dynastic
+	// cycle's core; locations or development with its capital in China). middle_kingdom_members 2-4: what EU5's join rules ask
+	// of each converted country.
+	[[nodiscard]] std::map<std::string, double> measureMandateStrengths(const CK3::World& sourceWorld, Configuration::CELESTIAL celestial) const;
+	[[nodiscard]] std::map<std::string, DiplomacyManager::MiddleKingdomCandidate> surveyMiddleKingdomCandidates() const;
 
 	commonItems::ModFilesystem eu5FS;
 	RegionManager regionManager;

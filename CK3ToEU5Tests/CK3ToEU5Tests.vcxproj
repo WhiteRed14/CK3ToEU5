@@ -59,6 +59,7 @@
     <ClCompile Include="CK3WorldTests\CK3CharacterTests.cpp" />
     <ClCompile Include="CK3WorldTests\CK3CoatOfArmsTests.cpp" />
     <ClCompile Include="CK3WorldTests\CK3ConfederationTests.cpp" />
+    <ClCompile Include="CK3WorldTests\CK3SituationTests.cpp" />
     <ClCompile Include="CK3WorldTests\CK3CultureTests.cpp" />
     <ClCompile Include="CK3WorldTests\CK3DynastyTests.cpp" />
     <ClCompile Include="CK3WorldTests\CK3MilitaryTests.cpp" />

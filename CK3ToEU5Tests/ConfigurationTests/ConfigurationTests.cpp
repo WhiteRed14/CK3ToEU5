@@ -8,6 +8,7 @@
 #include <gmock/gmock-matchers.h>
 #include <sstream>
 #include <stdexcept>
+#include <tuple>
 
 TEST(ConfigurationTests, BrokenCK3PathThrowsException)
 {
@@ -276,6 +277,33 @@ TEST(ConfigurationTests, CountiesCanBeShatteredAndSplit)
 	EXPECT_EQ(Configuration::SHATTER_HRE_LEVEL::Counties, configuration2.configBlock.shatterHRELevel);
 	EXPECT_EQ(Configuration::SHATTER_LEVEL::Duchy, configuration2.configBlock.shatterLevel);
 	EXPECT_EQ(Configuration::SPLITVASSALS::CountsWithLand, configuration2.configBlock.splitVassals);
+}
+
+TEST(ConfigurationTests, MandateAndMiddleKingdomChoicesCanBeSet)
+{
+	// The fork's celestial_emperor choices 5-7 and middle_kingdom_members 1-4.
+	const commonItems::ConverterVersion converterVersion;
+	std::stringstream defaults;
+	defaults << "CK3directory = \"TestFiles/ck3installation\"\n";
+	defaults << "EU5directory = \"TestFiles/eu5installation\"\n";
+	EXPECT_EQ(Configuration::MIDDLEKINGDOM::Subjects, Configuration(defaults, converterVersion).configBlock.middleKingdom);
+
+	const std::vector<std::tuple<std::string, std::string, Configuration::CELESTIAL, Configuration::MIDDLEKINGDOM>> choices = {
+		 {"5", "2", Configuration::CELESTIAL::CycleCore, Configuration::MIDDLEKINGDOM::China},
+		 {"6", "3", Configuration::CELESTIAL::MostLocations, Configuration::MIDDLEKINGDOM::EU5Rules},
+		 {"7", "4", Configuration::CELESTIAL::MostDevelopment, Configuration::MIDDLEKINGDOM::ChinaTributaries},
+		 {"8", "5", Configuration::CELESTIAL::Beijing, Configuration::MIDDLEKINGDOM::Subjects}}; // out of range: defaults
+	for (const auto& [celestial, members, expectedCelestial, expectedMembers]: choices)
+	{
+		std::stringstream input;
+		input << "CK3directory = \"TestFiles/ck3installation\"\n";
+		input << "EU5directory = \"TestFiles/eu5installation\"\n";
+		input << "celestial_emperor = \"" << celestial << "\"\n";
+		input << "middle_kingdom_members = \"" << members << "\"\n";
+		const auto configuration = Configuration(input, converterVersion);
+		EXPECT_EQ(expectedCelestial, configuration.configBlock.celestial) << celestial;
+		EXPECT_EQ(expectedMembers, configuration.configBlock.middleKingdom) << members;
+	}
 }
 
 TEST(ConfigurationTests, DiscoveryCanFollowTiesAndRange)

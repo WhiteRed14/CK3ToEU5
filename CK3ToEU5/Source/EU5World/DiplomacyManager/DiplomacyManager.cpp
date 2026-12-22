@@ -423,7 +423,8 @@ void EU5::DiplomacyManager::importCatholicChurch(const std::map<std::string, std
 
 void EU5::DiplomacyManager::importMiddleKingdom(const std::shared_ptr<CK3::Title>& celestialTitle,
 	 const std::map<std::string, std::shared_ptr<Country>>& countries,
-	 const std::string& fallbackLocation)
+	 const std::string& fallbackLocation,
+	 const std::string& fallbackTag)
 {
 	std::string emperor;
 	if (celestialTitle)
@@ -437,6 +438,12 @@ void EU5::DiplomacyManager::importMiddleKingdom(const std::shared_ptr<CK3::Title
 			if (const auto& tagItr = titleTags.find(primary->getName()); tagItr != titleTags.end())
 				emperor = tagItr->second;
 		}
+	if (emperor.empty() && !fallbackTag.empty() && countries.contains(fallbackTag))
+	{
+		// Fork (celestial_emperor 5-7): the strongest, as EU5World measured it.
+		emperor = fallbackTag;
+		Log(LogLevel::Info) << "<> Nobody holds the Mandate of Heaven in CK3; " << emperor << " is the strongest and takes it.";
+	}
 	if (emperor.empty() && !fallbackLocation.empty())
 	{
 		for (const auto& [tag, country]: countries)
@@ -461,6 +468,93 @@ void EU5::DiplomacyManager::importMiddleKingdom(const std::shared_ptr<CK3::Title
 	middleKingdom.regions = {"north_china_region", "south_china_region", "west_china_region"};
 	internationalOrganizations.emplace_back(middleKingdom);
 	Log(LogLevel::Info) << "<> " << emperor << " holds the Mandate of Heaven, with " << middleKingdom.members.size() - 1 << " subjects in the Middle Kingdom.";
+}
+
+const std::set<std::string> EU5::DiplomacyManager::CHINA_REGIONS = {"north_china_region", "south_china_region", "east_china_region", "west_china_region"};
+
+std::string EU5::DiplomacyManager::pickMandateHolder(const std::map<std::string, double>& strengths)
+{
+	std::string strongest;
+	double best = 0.0;
+	for (const auto& [tag, strength]: strengths) // in tag order, so a tie keeps the first
+		if (strength > best)
+		{
+			strongest = tag;
+			best = strength;
+		}
+	return strongest;
+}
+
+std::vector<std::string> EU5::DiplomacyManager::pickMiddleKingdomJoiners(const std::string& emperor,
+	 const std::map<std::string, MiddleKingdomCandidate>& candidates,
+	 const std::set<std::string>& atWarWithEmperor,
+	 const Configuration::MIDDLEKINGDOM choice)
+{
+	std::vector<std::string> joiners;
+	if (choice == Configuration::MIDDLEKINGDOM::Subjects)
+		return joiners;
+	for (const auto& [tag, candidate]: candidates)
+	{
+		if (tag == emperor || !candidate.independent || candidate.rank == "rank_empire" || atWarWithEmperor.contains(tag))
+			continue;
+		bool joins = false;
+		if (choice == Configuration::MIDDLEKINGDOM::EU5Rules)
+			joins = candidate.capitalContinent == "asia" || candidate.cultureGroups.contains("chinese_group") ||
+					  candidate.cultureGroups.contains("confucian_group") || candidate.religionGroup == "folk_asian_group" ||
+					  candidate.religionGroup == "buddhist";
+		else // China, ChinaTributaries
+			joins = CHINA_REGIONS.contains(candidate.capitalRegion);
+		if (joins)
+			joiners.emplace_back(tag);
+	}
+	return joiners;
+}
+
+void EU5::DiplomacyManager::expandMiddleKingdom(const std::map<std::string, MiddleKingdomCandidate>& candidates,
+	 const Configuration::MIDDLEKINGDOM choice,
+	 const date& startDate)
+{
+	const auto& middleKingdom = std::ranges::find_if(internationalOrganizations, [](const InternationalOrganization& organization) {
+		return organization.type == "middle_kingdom";
+	});
+	if (middleKingdom == internationalOrganizations.end() || choice == Configuration::MIDDLEKINGDOM::Subjects)
+		return;
+	const auto emperor = middleKingdom->leader;
+
+	// Whoever fights on the other side of a war from the emperor.
+	std::set<std::string> enemies;
+	for (const auto& war: wars)
+	{
+		const auto onSide = [&emperor](const std::vector<WarParticipant>& side) {
+			return std::ranges::any_of(side, [&emperor](const WarParticipant& participant) {
+				return participant.tag == emperor;
+			});
+		};
+		const auto* enemySide = onSide(war.attackers) ? &war.defenders : onSide(war.defenders) ? &war.attackers : nullptr;
+		if (enemySide)
+			for (const auto& participant: *enemySide)
+				enemies.emplace(participant.tag);
+	}
+
+	auto joined = 0;
+	auto tributaries = 0;
+	for (const auto& tag: pickMiddleKingdomJoiners(emperor, candidates, enemies, choice))
+	{
+		if (std::ranges::find(middleKingdom->members, tag) != middleKingdom->members.end())
+			continue;
+		middleKingdom->members.emplace_back(tag);
+		++joined;
+		// ChinaTributaries: they pay tribute to the Son of Heaven too. Joiners are independent, so canBecomeSubject only guards
+		// against a loop through the emperor's own overlords.
+		if (choice == Configuration::MIDDLEKINGDOM::ChinaTributaries && canBecomeSubject(tag, emperor, overlords))
+		{
+			agreements.emplace_back(Agreement{"dependency", emperor, tag, "tributary", startDate});
+			overlords.emplace(tag, emperor);
+			++tributaries;
+		}
+	}
+	Log(LogLevel::Info) << "<> " << joined << " more countries join the Middle Kingdom" << (tributaries > 0 ? ", " + std::to_string(tributaries) + " of them as tributaries" : "")
+							  << "; " << enemies.size() << " at war with " << emperor << " stay out.";
 }
 
 std::map<long long, std::string> EU5::DiplomacyManager::getCharacterTags(const std::map<std::string, std::shared_ptr<Country>>& countries)

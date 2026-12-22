@@ -283,6 +283,13 @@ void CK3::World::registerKeys()
 		variableManager.loadVariables(theStream);
 		Log(LogLevel::Info) << "<> Loaded " << variableManager.getVariables().size() << " variables.";
 	});
+	// Fork (plan 6): the dynastic cycle's core counties, for celestial_emperor = 5.
+	registerKeyword("situation_manager", [this](std::istream& theStream) {
+		situationManager.loadSituations(theStream);
+	});
+	registerKeyword("situation_sub_region_manager", [this](std::istream& theStream) {
+		situationManager.loadSubRegions(theStream);
+	});
 	registerKeyword("landed_titles", [this, &colorFactory](std::istream& theStream) {
 		Log(LogLevel::Info) << "-> Loading titles.";
 		titleManager.loadTitles(theStream, colorFactory);
@@ -451,6 +458,8 @@ void CK3::World::crosslinkDatabases()
 	confederationManager.linkHouses(dynastyManager);
 	Log(LogLevel::Info) << "-> Loading Coats into Confederations.";
 	confederationManager.linkCoats(coatOfArmsManager);
+	Log(LogLevel::Info) << "-> Loading Titles into Situations.";
+	situationManager.linkTitles(titleManager);
 }
 
 void CK3::World::checkForIslam()

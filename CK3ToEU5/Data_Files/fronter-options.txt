@@ -279,6 +279,55 @@ option = {
 			tooltip = CELESTIAL4TIP
 			default = false
 		}
+		radioOption = {
+			name = 5
+			displayName = CELESTIAL5
+			tooltip = CELESTIAL5TIP
+			default = false
+		}
+		radioOption = {
+			name = 6
+			displayName = CELESTIAL6
+			tooltip = CELESTIAL6TIP
+			default = false
+		}
+		radioOption = {
+			name = 7
+			displayName = CELESTIAL7
+			tooltip = CELESTIAL7TIP
+			default = false
+		}
+	}
+}
+option = { #Fork: who is in the Middle Kingdom
+	name = middle_kingdom_members
+	displayName = MIDDLEKINGDOM
+	tooltip = MIDDLEKINGDOMTIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = MIDDLEKINGDOM1
+			tooltip = MIDDLEKINGDOM1TIP
+			default = true
+		}
+		radioOption = {
+			name = 2
+			displayName = MIDDLEKINGDOM2
+			tooltip = MIDDLEKINGDOM2TIP
+			default = false
+		}
+		radioOption = {
+			name = 3
+			displayName = MIDDLEKINGDOM3
+			tooltip = MIDDLEKINGDOM3TIP
+			default = false
+		}
+		radioOption = {
+			name = 4
+			displayName = MIDDLEKINGDOM4
+			tooltip = MIDDLEKINGDOM4TIP
+			default = false
+		}
 	}
 }
 
