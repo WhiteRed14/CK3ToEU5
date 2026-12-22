@@ -88,6 +88,7 @@
     <ClCompile Include="EU5WorldTests\LoaderTests\CountrySetupLoaderTests\CountrySetupLoaderTests.cpp" />
     <ClCompile Include="EU5WorldTests\LoaderTests\CountrySetupLoaderTests\CountrySetupTests.cpp" />
     <ClCompile Include="EU5WorldTests\LoaderTests\DefaultMapParserTests\DefaultMapParserTests.cpp" />
+    <ClCompile Include="EU5WorldTests\LoaderTests\LocationMapLoaderTests\LocationMapLoaderTests.cpp" />
     <ClCompile Include="EU5WorldTests\LoaderTests\EU5CultureLoaderTests\CultureLoaderTests.cpp" />
     <ClCompile Include="EU5WorldTests\LoaderTests\EU5CultureLoaderTests\CultureParserTests.cpp" />
     <ClCompile Include="EU5WorldTests\LoaderTests\EU5CultureLoaderTests\LanguageParserTests.cpp" />

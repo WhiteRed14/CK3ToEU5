@@ -66,6 +66,19 @@ void EU5::DefaultMapParser::registerKeys()
 		else
 			portsFileName = fileName;
 	});
+	// Fork: these three only matter to LocationMapLoader (the discoveredBy range choices). A name with a path in it is ignored,
+	// as for ports: the files sit next to default.map.
+	registerKeyword("provinces", [this](std::istream& theStream) {
+		if (const auto& fileName = commonItems::getString(theStream); !fileName.empty() && fileName.find_first_of("/\\") == std::string::npos)
+			locationsImageFileName = fileName;
+	});
+	registerKeyword("adjacencies", [this](std::istream& theStream) {
+		if (const auto& fileName = commonItems::getString(theStream); !fileName.empty() && fileName.find_first_of("/\\") == std::string::npos)
+			adjacenciesFileName = fileName;
+	});
+	registerKeyword("wrap_x", [this](std::istream& theStream) {
+		wrapX = commonItems::getString(theStream) == "yes";
+	});
 	registerRegex(commonItems::catchallRegex, commonItems::ignoreItem);
 }
 

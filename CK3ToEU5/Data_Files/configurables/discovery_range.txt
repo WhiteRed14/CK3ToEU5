@@ -1,0 +1,21 @@
+# Fork (plan 7): how far a country sees around its own lands at the start, for the launcher option "Who has discovered the lands
+# CK3 knew?" (discoveredBy), choices 5 "Vanilla, plus the surroundings" and 6 "... dealings and surroundings". No other choice
+# reads this file.
+#
+# Format: <EU5 country rank> = <steps>. A country knows every EU5 area at most <steps> steps from one of its own areas (the areas
+# of its locations and its capital), on top of what the Vanilla choice gives it. A step goes from an area to any area touching
+# it on EU5's map (in_game/map_data/locations.png, plus the straits in adjacencies.csv): land, sea and lake areas and wastelands
+# alike, so a coastal country's first step reaches its sea area, and its second the coasts across. 0 = its own areas only.
+# The rank is the one the country gets from configurables/country_rank_map.txt. A rank not listed here uses "default".
+#
+# Why these numbers: a European EU5 area is about the size of a CK3 duchy (Svealand, Lesser Poland), a few hundred km across.
+# A county sees its neighbours (1), a duke one ring farther (2), a king (3) about what a medieval court knew of the lands
+# beyond its borders, an emperor (4) a good deal of his continent. Raise them for a better-known world, lower them for a
+# darker one.
+
+rank_county = 1
+rank_duchy = 2
+rank_kingdom = 3
+rank_empire = 4
+
+default = 1

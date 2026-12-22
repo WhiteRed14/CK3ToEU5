@@ -27,6 +27,11 @@ class DefaultMapParser: commonItems::parser
 	[[nodiscard]] const auto& getNonOwnables() const { return nonOwnables; }
 	[[nodiscard]] const auto& getPorts() const { return ports; }
 	[[nodiscard]] const auto& getPortsFileName() const { return portsFileName; }
+	// Fork (discoveredBy range choices): the picture of the locations, the list of straits, and whether the map wraps around
+	// east to west. LocationMapLoader reads them; nothing else does.
+	[[nodiscard]] const auto& getLocationsImageFileName() const { return locationsImageFileName; }
+	[[nodiscard]] const auto& getAdjacenciesFileName() const { return adjacenciesFileName; }
+	[[nodiscard]] auto wrapsX() const { return wrapX; }
 
 	[[nodiscard]] bool isSea(const std::string& location) const { return seas.contains(location); }
 	[[nodiscard]] bool isLake(const std::string& location) const { return lakes.contains(location); }
@@ -44,6 +49,9 @@ class DefaultMapParser: commonItems::parser
 	std::map<std::string, std::set<std::string>> ports; // land location -> sea zones it has ports to
 
 	std::string portsFileName = "ports.csv";
+	std::string locationsImageFileName = "locations.png"; // provinces = "locations.png"
+	std::string adjacenciesFileName = "adjacencies.csv";	// adjacencies = "adjacencies.csv"
+	bool wrapX = false;												// wrap_x = yes
 };
 } // namespace EU5
 

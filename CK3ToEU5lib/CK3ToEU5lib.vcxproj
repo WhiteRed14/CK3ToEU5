@@ -90,6 +90,7 @@
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\Loaders\CountrySetupLoader\CountrySetup.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\Loaders\CountrySetupLoader\CountrySetupLoader.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\Loaders\DefaultMapParser\DefaultMapParser.cpp" />
+    <ClCompile Include="..\CK3ToEU5\Source\EU5World\Loaders\LocationMapLoader\LocationMapLoader.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\Loaders\EU5CultureLoader\CultureLoader.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\Loaders\EU5CultureLoader\CultureParser.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\Loaders\EU5CultureLoader\LanguageNames.cpp" />
@@ -253,6 +254,7 @@
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\Loaders\CountrySetupLoader\CountrySetup.h" />
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\Loaders\CountrySetupLoader\CountrySetupLoader.h" />
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\Loaders\DefaultMapParser\DefaultMapParser.h" />
+    <ClInclude Include="..\CK3ToEU5\Source\EU5World\Loaders\LocationMapLoader\LocationMapLoader.h" />
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\Loaders\EU5CultureLoader\CultureLoader.h" />
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\Loaders\EU5CultureLoader\CultureParser.h" />
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\Loaders\EU5CultureLoader\LanguageNames.h" />

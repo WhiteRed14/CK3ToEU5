@@ -393,6 +393,30 @@ option = { #Who has discovered the lands CK3 knew
 			tooltip = DISCOVEREDBY2TIP
 			default = false
 		}
+		radioOption = {
+			name = 3
+			displayName = DISCOVEREDBY3
+			tooltip = DISCOVEREDBY3TIP
+			default = false
+		}
+		radioOption = {
+			name = 4
+			displayName = DISCOVEREDBY4
+			tooltip = DISCOVEREDBY4TIP
+			default = false
+		}
+		radioOption = {
+			name = 5
+			displayName = DISCOVEREDBY5
+			tooltip = DISCOVEREDBY5TIP
+			default = false
+		}
+		radioOption = {
+			name = 6
+			displayName = DISCOVEREDBY6
+			tooltip = DISCOVEREDBY6TIP
+			default = false
+		}
 	}
 }
 option = { #Tribal confederations

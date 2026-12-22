@@ -288,7 +288,7 @@ void Configuration::registerKeys()
 		try
 		{
 			const auto discoveredBy = std::stoi(discoveredByString);
-			if (discoveredBy >= static_cast<int>(DISCOVEREDBY::Vanilla) && discoveredBy <= static_cast<int>(DISCOVEREDBY::Dynamic))
+			if (discoveredBy >= static_cast<int>(DISCOVEREDBY::Vanilla) && discoveredBy <= static_cast<int>(DISCOVEREDBY::ConnectedRange))
 				configBlock.discoveredBy = static_cast<DISCOVEREDBY>(discoveredBy);
 			else
 				Log(LogLevel::Warning) << "Discovered by option " << discoveredByString << " is unknown, defaulting to vanilla.";

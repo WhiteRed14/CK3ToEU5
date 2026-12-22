@@ -131,7 +131,12 @@ class Configuration: commonItems::parser
 	enum class DISCOVEREDBY
 	{
 		Vanilla = 1, // What vanilla knew, inherited by whoever took the capital.
-		Dynamic = 2	 // Everyone in CK3's scope knows all of it.
+		Dynamic = 2, // Everyone in CK3's scope knows all of it.
+		// Fork (plan 7). Each of these is Vanilla plus more, for converted countries; DiscoveryManager.h says what exactly.
+		Connected = 3,			  // Plus the lands of everyone it deals with: overlord, subjects, allies, wars, HRE/Middle Kingdom, family.
+		ConnectedLeaders = 4,  // The same ties, but in a group only the leader learns all members' lands.
+		Range = 5,				  // Plus every area within N steps of its own, N by rank (configurables/discovery_range.txt).
+		ConnectedRange = 6	  // Connected and Range together.
 	};
 
 	enum class TRIBALCONFEDERATIONS

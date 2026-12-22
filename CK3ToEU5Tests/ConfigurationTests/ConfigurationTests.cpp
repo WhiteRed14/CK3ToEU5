@@ -278,6 +278,26 @@ TEST(ConfigurationTests, CountiesCanBeShatteredAndSplit)
 	EXPECT_EQ(Configuration::SPLITVASSALS::CountsWithLand, configuration2.configBlock.splitVassals);
 }
 
+TEST(ConfigurationTests, DiscoveryCanFollowTiesAndRange)
+{
+	// The fork's discoveredBy choices 3-6; 7 is unknown and falls back to vanilla.
+	const commonItems::ConverterVersion converterVersion;
+	const std::vector<std::pair<std::string, Configuration::DISCOVEREDBY>> choices = {{"3", Configuration::DISCOVEREDBY::Connected},
+		 {"4", Configuration::DISCOVEREDBY::ConnectedLeaders},
+		 {"5", Configuration::DISCOVEREDBY::Range},
+		 {"6", Configuration::DISCOVEREDBY::ConnectedRange},
+		 {"7", Configuration::DISCOVEREDBY::Vanilla}};
+	for (const auto& [value, expected]: choices)
+	{
+		std::stringstream input;
+		input << "CK3directory = \"TestFiles/ck3installation\"\n";
+		input << "EU5directory = \"TestFiles/eu5installation\"\n";
+		input << "discoveredBy = \"" << value << "\"\n";
+		const auto configuration = Configuration(input, converterVersion);
+		EXPECT_EQ(expected, configuration.configBlock.discoveredBy) << "discoveredBy = " << value;
+	}
+}
+
 namespace
 {
 // EU5 1.4 (both the minimum and the maximum), as configurables/version.txt has it.

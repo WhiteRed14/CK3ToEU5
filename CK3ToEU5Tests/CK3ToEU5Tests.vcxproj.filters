@@ -67,6 +67,9 @@
     <Filter Include="EU5WorldTests\LoaderTests\DefaultMapParserTests">
       <UniqueIdentifier>{5a11ab3c-064c-1a89-67da-e86941662682}</UniqueIdentifier>
     </Filter>
+    <Filter Include="EU5WorldTests\LoaderTests\LocationMapLoaderTests">
+      <UniqueIdentifier>{87880bc3-f85a-488d-8693-9f5f1f36eae5}</UniqueIdentifier>
+    </Filter>
     <Filter Include="EU5WorldTests\LoaderTests\EU5CultureLoaderTests">
       <UniqueIdentifier>{6c367615-711e-f379-e1d4-ff7b803598f1}</UniqueIdentifier>
     </Filter>
@@ -263,6 +266,9 @@
     </ClCompile>
     <ClCompile Include="EU5WorldTests\LoaderTests\DefaultMapParserTests\DefaultMapParserTests.cpp">
       <Filter>EU5WorldTests\LoaderTests\DefaultMapParserTests</Filter>
+    </ClCompile>
+    <ClCompile Include="EU5WorldTests\LoaderTests\LocationMapLoaderTests\LocationMapLoaderTests.cpp">
+      <Filter>EU5WorldTests\LoaderTests\LocationMapLoaderTests</Filter>
     </ClCompile>
     <ClCompile Include="EU5WorldTests\LoaderTests\EU5CultureLoaderTests\CultureLoaderTests.cpp">
       <Filter>EU5WorldTests\LoaderTests\EU5CultureLoaderTests</Filter>

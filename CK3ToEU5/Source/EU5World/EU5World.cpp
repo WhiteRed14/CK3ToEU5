@@ -19,7 +19,7 @@ EU5::World::World(const Configuration& configuration, const CK3::World& sourceWo
 	Log(LogLevel::Progress) << "70 %";
 
 	inheritVanillaRemnants(reservedTags); // Before discovery, so that a country also knows the vanilla land it inherits here.
-	assignDiscovery(convertedLocations, configuration.configBlock.discoveredBy);
+	assignDiscovery(convertedLocations, configuration.configBlock.discoveredBy, sourceWorld);
 	importVanillaWorld(convertedLocations, reservedTags);
 	currentAge = ageLoader.getAgeForDate(startDate);
 	Log(LogLevel::Info) << "<> The world starts on " << startDate << ", in " << currentAge << ".";
@@ -101,17 +101,85 @@ void EU5::World::inheritVanillaRemnants(const std::set<std::string>& reservedTag
 				countryItr->second->addLocation(location);
 }
 
-void EU5::World::assignDiscovery(const std::set<std::string>& convertedLocations, const Configuration::DISCOVEREDBY discoveredBy)
+void EU5::World::assignDiscovery(const std::set<std::string>& convertedLocations, const Configuration::DISCOVEREDBY discoveredBy, const CK3::World& sourceWorld)
 {
 	Log(LogLevel::Info) << "-> Sharing out what the world knew.";
 	discoveryManager.loadCK3Map(convertedLocations, regionManager);
-	for (const auto& country: countries | std::views::values)
+
+	// Fork (plan 7): the extra choices. Choices 1 and 2 skip all of this, so their output is as before.
+	using enum Configuration::DISCOVEREDBY;
+	const bool connected = discoveredBy == Connected || discoveredBy == ConnectedLeaders || discoveredBy == ConnectedRange;
+	const bool range = discoveredBy == Range || discoveredBy == ConnectedRange;
+	std::map<std::string, std::set<std::string>> partners; // tag -> whose lands it learns
+	if (connected)
+		partners = DiscoveryManager::mapPartners(diplomacyManager.getAgreements(),
+			 diplomacyManager.getWars(),
+			 diplomacyManager.getInternationalOrganizations(),
+			 findRulerFamilies(sourceWorld),
+			 discoveredBy == ConnectedLeaders);
+	if (range)
+	{
+		// Only now, as reading the map takes a few seconds and only these choices need it.
+		LocationMapLoader locationMapLoader;
+		locationMapLoader.loadLocationMap(eu5FS, defaultMapParser.getLocationsImageFileName(), defaultMapParser.getAdjacenciesFileName(), defaultMapParser.wrapsX());
+		discoveryManager.loadAreaNeighbours(locationMapLoader.getNeighbours(), regionManager);
+		discoveryManager.loadRanges("configurables/discovery_range.txt");
+	}
+	// Discovery is the Vanilla choice's for these, plus the areas below.
+	const auto baseChoice = connected || range ? Vanilla : discoveredBy;
+
+	long long extraAreas = 0; // for the log: how many areas the fork's choices added in all
+	for (const auto& [tag, country]: countries)
 	{
 		if (country->isVanilla())
 			continue; // A vanilla country keeps the discoveries its own setup lists.
-		country->getDetails().discovery = discoveryManager.getDiscovery(country->getLocations(), country->getDetails().capital, discoveredBy);
+		country->getDetails().discovery = discoveryManager.getDiscovery(country->getLocations(), country->getDetails().capital, baseChoice);
+		if (!connected && !range)
+			continue;
+
+		auto& knownAreas = country->getDetails().discovery.lists["discovered_areas"];
+		const auto before = knownAreas.size();
+		if (connected)
+			if (const auto& itsPartners = partners.find(tag); itsPartners != partners.end())
+				for (const auto& partnerTag: itsPartners->second)
+					if (const auto& partner = countries.find(partnerTag); partner != countries.end())
+						knownAreas.merge(discoveryManager.getAreas(partner->second->getLocations()));
+		if (range)
+		{
+			auto ownAreas = discoveryManager.getAreas(country->getLocations());
+			ownAreas.merge(discoveryManager.getAreas({country->getDetails().capital}));
+			knownAreas.merge(discoveryManager.getAreasWithin(ownAreas, discoveryManager.getRange(country->getDetails().rank)));
+		}
+		extraAreas += static_cast<long long>(knownAreas.size() - before);
 	}
+	if (connected || range)
+		Log(LogLevel::Info) << "<> Countries learned " << extraAreas << " more areas from their ties and their surroundings.";
 	Log(LogLevel::Info) << "<> CK3's map spans " << discoveryManager.getCK3Regions().size() << " EU5 regions.";
+}
+
+std::vector<std::pair<std::string, std::string>> EU5::World::findRulerFamilies(const CK3::World& sourceWorld) const
+{
+	// Fork (plan 7): which converted countries' rulers are family, for the Connected choices. The ruler is the CK3 holder of
+	// the country's source title.
+	std::map<long long, std::set<std::string>> rulerTags;
+	for (const auto& [tag, country]: countries)
+		if (!country->isVanilla() && country->getSourceTitle() && country->getSourceTitle()->getHolder())
+			rulerTags[country->getSourceTitle()->getHolder()->getID()].emplace(tag);
+
+	std::map<long long, long long> spouses;
+	std::map<long long, std::vector<long long>> children;
+	for (const auto& [characterID, character]: sourceWorld.getCharacterManager().getCharacters())
+	{
+		if (!character)
+			continue;
+		if (character->getSpouseID())
+			spouses.emplace(characterID, *character->getSpouseID());
+		if (!character->getChildrenIDs().empty())
+			children.emplace(characterID, character->getChildrenIDs());
+	}
+	auto ties = DiscoveryManager::findFamilyTies(rulerTags, spouses, children);
+	Log(LogLevel::Info) << "<> " << ties.size() << " pairs of countries have rulers of one family.";
+	return ties;
 }
 
 void EU5::World::loadMappers(const CK3::World& sourceWorld, const Configuration::CULTURES cultures, const Configuration::TOWNRANKS townRanks)

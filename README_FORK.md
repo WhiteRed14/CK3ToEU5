@@ -8,7 +8,7 @@ for anyone who knows the original converter. For the converter in general, see [
 
 - **Based on upstream commit:** `e072223` ("Crystal ball-ing the eu5 version.")
 - **Fork changes:** listed in the [changelog](#changelog) below.
-- **Tests:** 597 unit tests, all passing (upstream had 532 at the base commit).
+- **Tests:** 614 unit tests, all passing (upstream had 532 at the base commit).
 
 ## Contents
 - [Principles](#principles)
@@ -26,6 +26,7 @@ for anyone who knows the original converter. For the converter in general, see [
   - [Subjects of HRE members (`hre_subjects`)](#subjects-of-hre-members-hre_subjects)
   - [Down to counties: new choices for `shatter_hre_level`, `shatter_level` and `split_vassals`](#down-to-counties-new-choices-for-shatter_hre_level-shatter_level-and-split_vassals)
   - [Guelphs and Ghibellines (`guelphs_ghibellines`, `guelphs_ghibellines_situation`)](#guelphs-and-ghibellines-guelphs_ghibellines-guelphs_ghibellines_situation)
+  - [Discovery (`discoveredBy`)](#discovery-discoveredby)
 - [New and changed files](#new-and-changed-files)
 - [Building and testing](#building-and-testing)
 - [Changelog](#changelog)
@@ -62,6 +63,7 @@ for anyone who knows the original converter. For the converter in general, see [
 | Split counts off as subjects | New choices 4-6 | `split_vassals` = 1-6 | 1, large vassals (as upstream) |
 | Who joins the Guelphs and Ghibellines | Option | `guelphs_ghibellines` = 1-4 | 1, nobody (as upstream) |
 | Guelph-Ghibelline struggle running from the start | Option | `guelphs_ghibellines_situation` = 1-2 | 1, left to chance (as upstream) |
+| What countries know of the world: dealings, surroundings | New choices 3-6 | `discoveredBy` = 1-6 | 1, vanilla's (as upstream) |
 
 ---
 
@@ -521,6 +523,70 @@ CK3's Empire covers almost all of Italy there. The emperor's POL is in Poland.
 - `mappers::ItalianFactionMapper` and `OUT::outActiveGuelphsSituation()`.
 - Tests in `DiplomacyManagerTests.cpp`, `ConfigurationTests.cpp` and `CK3SourceMapperTests.cpp`.
 
+### Discovery (`discoveredBy`)
+*Commit "Discovery" (2026-12-22).*
+
+**Upstream.** Two choices. 1 Vanilla: a CK3 realm knows what the vanilla 1337 country that held its capital knew (or, if
+nobody did, what all vanilla owners of its lands knew), plus the EU5 areas of its own locations. 2 Dynamic: on top of
+that, every CK3 realm knows every region CK3's map touches. With 1, a small realm often knows little more than its own
+areas; with 2, everyone in scope knows everything.
+
+**Fork.** Four more choices in between. Each starts from choice 1 (not 2) and adds EU5 areas (`discovered_areas`) to
+converted countries only; vanilla countries outside CK3's map keep their own discoveries.
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| **1** (default) | Vanilla | As upstream. |
+| 2 | Dynamic | As upstream. |
+| 3 | Vanilla, plus the lands of everyone a country deals with | A country also knows the areas of the locations of: its overlord, its subjects and its overlord's other subjects (any subject type, tributaries too); its allies; everyone in a war it fights, both sides; its fellow members of the HRE, the Middle Kingdom or a tribal confederation; and the countries ruled by its ruler, his spouse, parents, children and siblings. |
+| 4 | Vanilla, plus the lands of whoever leads them | The same ties, but in a group (an overlord and his subjects, an organization, a war) only the leaders learn every member's lands; members learn only their leaders'. Family ties count in full. |
+| 5 | Vanilla, plus the surroundings, farther for bigger ranks | A country also knows every area within N steps of its own areas. A step goes from an area to any area touching it on EU5's map, sea areas included. N comes from its rank: `configurables/discovery_range.txt` (county 1, duchy 2, kingdom 3, empire 4). |
+| 6 | Vanilla, plus the lands of everyone a country deals with and its surroundings | 3 and 5 together; the steps are counted from the country's own areas only. |
+
+Details:
+- **Not counted as ties:** the Catholic Church (it would join all of Catholic Europe) and the Italian factions (their
+  members are neighbours anyway). Royal marriages and other `scripted_mutual` agreements that aren't alliances aren't ties;
+  the family tie covers marriages between rulers.
+- **Family** comes from the CK3 save: `primary_spouse` and the `child` lists of every character the converter loads (the
+  living and `dead_unprunable`), so a dead parent still makes his ruling children siblings. A ruler is the CK3 holder of the
+  country's source title; one ruler with several countries ties them together (personal unions).
+- **The map.** EU5 has no list of neighbours, so the fork reads it from `in_game/map_data/locations.png` (each location in
+  its own colour, named in `named_locations/*.txt`) plus the straits in `adjacencies.csv`, and wraps east to west as
+  `default.map` says. The PNG reader is the fork's own, on the miniz library commonItems already bundles, and holds only two
+  rows of the 16384 x 8192 picture at a time. It runs only for choices 5 and 6.
+
+**Log.** Info lines `N pairs of countries have rulers of one family.` (3, 4, 6), `N locations know their neighbours.` and
+`N areas know their neighbours.` (5, 6), and `Countries learned N more areas from their ties and their surroundings.`
+
+**Result on the 1172 test save** (the user's other settings). 900 countries were converted from CK3 realms; "areas" counts each
+one's `discovered_areas` (on top of these, every country keeps the exploration templates it inherits from vanilla).
+
+| Choice | Mean areas | Median | Median by rank: county / duchy / kingdom / empire | POL (emperor) | PAP | VEN | SAR |
+|---|---|---|---|---|---|---|---|
+| 1 (default) | 2.0 | 1 | 1 / 2 / 4 / 7.5 | 7 | 8 | 2 | 6 |
+| 3, dealings | 50.0 | 3 | 2 / 188 / 11 / 12 | 192 | 188 | 188 | 188 |
+| 4, leaders only | 5.8 | 3 | 2 / 10 / 10.5 / 11.5 | 192 | 19 | 25 | 13 |
+| 5, surroundings | 22.6 | 11 | 7 / 28 / 67 / 137 | 78 | 60 | 73 | 95 |
+| 6, both | 63.7 | 14 | 8 / 190 / 74 / 140.5 | 202 | 199 | 203 | 211 |
+
+- With choice 1 the output is byte-identical to upstream. No new warnings in any run.
+- 83 pairs of countries have rulers of one family.
+- With choice 3 every HRE member learns the whole Empire (about 188 areas). Most duchies here are HRE members, hence their
+  median. With choice 4 only the emperor's POL does.
+- The map has 28573 locations with neighbours, which make 805 areas with neighbours. Reading it takes about 2 seconds.
+- Example (choice 5): Cebu (CEB, county rank, holding Luzon) knows Luzon, the Indonesian coast sea area, Mindanao and the
+  Visayas.
+- Empires see far with choice 5 (4 steps, about 137 areas). Lower `rank_empire` in `discovery_range.txt` for less.
+
+**Code.**
+- `EU5::LocationMapLoader` (new, `EU5World/Loaders/LocationMapLoader/`): colours, PNG, straits.
+- `DefaultMapParser` reads `provinces`, `adjacencies` and `wrap_x` from `default.map`.
+- `DiscoveryManager::mapPartners()`, `findFamilyTies()`, `areasWithin()` (pure), `loadAreaNeighbours()`, `loadRanges()`,
+  `getRange()`, `getAreas()`.
+- `EU5World::assignDiscovery()` (choices 3-6) and `EU5World::findRulerFamilies()`.
+- Tests in `LocationMapLoaderTests.cpp` (tiny PNGs with every row filter, a palette and the wrap), `DiscoveryManagerTests.cpp`
+  and `ConfigurationTests.cpp`.
+
 ---
 
 ## New and changed files
@@ -536,6 +602,7 @@ holy_site_buildings = "2"
 hre_subjects = "1"
 guelphs_ghibellines = "1"
 guelphs_ghibellines_situation = "1"
+discoveredBy = "1"   # upstream key; the fork adds choices 3-6
 ```
 
 **New data files** (`configurables/`):
@@ -545,6 +612,7 @@ guelphs_ghibellines_situation = "1"
 | `location_rank_map_big_castles.txt` | `town_ranks = 3` | Extra rank rules read before `location_rank_map.txt`: big castles may be cities. |
 | `holy_sites.txt` | `holy_sites` = 2 or 3 | Importance, holy cities, `keep_gods`, location fixes, type rules, buildings. |
 | `guelphs_ghibellines.txt` | `guelphs_ghibellines = 4` | Threshold and the weight of each tie to the emperor or the Pope. |
+| `discovery_range.txt` | `discoveredBy` = 5 or 6 | How many area steps a country sees around its own, by rank (county 1, duchy 2, kingdom 3, empire 4). |
 
 **Changed data files:** `vassal_splitoff.txt` has a new key, `count_min_counties = 2`, read only by `split_vassals = 6`.
 
@@ -565,6 +633,7 @@ Newest first. Every change was tested with the unit tests and a full conversion 
 
 | Commit | Change | Kind |
 |---|---|---|
+| (2026-12-22) "Discovery" | What countries know of the world: `discoveredBy` 3-6 | Option (new choices) |
 | `458a693` | Who joins the Guelphs and Ghibellines: `guelphs_ghibellines`, `guelphs_ghibellines_situation` | Options |
 | `7bd0d1a` | Down to counties: `shatter_hre_level` and `shatter_level` 3-4, `split_vassals` 4-6 | Options (new choices) |
 | `d83e032` | Which subjects of HRE members join the Empire: `hre_subjects` | Option |

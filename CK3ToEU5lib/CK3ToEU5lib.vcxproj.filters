@@ -130,6 +130,9 @@
     <Filter Include="EU5World\Loaders\DefaultMapParser">
       <UniqueIdentifier>{07ff2bbe-fa04-9897-b37b-3c7c9bf45951}</UniqueIdentifier>
     </Filter>
+    <Filter Include="EU5World\Loaders\LocationMapLoader">
+      <UniqueIdentifier>{1d218101-9657-4f1d-9ae2-49e9d9aaef00}</UniqueIdentifier>
+    </Filter>
     <Filter Include="EU5World\Loaders\EU5CultureLoader">
       <UniqueIdentifier>{2c51d340-eda2-b9c6-cd0c-6a63955de81d}</UniqueIdentifier>
     </Filter>
@@ -510,6 +513,9 @@
     </ClCompile>
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\Loaders\DefaultMapParser\DefaultMapParser.cpp">
       <Filter>EU5World\Loaders\DefaultMapParser</Filter>
+    </ClCompile>
+    <ClCompile Include="..\CK3ToEU5\Source\EU5World\Loaders\LocationMapLoader\LocationMapLoader.cpp">
+      <Filter>EU5World\Loaders\LocationMapLoader</Filter>
     </ClCompile>
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\Loaders\EU5CultureLoader\CultureLoader.cpp">
       <Filter>EU5World\Loaders\EU5CultureLoader</Filter>
@@ -993,6 +999,9 @@
     </ClInclude>
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\Loaders\DefaultMapParser\DefaultMapParser.h">
       <Filter>EU5World\Loaders\DefaultMapParser</Filter>
+    </ClInclude>
+    <ClInclude Include="..\CK3ToEU5\Source\EU5World\Loaders\LocationMapLoader\LocationMapLoader.h">
+      <Filter>EU5World\Loaders\LocationMapLoader</Filter>
     </ClInclude>
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\Loaders\EU5CultureLoader\CultureLoader.h">
       <Filter>EU5World\Loaders\EU5CultureLoader</Filter>

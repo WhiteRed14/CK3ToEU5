@@ -28,6 +28,7 @@
 #include "HolySiteManager/HolySiteManager.h"
 #include "LocationManager/EU5Location.h"
 #include "LocationManager/LocationManager.h"
+#include "LocationMapLoader/LocationMapLoader.h"
 #include "LocationTemplateLoader/LocationTemplateLoader.h"
 #include "ModLoader/ModFilesystem.h"
 #include "RegionManager/RegionManager.h"
@@ -90,7 +91,10 @@ class World
 	void findPlayerTag(const CK3::World& sourceWorld);
 	void importVanillaWorld(const std::set<std::string>& convertedLocations, const std::set<std::string>& reservedTags);
 	void inheritVanillaRemnants(const std::set<std::string>& reservedTags);
-	void assignDiscovery(const std::set<std::string>& convertedLocations, Configuration::DISCOVEREDBY discoveredBy);
+	// Who knows what (discoveredBy). Fork: choices 3-6 also read the CK3 rulers' families from sourceWorld, the finished
+	// diplomacy, and for the range choices EU5's map (LocationMapLoader) and configurables/discovery_range.txt.
+	void assignDiscovery(const std::set<std::string>& convertedLocations, Configuration::DISCOVEREDBY discoveredBy, const CK3::World& sourceWorld);
+	[[nodiscard]] std::vector<std::pair<std::string, std::string>> findRulerFamilies(const CK3::World& sourceWorld) const;
 
 	commonItems::ModFilesystem eu5FS;
 	RegionManager regionManager;
