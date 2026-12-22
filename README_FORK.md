@@ -524,7 +524,7 @@ CK3's Empire covers almost all of Italy there. The emperor's POL is in Poland.
 - Tests in `DiplomacyManagerTests.cpp`, `ConfigurationTests.cpp` and `CK3SourceMapperTests.cpp`.
 
 ### Discovery (`discoveredBy`)
-*Commit "Discovery" (2026-12-22).*
+*Commit `a54e88f`.*
 
 **Upstream.** Two choices. 1 Vanilla: a CK3 realm knows what the vanilla 1337 country that held its capital knew (or, if
 nobody did, what all vanilla owners of its lands knew), plus the EU5 areas of its own locations. 2 Dynamic: on top of
@@ -633,7 +633,7 @@ Newest first. Every change was tested with the unit tests and a full conversion 
 
 | Commit | Change | Kind |
 |---|---|---|
-| (2026-12-22) "Discovery" | What countries know of the world: `discoveredBy` 3-6 | Option (new choices) |
+| `a54e88f` | What countries know of the world: `discoveredBy` 3-6 | Option (new choices) |
 | `458a693` | Who joins the Guelphs and Ghibellines: `guelphs_ghibellines`, `guelphs_ghibellines_situation` | Options |
 | `7bd0d1a` | Down to counties: `shatter_hre_level` and `shatter_level` 3-4, `split_vassals` 4-6 | Options (new choices) |
 | `d83e032` | Which subjects of HRE members join the Empire: `hre_subjects` | Option |
