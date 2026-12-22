@@ -949,7 +949,7 @@ its development; "spread" is the mean, over areas, of the coefficient of variati
 - Tests in `PopulationWeightsMapperTests.cpp`, `PopulationBalanceTests.cpp`, `LocationManagerTests.cpp` and `ConfigurationTests.cpp`.
 
 ### Republics and theocracies (`republics_theocracies` and four more)
-*Commit "Republics" (2026-12-22).*
+*Commit `7e0012d`.*
 
 **Upstream.** Only independent realms (and split vassals) become countries. CK3's mayors (republic and merchant governments)
 and bishops (theocracy, ecclesiastical) are almost always vassals of a feudal liege. They hold counties or single city and
@@ -1109,7 +1109,7 @@ Newest first. Every change was tested with the unit tests and a full conversion 
 
 | Commit | Change | Kind |
 |---|---|---|
-| (2026-12-22) "Republics" | Republics and theocracies under a liege become countries: `republics_theocracies` and four more | Options |
+| `7e0012d` | Republics and theocracies under a liege become countries: `republics_theocracies` and four more | Options |
 | `59b731d` | How many people live where, and their pop types: `population`, `population_factors`, `pop_types` | Options |
 | `5b68c8d` | `dev_terrain.txt`: hills, plateau and wetlands only slow growth in EU5 (smaller values) | Data fix |
 | `49f38b1` | Which places become megalopolises: `megalopolises` | Option |
