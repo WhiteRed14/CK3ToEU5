@@ -122,6 +122,8 @@
     <ClCompile Include="EU5WorldTests\RepublicSplitTests\RepublicSplitTests.cpp" />
     <ClCompile Include="MapperTests\UncolonizeMapperTests\UncolonizeMapperTests.cpp" />
     <ClCompile Include="EU5WorldTests\UncolonizeTests\UncolonizeTests.cpp" />
+    <ClCompile Include="MapperTests\BuildingCountriesMapperTests\BuildingCountriesMapperTests.cpp" />
+    <ClCompile Include="EU5WorldTests\BuildingCountriesTests\BuildingCountriesTests.cpp" />
     <ClCompile Include="MapperTests\MegalopolisMapperTests\MegalopolisMapperTests.cpp" />
     <ClCompile Include="MapperTests\DevBalanceMapperTests\DevBalanceMapperTests.cpp" />
     <ClCompile Include="MapperTests\DevTerrainMapperTests\DevTerrainMapperTests.cpp" />

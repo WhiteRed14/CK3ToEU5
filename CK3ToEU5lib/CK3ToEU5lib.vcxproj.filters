@@ -193,6 +193,12 @@
     <Filter Include="Mappers\UncolonizeMapper">
       <UniqueIdentifier>{d50c2316-913e-4159-b034-b9ac77209aa4}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Mappers\BuildingCountriesMapper">
+      <UniqueIdentifier>{59b76c04-8ed6-46e3-be91-e0f2f9c5d36d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EU5World\BuildingCountries">
+      <UniqueIdentifier>{27d6e4f2-d51c-4156-8227-014eae453754}</UniqueIdentifier>
+    </Filter>
     <Filter Include="EU5World\Uncolonize">
       <UniqueIdentifier>{488e9657-4501-40d3-90b0-e4a5ff235a7e}</UniqueIdentifier>
     </Filter>
@@ -669,6 +675,12 @@
     </ClCompile>
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\Uncolonize\Uncolonize.cpp">
       <Filter>EU5World\Uncolonize</Filter>
+    </ClCompile>
+    <ClCompile Include="..\CK3ToEU5\Source\Mappers\BuildingCountriesMapper\BuildingCountriesMapper.cpp">
+      <Filter>Mappers\BuildingCountriesMapper</Filter>
+    </ClCompile>
+    <ClCompile Include="..\CK3ToEU5\Source\EU5World\BuildingCountries\BuildingCountries.cpp">
+      <Filter>EU5World\BuildingCountries</Filter>
     </ClCompile>
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\MegalopolisMapper\MegalopolisMapper.cpp">
       <Filter>Mappers\MegalopolisMapper</Filter>
@@ -1197,6 +1209,12 @@
     </ClInclude>
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\Uncolonize\Uncolonize.h">
       <Filter>EU5World\Uncolonize</Filter>
+    </ClInclude>
+    <ClInclude Include="..\CK3ToEU5\Source\Mappers\BuildingCountriesMapper\BuildingCountriesMapper.h">
+      <Filter>Mappers\BuildingCountriesMapper</Filter>
+    </ClInclude>
+    <ClInclude Include="..\CK3ToEU5\Source\EU5World\BuildingCountries\BuildingCountries.h">
+      <Filter>EU5World\BuildingCountries</Filter>
     </ClInclude>
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\MegalopolisMapper\MegalopolisMapper.h">
       <Filter>Mappers\MegalopolisMapper</Filter>

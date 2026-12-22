@@ -22,6 +22,8 @@ class VanillaCountry: commonItems::parser
 
 	[[nodiscard]] const auto& getItems() const { return items; } // key -> "= value" or "= { ... }", in file order, duplicates and all.
 	[[nodiscard]] const auto& getCapital() const { return capital; }
+	// Fork (plan 2): a kept building country (the Hansa, a bank) may move to a better town.
+	void setCapital(const std::string& theCapital) { capital = theCapital; }
 	[[nodiscard]] const auto& getRuler() const { return ruler; }
 	[[nodiscard]] const auto& getDiscovery() const { return discovery; } // expl_ templates and discovered_ lists; they stay in items too.
 	[[nodiscard]] std::set<std::string> getLocations() const;				// Every location in any of the ownership lists.

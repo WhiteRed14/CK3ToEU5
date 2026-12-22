@@ -23,6 +23,7 @@ struct Building
 {
 	std::string type;
 	int level = 1;
+	std::string tag; // fork (plan 2): a building country's (HSA, a clan); empty for the location's owner's
 	bool operator==(const Building& rhs) const = default;
 };
 

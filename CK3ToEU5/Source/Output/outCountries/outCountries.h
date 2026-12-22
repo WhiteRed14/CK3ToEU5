@@ -16,11 +16,15 @@ void outCountrySetup(std::ostream& output, const EU5::Country& country);
 // Fork (plan 8, uncolonize_pops = 1): a pop country, type = pop with add_pops_from_locations, a template, its known areas and a tribal
 // government with a random ruler, as vanilla writes its own (TAV).
 void outPopCountrySetup(std::ostream& output, const EU5::Country& country);
+// Fork (plan 2, japanese_clans = 3): a Japanese clan made from CK3, type = building with its capital, the japanese_clan template and
+// reform, its ruler and rank, as vanilla writes its own (KOU).
+void outBuildingCountrySetup(std::ostream& output, const EU5::Country& country);
 void outCountriesSetup(std::ostream& output,
 	 const std::map<std::string, std::shared_ptr<EU5::Country>>& countries,
 	 const std::string& currentAge,
 	 const std::map<std::string, EU5::VanillaCountry>& absentCountries = {},
-	 const std::map<std::string, std::shared_ptr<EU5::Country>>& popCountries = {});
+	 const std::map<std::string, std::shared_ptr<EU5::Country>>& popCountries = {},
+	 const std::map<std::string, std::shared_ptr<EU5::Country>>& buildingCountries = {});
 
 // in_game/setup/countries: color, culture and religion of every tag we convert into.
 void outCountryDefinition(std::ostream& output, const EU5::Country& country);
@@ -32,7 +36,8 @@ void exportCountries(const std::filesystem::path& outputName,
 	 const std::string& currentAge,
 	 const std::map<std::string, EU5::VanillaCountry>& absentCountries,
 	 const std::map<std::string, EU5::CountrySetup>& countryDefinitions,
-	 const std::map<std::string, std::shared_ptr<EU5::Country>>& popCountries = {});
+	 const std::map<std::string, std::shared_ptr<EU5::Country>>& popCountries = {},
+	 const std::map<std::string, std::shared_ptr<EU5::Country>>& buildingCountries = {});
 } // namespace OUT
 
 #endif // OUT_COUNTRIES_H

@@ -76,6 +76,7 @@ struct InternationalOrganization
 	std::optional<date> creationDate;
 	std::vector<std::pair<std::string, std::vector<std::string>>> roles; // emperor = { UBV } elector = { BOH SWB } free_city = { ... }
 	std::vector<std::string> regions;												// The Middle Kingdom claims China by region.
+	std::vector<std::string> areas;													// Fork (plan 2): the shogunate claims Japan by area.
 	std::vector<std::string> locations;												// The HRE's lands, as a plain location list.
 	std::vector<std::string> laws;
 	std::vector<std::pair<std::string, std::string>> variables; // imperial_authority = 5, religion = religion:orthodox

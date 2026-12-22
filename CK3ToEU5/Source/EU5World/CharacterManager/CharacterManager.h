@@ -98,8 +98,10 @@ class CharacterManager
 	// The same characters, each after their father and mother.
 	[[nodiscard]] static std::vector<std::shared_ptr<Character>> orderParentsFirst(const std::vector<std::shared_ptr<Character>>& characters);
 
-  private:
+	// The character of this key, or nullptr. Public for the fork (plan 2), whose Japanese clans take their ruler's culture and faith.
 	[[nodiscard]] std::shared_ptr<Character> getCharacter(const std::string& key) const;
+
+  private:
 	// Places the character's father and mother, then the character. visited: everyone we came to already.
 	static void placeAfterParents(const std::shared_ptr<Character>& character,
 		 const std::map<std::string, std::shared_ptr<Character>>& byKey,

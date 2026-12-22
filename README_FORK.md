@@ -8,7 +8,7 @@ for anyone who knows the original converter. For the converter in general, see [
 
 - **Based on upstream commit:** `e072223` ("Crystal ball-ing the eu5 version.")
 - **Fork changes:** listed in the [changelog](#changelog) below.
-- **Tests:** 688 unit tests, all passing (upstream had 532 at the base commit).
+- **Tests:** 699 unit tests, all passing (upstream had 532 at the base commit).
 
 ## Contents
 - [Principles](#principles)
@@ -33,6 +33,7 @@ for anyone who knows the original converter. For the converter in general, see [
   - [Population (`population`, `population_factors`, `pop_types`)](#population-population-population_factors-pop_types)
   - [Republics and theocracies (`republics_theocracies` and four more)](#republics-and-theocracies-republics_theocracies-and-four-more)
   - [Unowned land (`uncolonize`, `uncolonize_governments`, `uncolonize_pops`)](#unowned-land-uncolonize-uncolonize_governments-uncolonize_pops)
+  - [Building countries: banks, the Hansa, Japanese clans (`banks_hansa`, `banks_hansa_sites`, `japanese_clans`)](#building-countries-banks-the-hansa-japanese-clans-banks_hansa-banks_hansa_sites-japanese_clans)
 - [New and changed files](#new-and-changed-files)
 - [Building and testing](#building-and-testing)
 - [Changelog](#changelog)
@@ -40,8 +41,9 @@ for anyone who knows the original converter. For the converter in general, see [
 ## Principles
 - **New behaviour is a launcher option.** Most fork changes are choices in the launcher (Fronter). Each option's default
   keeps the original converter's behaviour, so a conversion with all defaults matches upstream's apart from the four
-  changes that are always on. The exception is `holy_site_cities` and `holy_site_buildings`, whose defaults only take
-  effect when `holy_sites` is switched on, which it is not by default.
+  changes that are always on. The exceptions are `holy_site_cities` and `holy_site_buildings`, whose defaults only take
+  effect when `holy_sites` is switched on, and `banks_hansa_sites`, whose default only matters with `banks_hansa = 2`; neither
+  is on by default.
 - **Tuning lives in data files.** Thresholds, lists and matching rules are in `configurables/` files (in a release; in
   the source tree, `CK3ToEU5/Data_Files/configurables/`) with comments explaining each rule. Players can change them
   without rebuilding.
@@ -84,6 +86,9 @@ for anyone who knows the original converter. For the converter in general, see [
 | Which kinds, where, with what ties, limits on baronies | Options | `republics_theocracies_kinds` (tick boxes), `_scope` = 1-4, `_ties` = 1-3, `republic_baronies_limits` (tick boxes) | both kinds, CK3's HRE, HRE members else subjects, both limits (only read with `republics_theocracies` 2-4) |
 | Thinly settled land left unowned | Option | `uncolonize` = 1-5 | 1, none (as upstream) |
 | Whose land, and who its people belong to | Options | `uncolonize_governments` = 1-2, `uncolonize_pops` = 1-2 | tribes and hordes, pop countries (only read with `uncolonize` 2-5) |
+| Vanilla's banks and Hanseatic League kept | Option | `banks_hansa` = 1-3 | 1, none (as upstream) |
+| Where kept bank and Hansa buildings stand | Option | `banks_hansa_sites` = 1-3 | 2, towns and cities only (only read with `banks_hansa` 2) |
+| Japanese clans | Option | `japanese_clans` = 1-3 | 1, none (as upstream) |
 
 ---
 
@@ -1119,6 +1124,90 @@ hold the people of unowned land`. Debug: a line per realm that loses land.
 
 ---
 
+### Building countries: banks, the Hansa, Japanese clans (`banks_hansa`, `banks_hansa_sites`, `japanese_clans`)
+*Commit "Building countries" (2026-12-22).*
+
+**Upstream.** Vanilla has 150 countries with `type = building`: they own no land, only buildings in other countries' towns
+(`07_cities_and_buildings.txt`: `hanseatic_kontor = { tag = HSA level = 2 location = riga }`). They are the Hanseatic League
+(HSA, seat Lübeck: 40 active buildings, 36 of them kontors; vanilla comments out 32 more with `#not a town or city`), the
+Florentine banks Peruzzi, Bardi and Acciaioli (PRZ, BRD, ACC: 24 banking offices), and 145 Japanese clans and imperial courts
+(787 yakata, shoen and yamashiro in CK3's land, in the `japanese_shogunate` and `shinto` organizations led by JAP).
+`VanillaSetupLoader::filterCountries` writes a building country as not present once CK3 takes its seat, and its buildings
+go with the converted locations.
+
+**Fork.** Three new options. After the towns and the characters are made, `EU5World::convertBuildingCountries` brings these
+countries back. A kept vanilla tag keeps vanilla's setup (rulers, dynasty, templates) and its seat; `filterSetup` lets it stay.
+Its buildings in CK3's land go into the locations with its tag; buildings also stand on land `uncolonize` left unowned.
+
+`banks_hansa`:
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| **1** (default) | No | As upstream. |
+| 2 | Vanilla's, at vanilla's sites | HSA, PRZ, BRD and ACC (`hansa_tags`, `bank_tags`) keep their buildings at vanilla's sites, as `banks_hansa_sites` allows. A seat that is no town moves to the most developed town among its own sites. |
+| 3 | Vanilla's, at sites picked from the conversion | The same tags, and as many buildings of each type as vanilla has in CK3's land, with vanilla's levels (biggest at the best site), at the most developed towns and cities that fit: for the Hansa in `hansa_regions`, for the banks anywhere, both only where the owner's religion is of `religion_groups` (Christian). A tag keeps its vanilla seat if that is still a fitting town; otherwise the best site, for a bank the best fitting town in `bank_seat_regions` (Italy) that no other bank moved to. A location holds one banking office, whichever bank's. |
+
+`banks_hansa_sites` (only with 2): 1 all of vanilla's sites, villages too; **2** (default) only sites that are still towns
+or cities, which follows vanilla, since it comments out its own Hansa buildings in villages; 3 a building in a village moves to
+the most developed town of the same EU5 area that has no building of that type yet, and goes if there is none.
+
+`japanese_clans`:
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| **1** (default) | No | As upstream. |
+| 2 | Vanilla's clans | Every vanilla building country with `include = "japanese_clan"` (the clans and both imperial courts) whose seat CK3 took stays, with all its buildings there. |
+| 3 | Clans from CK3 | Every CK3 holder of converted land under a liege, of a government in `clan_governments` (`japan_feudal_government`, `japan_administrative_government`), who rules no country, becomes a clan: a generated tag named after their primary title, their CK3 character as ruler (made as for any country), culture and religion from them, `include = "japanese_clan"` and reform `japanese_clan`, a yakata at their seat, then `clan_shoen` shoen and `clan_yamashiro` yamashiro (2 each) at their other locations, most developed first. Those holding a duchy or more are the `shugo_daimyo`. |
+
+With either Japanese choice, `japanese_shogunate` and `shinto` are written as in vanilla: members the clans (and, with 2, the
+imperial courts as `japanese_emperor`, and vanilla's `shugo_daimyo` among those kept) plus the shogun, the converted owner of
+vanilla JAP's capital (Kyoto), who leads the shogunate; vanilla's laws, areas and creation dates. Without a shogun there is no
+shogunate.
+
+All tags, regions and numbers are in `configurables/building_countries.txt`.
+
+**Log.** Info: `The Hansa and the banks: N buildings in CK3's land.`, `N Japanese clans with M buildings, under the shogun TAG.`
+Debug: per tag, how many of its buildings it keeps and its seat; a seat that moved.
+
+**Result on the 1172 test save** (the user's other settings).
+
+| Run | Kept | Buildings in CK3's land | Notes |
+|---|---|---|---|
+| defaults | none; output byte-identical to upstream | 0 | |
+| `banks_hansa = 2`, sites 1 (all) | HSA (Lübeck), PRZ, ACC (Florence), BRD | 64: Hansa 40, banks 24; 37 in villages | BRD's seat Prato is a village: it moves to Paris, its best town |
+| `banks_hansa = 2`, sites 2 (default) | the same | 27: Hansa 11, banks 16 | |
+| `banks_hansa = 2`, sites 3 | the same | 51: Hansa 29, banks 22, all in towns and cities | BRD moves to Córdoba |
+| `banks_hansa = 3` | HSA (Lübeck), PRZ, ACC (Florence), BRD (Caserta) | 64, all in towns and cities | see below |
+| `japanese_clans = 2` | 145 clans and courts | 787 (760 in villages, as in vanilla) | shogunate and shinto of 146 under JAP |
+| `japanese_clans = 3` | 48 clans made from CK3 | 195 (189 in villages) | shogunate and shinto of 49 under JAP |
+| `banks_hansa = 3`, `japanese_clans = 3` | both of the above | 259 | |
+
+- With every default the output is byte-identical to upstream. No new warnings in any run.
+- With `banks_hansa = 3`, the Hansa's 36 kontors went mostly to Lesser Poland and Silesia (Kraków, Wieliczka, Nowy Sącz,
+  Częstochowa, Wrocław, Opole...), plus Cologne, Trier, Liège, Maastricht, Ypres, Osnabrück, Lübeck. EU5's
+  `north_german_region` reaches Poland, and the player's Piast towns are the most developed there. Narrow `hansa_regions` for
+  a more northern League. The banks' offices went to Rome, Naples, Palermo, Paris, Orléans, Prague, Plzeň, Cologne, Córdoba
+  and other cities.
+- CK3's Japan in this save: `e_japan` (JAP, 281 locations) with about 67 vassals of Japanese governments (4 dukes, 58 counts,
+  5 barons) and the independent duchy of Hokurikudo; 48 of those holders hold converted land and rule no country of their own.
+- **Unverified in game:** whether EU5 keeps foreign buildings in villages (`banks_hansa_sites = 1`; clan buildings stand in
+  villages in vanilla too); whether the shogunate works under a converted JAP, which has no `shogunate` reform; coats of arms of
+  the new clan tags.
+
+**Code.**
+- `Configuration::BANKSHANSA`, `BANKSHANSASITES`, `JAPANESECLANS`.
+- `mappers::BuildingCountriesMapper` (new) for `building_countries.txt`.
+- `EU5::BuildingCountries` (new, pure): `placeVanillaBuildings()`, `pickSites()`, `spreadBuildings()`, `pickCapital()`,
+  `planClanBuildings()`.
+- `EU5World::convertBuildingCountries()`, called in `convertCK3World` after the characters; `getBuildingCountries()`; the
+  Japanese organizations join the rest after `convertDiplomacy`.
+- `VanillaSetupLoader::filterSetup()` takes the kept building tags; `VanillaCountry::setCapital()`.
+- `Building::tag`: a building country's building; `outCitiesAndBuildings` writes it even on unowned land.
+- `InternationalOrganization::areas`; `OUT::outBuildingCountrySetup()`; `CharacterManager::getCharacter()` is public.
+- Tests in `BuildingCountriesTests.cpp`, `BuildingCountriesMapperTests.cpp` and `ConfigurationTests.cpp`.
+
+---
+
 ## New and changed files
 
 **Configuration keys** (in `configuration.txt`, written by the launcher; defaults as in `configuration-example.txt`):
@@ -1151,6 +1240,9 @@ republic_baronies_limits = { "per_liege" "own_location" }   # tick boxes
 uncolonize = "1"
 uncolonize_governments = "1"
 uncolonize_pops = "1"
+banks_hansa = "1"
+banks_hansa_sites = "2"
+japanese_clans = "1"
 ```
 
 **New data files** (`configurables/`):
@@ -1165,6 +1257,7 @@ uncolonize_pops = "1"
 | `dev_balance.txt` | `development_balance` = 2-5 | `own_share`, `deviation_factor`, `floor`, `cap`. |
 | `megalopolis.txt` | `megalopolises = 5` | `min_development`, `min_locations`, `max_count`. |
 | `republics_theocracies.txt` | `republics_theocracies` = 2-4 | Which CK3 governments are republics and theocracies, `min_barony_development`, `min_barony_buildings`, `per_liege_max`, the scope's `italy` region and `europe` continent. |
+| `building_countries.txt` | `banks_hansa` 2-3, `japanese_clans` 2-3 | `hansa_tags`, `bank_tags`, `hansa_regions`, `bank_seat_regions`, `religion_groups`, `clan_governments`, `clan_shoen`, `clan_yamashiro`. |
 | `uncolonize.txt` | `uncolonize` = 2-5 | `governments` whose land goes, `outskirts_max_development`, `realm_max_development`, `realm_max_locations`. |
 | `population_weights.txt` | `population` = 2-5 | `dev_base`, rank factors, vegetation/climate/topography values, `coastal`, `river`, `river_widths`, `share_min/max`, `rescale_min/max`, `empty_location_share`. |
 
@@ -1190,6 +1283,7 @@ Newest first. Every change was tested with the unit tests and a full conversion 
 
 | Commit | Change | Kind |
 |---|---|---|
+| (2026-12-22) "Building countries" | Vanilla's banks, the Hansa and Japanese clans kept or made from CK3: `banks_hansa`, `banks_hansa_sites`, `japanese_clans` | Options |
 | `80ab89e` | Thinly settled land left unowned, with pop countries: `uncolonize`, `uncolonize_governments`, `uncolonize_pops` | Options |
 | `7e0012d` | Republics and theocracies under a liege become countries: `republics_theocracies` and four more | Options |
 | `59b731d` | How many people live where, and their pop types: `population`, `population_factors`, `pop_types` | Options |

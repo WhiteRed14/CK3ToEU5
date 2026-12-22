@@ -530,6 +530,42 @@ TEST(ConfigurationTests, PopulationOptionsCanBeSet)
 	EXPECT_TRUE(Configuration(none, converterVersion).configBlock.populationFactors.empty());
 }
 
+TEST(ConfigurationTests, BuildingCountryOptionsDefaultToNone)
+{
+	const commonItems::ConverterVersion converterVersion;
+	std::stringstream input;
+	input << "CK3directory = \"TestFiles/ck3installation\"\n";
+	input << "EU5directory = \"TestFiles/eu5installation\"\n";
+	const auto configuration = Configuration(input, converterVersion);
+
+	EXPECT_EQ(Configuration::BANKSHANSA::None, configuration.configBlock.banksHansa);
+	EXPECT_EQ(Configuration::BANKSHANSASITES::TownsOnly, configuration.configBlock.banksHansaSites);
+	EXPECT_EQ(Configuration::JAPANESECLANS::None, configuration.configBlock.japaneseClans);
+}
+
+TEST(ConfigurationTests, BuildingCountryOptionsCanBeSet)
+{
+	const commonItems::ConverterVersion converterVersion;
+	const std::vector<std::tuple<std::string, Configuration::BANKSHANSA, Configuration::BANKSHANSASITES, Configuration::JAPANESECLANS>> choices = {
+		 {"1", Configuration::BANKSHANSA::None, Configuration::BANKSHANSASITES::AllVanilla, Configuration::JAPANESECLANS::None},
+		 {"2", Configuration::BANKSHANSA::Vanilla, Configuration::BANKSHANSASITES::TownsOnly, Configuration::JAPANESECLANS::Vanilla},
+		 {"3", Configuration::BANKSHANSA::FromCK3, Configuration::BANKSHANSASITES::NearestTown, Configuration::JAPANESECLANS::FromCK3},
+		 {"4", Configuration::BANKSHANSA::None, Configuration::BANKSHANSASITES::TownsOnly, Configuration::JAPANESECLANS::None}};
+	for (const auto& [value, banks, sites, clans]: choices)
+	{
+		std::stringstream input;
+		input << "CK3directory = \"TestFiles/ck3installation\"\n";
+		input << "EU5directory = \"TestFiles/eu5installation\"\n";
+		input << "banks_hansa = \"" << value << "\"\n";
+		input << "banks_hansa_sites = \"" << value << "\"\n";
+		input << "japanese_clans = \"" << value << "\"\n";
+		const auto configuration = Configuration(input, converterVersion);
+		EXPECT_EQ(banks, configuration.configBlock.banksHansa) << value;
+		EXPECT_EQ(sites, configuration.configBlock.banksHansaSites) << value;
+		EXPECT_EQ(clans, configuration.configBlock.japaneseClans) << value;
+	}
+}
+
 TEST(ConfigurationTests, UncolonizeOptionsDefaultToNoneTribesAndPopCountries)
 {
 	const commonItems::ConverterVersion converterVersion;

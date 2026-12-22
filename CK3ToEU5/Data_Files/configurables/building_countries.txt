@@ -1,0 +1,41 @@
+# Vanilla's building countries: the Hanseatic League, the Florentine banks and the Japanese clans. They own buildings in other
+# countries' towns instead of land (07_cities_and_buildings.txt: hanseatic_kontor = { tag = HSA level = 2 location = riga }).
+#
+# Read by the launcher options banks_hansa and japanese_clans (fork, plan 2), only when one of them is 2 or 3:
+#   banks_hansa 1 None (default): this file isn't read. Upstream drops these countries once CK3 takes their capital.
+#   banks_hansa 2 Vanilla's: the tags below keep vanilla's setup (rulers, templates) and their buildings at vanilla's sites, as
+#     banks_hansa_sites allows (1 all of them; 2 only towns and cities, the default, as vanilla itself comments out the 32 Hansa
+#     buildings whose sites are no town: "#not a town or city"; 3 moved to the most developed town of the area). A capital that is
+#     no town or city moves to the most developed town among its own sites.
+#   banks_hansa 3 From CK3: the same tags, but each building type of a tag goes, as many times as vanilla has it and with vanilla's
+#     levels (biggest first), to the most developed converted towns and cities that fit: for the Hansa in hansa_regions, for the
+#     banks anywhere, both only where the owner's religion is of religion_groups. A location holds at most one building of a type.
+#     The capital is vanilla's if it is still a fitting town (Lubeck; Florence for two banks), else the best site: for a bank the best
+#     fitting town in bank_seat_regions no other bank moved to. A location holds one banking office, whichever bank's.
+#   japanese_clans 2 Vanilla's: every vanilla building country with include = "japanese_clan" (the 145 clans and both imperial
+#     courts) whose capital CK3 took stays, with all its vanilla buildings.
+#   japanese_clans 3 From CK3: every CK3 holder of a county or more under a liege whose government is in clan_governments becomes a
+#     clan (include = "japanese_clan", reform japanese_clan) with a yakata at its seat, then shoen and yamashiro at its other
+#     locations, most developed first, up to clan_shoen and clan_yamashiro of each.
+# With either Japanese choice the clans, the shogun (the converted owner of vanilla JAP's capital) and, with choice 2, the imperial
+# courts form the japanese_shogunate and shinto organizations as in vanilla's 1337 setup.
+#
+# Development is CK3's weighed development (dev_weights.txt) as the town ranks saw it. Each key is a single value or a list; a list
+# replaces the default list. Missing keys keep the defaults below.
+
+# The building countries each option keeps (vanilla's 1337 tags).
+hansa_tags = { HSA }
+bank_tags = { PRZ BRD ACC }
+
+# banks_hansa 3. Vanilla's 40 active Hansa buildings (36 kontors, 2 shipwright guilds, a town hall, a guild chapel) stand 30 in
+# north_german_region (which reaches Poland), 6 in baltic_region, 2 in scandinavian_region, one each in London and Novgorod. Its banks'
+# 24 offices are spread over France, Italy, the Balkans, Iberia, Britain and Germany, so they have no region list. Their hosts must be Christian: vanilla's Hansa and banks deal with no one else at the start.
+hansa_regions = { north_german_region baltic_region scandinavian_region }
+bank_seat_regions = { italy_region }
+religion_groups = { christian }
+
+# japanese_clans 3. The CK3 governments of Japan's vassals (the Leszek 1172 save: 4 dukes, 58 counts and 5 barons under e_japan).
+# Vanilla gives a clan about one yakata, two shoen and two yamashiro (145 clans: 143, 274, 267).
+clan_governments = { japan_feudal_government japan_administrative_government }
+clan_shoen = 2
+clan_yamashiro = 2

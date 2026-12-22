@@ -391,6 +391,55 @@ void Configuration::registerKeys()
 			factors += " " + factor;
 		Log(LogLevel::Info) << "population_factors:" << (factors.empty() ? " none" : factors);
 	});
+	// Fork (plan 2): banks_hansa 1-3, banks_hansa_sites 1-3, japanese_clans 1-3.
+	registerKeyword("banks_hansa", [this](std::istream& theStream) {
+		const auto valueString = commonItems::getString(theStream);
+		try
+		{
+			const auto value = std::stoi(valueString);
+			if (value >= static_cast<int>(BANKSHANSA::None) && value <= static_cast<int>(BANKSHANSA::FromCK3))
+				configBlock.banksHansa = static_cast<BANKSHANSA>(value);
+			else
+				Log(LogLevel::Warning) << "banks_hansa option " << valueString << " is unknown, defaulting to none.";
+		}
+		catch (const std::exception&)
+		{
+			Log(LogLevel::Warning) << "banks_hansa option " << valueString << " is garbage, defaulting to none.";
+		}
+		Log(LogLevel::Info) << "banks_hansa: " << static_cast<int>(configBlock.banksHansa);
+	});
+	registerKeyword("banks_hansa_sites", [this](std::istream& theStream) {
+		const auto valueString = commonItems::getString(theStream);
+		try
+		{
+			const auto value = std::stoi(valueString);
+			if (value >= static_cast<int>(BANKSHANSASITES::AllVanilla) && value <= static_cast<int>(BANKSHANSASITES::NearestTown))
+				configBlock.banksHansaSites = static_cast<BANKSHANSASITES>(value);
+			else
+				Log(LogLevel::Warning) << "banks_hansa_sites option " << valueString << " is unknown, defaulting to towns and cities only.";
+		}
+		catch (const std::exception&)
+		{
+			Log(LogLevel::Warning) << "banks_hansa_sites option " << valueString << " is garbage, defaulting to towns and cities only.";
+		}
+		Log(LogLevel::Info) << "banks_hansa_sites: " << static_cast<int>(configBlock.banksHansaSites);
+	});
+	registerKeyword("japanese_clans", [this](std::istream& theStream) {
+		const auto valueString = commonItems::getString(theStream);
+		try
+		{
+			const auto value = std::stoi(valueString);
+			if (value >= static_cast<int>(JAPANESECLANS::None) && value <= static_cast<int>(JAPANESECLANS::FromCK3))
+				configBlock.japaneseClans = static_cast<JAPANESECLANS>(value);
+			else
+				Log(LogLevel::Warning) << "japanese_clans option " << valueString << " is unknown, defaulting to none.";
+		}
+		catch (const std::exception&)
+		{
+			Log(LogLevel::Warning) << "japanese_clans option " << valueString << " is garbage, defaulting to none.";
+		}
+		Log(LogLevel::Info) << "japanese_clans: " << static_cast<int>(configBlock.japaneseClans);
+	});
 	// Fork (plan 8): uncolonize 1-5, uncolonize_governments 1-2, uncolonize_pops 1-2.
 	registerKeyword("uncolonize", [this](std::istream& theStream) {
 		const auto valueString = commonItems::getString(theStream);

@@ -238,8 +238,33 @@ class Configuration: commonItems::parser
 	// Fork (plan 8): who the people of uncolonized land belong to.
 	enum class UNCOLONIZEPOPS
 	{
-		PopCountries = 1, // A landless pop country per culture (type = pop, add_pops_from_locations), as vanilla's natives.
+		PopCountries = 1, // A landless pop country per culture and region (type = pop, add_pops_from_locations), as vanilla's natives.
 		Unowned = 2		 // Nobody: the pops stay in their locations with no country of their own.
+	};
+
+	// Fork (plan 2): vanilla's banks and the Hanseatic League, building countries that own buildings in others' towns instead of land
+	// (EU5World::convertBuildingCountries, configurables/building_countries.txt). Upstream drops them when CK3 takes their capital.
+	enum class BANKSHANSA
+	{
+		None = 1,	 // As before: dropped (written as not present).
+		Vanilla = 2, // Kept with vanilla's rulers and buildings, at the sites banks_hansa_sites allows.
+		FromCK3 = 3	 // Kept, with their buildings in the conversion's most developed fitting towns and cities.
+	};
+
+	// Fork (plan 2): where a kept bank or Hansa building stands (banks_hansa = 2).
+	enum class BANKSHANSASITES
+	{
+		AllVanilla = 1,  // At every vanilla site, whatever the conversion made of the place.
+		TownsOnly = 2,	  // Only at vanilla sites that are still towns or cities (the default: vanilla drops its kontors in villages).
+		NearestTown = 3 // A site that isn't a town moves to the most developed town of its area without such a building.
+	};
+
+	// Fork (plan 2): Japanese clans, building countries owning yakata, shoen and yamashiro in Japan's locations.
+	enum class JAPANESECLANS
+	{
+		None = 1,	 // As before: dropped.
+		Vanilla = 2, // Vanilla's clans and imperial courts kept, with their buildings, in the shogunate and shinto organizations.
+		FromCK3 = 3	 // CK3's vassals of Japanese governments become clans with buildings in their own lands.
 	};
 
 	// Which locations become EU5's towns and cities. EU5's own count of them in the converted land is the cap in every case, and a
@@ -342,6 +367,9 @@ class Configuration: commonItems::parser
 		UNCOLONIZE uncolonize = UNCOLONIZE::None; // fork (plan 8)
 		UNCOLONIZEGOVERNMENTS uncolonizeGovernments = UNCOLONIZEGOVERNMENTS::TribesAndHordes;
 		UNCOLONIZEPOPS uncolonizePops = UNCOLONIZEPOPS::PopCountries;
+		BANKSHANSA banksHansa = BANKSHANSA::None; // fork (plan 2)
+		BANKSHANSASITES banksHansaSites = BANKSHANSASITES::TownsOnly; // vanilla comments out its own kontors in villages
+		JAPANESECLANS japaneseClans = JAPANESECLANS::None;
 		REPUBLICS republicsTheocracies = REPUBLICS::None;
 		REPUBLICSCOPE republicsScope = REPUBLICSCOPE::CK3HRE;
 		REPUBLICTIES republicsTies = REPUBLICTIES::HREMembers;

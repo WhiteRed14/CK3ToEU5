@@ -87,11 +87,17 @@ class VanillaSetupLoader: commonItems::parser
 	// Cuts out every location CK3 took over and every country that is gone with them, or whose tag we reuse for a CK3 realm. Then
 	// everything that talks about those countries: their characters, buildings, relations, organizations, armies. What is left is
 	// vanilla as it stands outside CK3's map. Returns the tags that survived.
-	std::set<std::string> filterSetup(const std::set<std::string>& convertedLocations, const std::set<std::string>& reservedTags);
+	// Fork (plan 2, banks_hansa and japanese_clans): keptBuildingTags are building countries that stay although CK3 took their capital,
+	// with that capital; their buildings in CK3's land EU5World places itself. Empty by default, so nothing changes then.
+	std::set<std::string> filterSetup(const std::set<std::string>& convertedLocations,
+		 const std::set<std::string>& reservedTags,
+		 const std::set<std::string>& keptBuildingTags = {});
 
   private:
 	// The steps of filterSetup, in this order.
-	[[nodiscard]] std::set<std::string> filterCountries(const std::set<std::string>& convertedLocations, const std::set<std::string>& reservedTags);
+	[[nodiscard]] std::set<std::string> filterCountries(const std::set<std::string>& convertedLocations,
+		 const std::set<std::string>& reservedTags,
+		 const std::set<std::string>& keptBuildingTags);
 	void filterLocations(const std::set<std::string>& convertedLocations);
 	void filterPossessions(const std::set<std::string>& keptTags, const std::set<std::string>& convertedLocations);
 	void filterDiplomacy(const std::set<std::string>& keptTags);

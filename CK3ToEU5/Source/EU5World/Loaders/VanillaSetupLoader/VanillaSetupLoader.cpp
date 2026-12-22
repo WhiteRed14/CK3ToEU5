@@ -301,11 +301,13 @@ std::optional<std::string> EU5::VanillaSetupLoader::pickHeir(const std::string& 
 	})->first;
 }
 
-std::set<std::string> EU5::VanillaSetupLoader::filterSetup(const std::set<std::string>& convertedLocations, const std::set<std::string>& reservedTags)
+std::set<std::string> EU5::VanillaSetupLoader::filterSetup(const std::set<std::string>& convertedLocations,
+	 const std::set<std::string>& reservedTags,
+	 const std::set<std::string>& keptBuildingTags)
 {
 	Log(LogLevel::Info) << "-> Cutting CK3's lands out of the vanilla setup.";
 
-	const auto& keptTags = filterCountries(convertedLocations, reservedTags);
+	const auto& keptTags = filterCountries(convertedLocations, reservedTags, keptBuildingTags);
 	filterLocations(convertedLocations);
 	filterPossessions(keptTags, convertedLocations);
 	filterDiplomacy(keptTags);
@@ -316,7 +318,9 @@ std::set<std::string> EU5::VanillaSetupLoader::filterSetup(const std::set<std::s
 	return keptTags;
 }
 
-std::set<std::string> EU5::VanillaSetupLoader::filterCountries(const std::set<std::string>& convertedLocations, const std::set<std::string>& reservedTags)
+std::set<std::string> EU5::VanillaSetupLoader::filterCountries(const std::set<std::string>& convertedLocations,
+	 const std::set<std::string>& reservedTags,
+	 const std::set<std::string>& keptBuildingTags)
 {
 	// Whoever owned land and owns nothing outside CK3's map is gone, and so is whoever's tag a CK3 realm takes.
 	// Land merely controlled or claimed doesn't keep a country alive.
@@ -332,8 +336,13 @@ std::set<std::string> EU5::VanillaSetupLoader::filterCountries(const std::set<st
 		const auto isBuilding = std::ranges::any_of(country.getItems(), [](const auto& item) {
 			return item.first == "type" && item.second == "= building";
 		});
-		const auto homeTaken = isBuilding && !hadLand && convertedLocations.contains(country.getCapital());
+		// Fork (plan 2): a building country EU5World keeps (banks_hansa, japanese_clans) stays at home in CK3's land.
+		const auto keptBuilding = isBuilding && !hadLand && keptBuildingTags.contains(tag) && !reservedTags.contains(tag);
+		const auto homeTaken = isBuilding && !hadLand && !keptBuilding && convertedLocations.contains(country.getCapital());
+		const auto capital = country.getCapital();
 		country.removeLocations(convertedLocations);
+		if (keptBuilding)
+			country.setCapital(capital); // removeLocations dropped it with CK3's land
 		if (reservedTags.contains(tag) || homeTaken || (hadLand && !country.hasOwnedLocations()))
 		{
 			// Gone from the map, but EU5 still knows the tag and wants a government for it. A CK3 realm with the tag sets it up itself.

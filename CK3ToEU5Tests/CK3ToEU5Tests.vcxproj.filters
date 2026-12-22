@@ -124,6 +124,12 @@
     <Filter Include="MapperTests\UncolonizeMapperTests">
       <UniqueIdentifier>{eb25f9f7-5cb2-4b85-802a-98ab6d43fdc6}</UniqueIdentifier>
     </Filter>
+    <Filter Include="MapperTests\BuildingCountriesMapperTests">
+      <UniqueIdentifier>{201b08de-e3c9-4ca2-91c5-669bb0d6a14f}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EU5WorldTests\BuildingCountriesTests">
+      <UniqueIdentifier>{360198b3-556e-4963-a178-ec97bf4a5db2}</UniqueIdentifier>
+    </Filter>
     <Filter Include="EU5WorldTests\UncolonizeTests">
       <UniqueIdentifier>{93adaf7b-2251-4e10-9a51-49401ae7f19d}</UniqueIdentifier>
     </Filter>
@@ -392,6 +398,12 @@
     </ClCompile>
     <ClCompile Include="EU5WorldTests\UncolonizeTests\UncolonizeTests.cpp">
       <Filter>EU5WorldTests\UncolonizeTests</Filter>
+    </ClCompile>
+    <ClCompile Include="MapperTests\BuildingCountriesMapperTests\BuildingCountriesMapperTests.cpp">
+      <Filter>MapperTests\BuildingCountriesMapperTests</Filter>
+    </ClCompile>
+    <ClCompile Include="EU5WorldTests\BuildingCountriesTests\BuildingCountriesTests.cpp">
+      <Filter>EU5WorldTests\BuildingCountriesTests</Filter>
     </ClCompile>
     <ClCompile Include="MapperTests\MegalopolisMapperTests\MegalopolisMapperTests.cpp">
       <Filter>MapperTests\MegalopolisMapperTests</Filter>

@@ -133,6 +133,8 @@
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\RepublicSplit\RepublicSplit.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\UncolonizeMapper\UncolonizeMapper.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\Uncolonize\Uncolonize.cpp" />
+    <ClCompile Include="..\CK3ToEU5\Source\Mappers\BuildingCountriesMapper\BuildingCountriesMapper.cpp" />
+    <ClCompile Include="..\CK3ToEU5\Source\EU5World\BuildingCountries\BuildingCountries.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\MegalopolisMapper\MegalopolisMapper.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\DevBalanceMapper\DevBalanceMapper.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\DevTerrainMapper\DevTerrainMapper.cpp" />
@@ -311,6 +313,8 @@
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\RepublicSplit\RepublicSplit.h" />
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\UncolonizeMapper\UncolonizeMapper.h" />
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\Uncolonize\Uncolonize.h" />
+    <ClInclude Include="..\CK3ToEU5\Source\Mappers\BuildingCountriesMapper\BuildingCountriesMapper.h" />
+    <ClInclude Include="..\CK3ToEU5\Source\EU5World\BuildingCountries\BuildingCountries.h" />
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\MegalopolisMapper\MegalopolisMapper.h" />
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\DevBalanceMapper\DevBalanceMapper.h" />
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\DevTerrainMapper\DevTerrainMapper.h" />

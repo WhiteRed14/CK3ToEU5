@@ -79,6 +79,9 @@ class World
 	// Fork (plan 8, uncolonize_pops = 1): the pop countries made for the people of uncolonized land, by tag. Not in getCountries():
 	// they own nothing, have no ruler or diplomacy, and are written apart (OUT::outPopCountrySetup).
 	[[nodiscard]] const auto& getPopCountries() const { return popCountries; }
+	// Fork (plan 2, japanese_clans = 3): the Japanese clans made from CK3's vassals, by tag. Building countries: no land, a ruler, their
+	// buildings in Japan's locations; written apart (OUT::outBuildingCountrySetup).
+	[[nodiscard]] const auto& getBuildingCountries() const { return buildingCountries; }
 
   private:
 	void loadEU5Installation(const Configuration& configuration);
@@ -145,6 +148,20 @@ class World
 	// Names a pop country after its culture (CK3ToEU5's new cultures, else EU5's localization, else the key), name and adjective.
 	void namePopCountries();
 	std::map<std::string, std::shared_ptr<Country>> popCountries; // fork (plan 8): tag -> pop country
+	// Fork (plan 2, banks_hansa, banks_hansa_sites, japanese_clans): brings back vanilla's building countries that upstream drops when
+	// CK3 takes their capital. Called in convertCK3World after the towns (convertLocations) and the characters, so the sites' ranks are
+	// known and clan rulers can be made. Reads configurables/building_countries.txt, vanilla's 1337 setup (building countries in
+	// 10_countries, their buildings in 07_cities_and_buildings, the japanese_shogunate and shinto organizations), each converted
+	// location's rank, development and owner's religion, and for clans from CK3 the holders of CK3's counties and their governments.
+	// banks_hansa 2 places vanilla's buildings (EU5::BuildingCountries::placeVanillaBuildings), 3 picks new sites (pickSites,
+	// spreadBuildings); japanese_clans 2 keeps vanilla's clans and imperial courts, 3 makes clans of CK3's Japanese vassals
+	// (planClanBuildings, CharacterManager::importRulers for their rulers). The buildings go into the locations with their tag; kept
+	// vanilla tags into keptBuildingTags for filterSetup; the shogunate and shinto into japaneseOrganizations. With both options at 1
+	// it does nothing.
+	void convertBuildingCountries(const CK3::World& sourceWorld, const Configuration::ConfigBlock& config);
+	std::map<std::string, std::shared_ptr<Country>> buildingCountries;	// fork (plan 2): tag -> clan made from CK3
+	std::set<std::string> keptBuildingTags;										// fork (plan 2): vanilla building countries kept in CK3's land
+	std::vector<InternationalOrganization> japaneseOrganizations;		// fork (plan 2): japanese_shogunate and shinto
 	std::set<std::string> uncolonizedLocations;						  // fork (plan 8): converted locations left without an owner
 	// Fork: EU5's map read once (LocationMapLoader), with rivers.png if withRivers; later calls reuse it.
 	const LocationMapLoader& loadLocationMap(bool withRivers);

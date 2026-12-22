@@ -55,12 +55,14 @@ void OUT::outCitiesAndBuildings(std::ostream& output,
 	for (const auto& [type, block]: vanillaBuildings)
 		output << "\t" << block.toString(type) << "\n";
 	for (const auto& [name, location]: locations)
-	{
-		if (location->getOwner().empty())
-			continue;
 		for (const auto& building: location->getBuildings())
-			output << "\t" << building.type << " = { tag = " << location->getOwner() << " level = " << building.level << " location = " << name << " }\n";
-	}
+		{
+			// The owner's, unless a building country owns it (fork, plan 2: the Hansa's kontor, a clan's yakata, also on unowned land).
+			const auto& tag = building.tag.empty() ? location->getOwner() : building.tag;
+			if (tag.empty())
+				continue;
+			output << "\t" << building.type << " = { tag = " << tag << " level = " << building.level << " location = " << name << " }\n";
+		}
 	output << "}\n";
 }
 

@@ -575,6 +575,81 @@ option = { #Fork: who the people of unowned land belong to
 		}
 	}
 }
+option = { #Fork: vanilla's banks and Hansa (plan 2)
+	name = banks_hansa
+	displayName = BANKSHANSA
+	tooltip = BANKSHANSATIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = BANKSHANSA1
+			tooltip = BANKSHANSA1TIP
+			default = true
+		}
+		radioOption = {
+			name = 2
+			displayName = BANKSHANSA2
+			tooltip = BANKSHANSA2TIP
+			default = false
+		}
+		radioOption = {
+			name = 3
+			displayName = BANKSHANSA3
+			tooltip = BANKSHANSA3TIP
+			default = false
+		}
+	}
+}
+option = { #Fork: where kept bank and Hansa buildings stand
+	name = banks_hansa_sites
+	displayName = BANKSITES
+	tooltip = BANKSITESTIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = BANKSITES1
+			tooltip = BANKSITES1TIP
+			default = false
+		}
+		radioOption = {
+			name = 2
+			displayName = BANKSITES2
+			tooltip = BANKSITES2TIP
+			default = true
+		}
+		radioOption = {
+			name = 3
+			displayName = BANKSITES3
+			tooltip = BANKSITES3TIP
+			default = false
+		}
+	}
+}
+option = { #Fork: Japanese clans (plan 2)
+	name = japanese_clans
+	displayName = JAPCLANS
+	tooltip = JAPCLANSTIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = JAPCLANS1
+			tooltip = JAPCLANS1TIP
+			default = true
+		}
+		radioOption = {
+			name = 2
+			displayName = JAPCLANS2
+			tooltip = JAPCLANS2TIP
+			default = false
+		}
+		radioOption = {
+			name = 3
+			displayName = JAPCLANS3
+			tooltip = JAPCLANS3TIP
+			default = false
+		}
+	}
+}
 option = {
 	name = development
 	displayName = DEVELO

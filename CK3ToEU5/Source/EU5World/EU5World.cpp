@@ -8,10 +8,13 @@
 #include "RepublicSplit/RepublicSplit.h"
 #include "RepublicsTheocraciesMapper/RepublicsTheocraciesMapper.h"
 #include "Uncolonize/Uncolonize.h"
+#include "BuildingCountries/BuildingCountries.h"
+#include "BuildingCountriesMapper/BuildingCountriesMapper.h"
 #include "UncolonizeMapper/UncolonizeMapper.h"
 #include "CountyManager/CountyDetail.h"
 #include "ProvinceManager/CK3Province.h"
 #include "Log.h"
+#include "ParserHelpers.h"
 #include "TitleManager/Title.h"
 #include <algorithm>
 #include <ranges>
@@ -80,7 +83,7 @@ void EU5::World::loadEU5Installation(const Configuration& configuration)
 void EU5::World::importVanillaWorld(const std::set<std::string>& convertedLocations, const std::set<std::string>& reservedTags)
 {
 	// Whatever CK3 didn't reach stays as Paradox made it.
-	const auto& keptTags = vanillaSetup.filterSetup(convertedLocations, reservedTags);
+	const auto& keptTags = vanillaSetup.filterSetup(convertedLocations, reservedTags, keptBuildingTags);
 	{
 		// Fork (guelphs_ghibellines): a vanilla Guelph or Ghibelline faction that survived (all its members outside CK3's map)
 		// stays, and ours of the same type goes; both are unique in EU5.
@@ -279,10 +282,13 @@ void EU5::World::convertCK3World(const CK3::World& sourceWorld, const Configurat
 	for (const auto& [key, texts]: cultureManager.getLocalizations())
 		localizations[key] = texts;
 	namePopCountries(); // fork (plan 8): after the cultures' names, which it borrows
+	convertBuildingCountries(sourceWorld, config); // fork (plan 2): after the towns and the characters
 
 	convertArt(sourceWorld);
 	convertHolySites(sourceWorld, config);
 	convertDiplomacy(sourceWorld, config);
+	// Fork (plan 2): the shogunate and shinto of the Japanese clans; none unless japanese_clans made them.
+	internationalOrganizations.insert(internationalOrganizations.end(), japaneseOrganizations.begin(), japaneseOrganizations.end());
 	armyManager.importArmies(countryManager.getCountries(), sourceWorld.getMilitaryManager());
 	characters = characterManager.getCharacters();
 	dynasties = characterManager.getDynasties();
@@ -466,6 +472,313 @@ void EU5::World::resizePopulation(const Configuration::ConfigBlock& config)
 			}
 	Log(LogLevel::Info) << "<> Converted population " << totalBefore << " thousand before, " << totalAfter << " after; the biggest " << biggest << " at "
 							  << biggestSize << "; burghers " << (townPeople > 0.0 ? 100.0 * townBurghers / townPeople : 0.0) << "% of towns and cities.";
+}
+
+void EU5::World::convertBuildingCountries(const CK3::World& sourceWorld, const Configuration::ConfigBlock& config)
+{
+	using BuildingCountries::PlacedBuilding;
+	using BuildingCountries::Site;
+	const bool banks = config.banksHansa != Configuration::BANKSHANSA::None;
+	const bool clans = config.japaneseClans != Configuration::JAPANESECLANS::None;
+	if (!banks && !clans)
+		return;
+	Log(LogLevel::Info) << "-> Bringing back the building countries.";
+	mappers::BuildingCountriesMapper rules;
+	rules.loadMappingRules("configurables/building_countries.txt");
+
+	// Every converted location as a site: its area and region, CK3's development as the towns saw it, its rank, and whether its owner's
+	// religion is of religion_groups (only banks_hansa = 3 looks at that, and at the region).
+	std::map<std::string, std::string> religionGroups;
+	for (const auto& [name, religion]: religionLoader.getAllReligions())
+		religionGroups.emplace(name, religion.group);
+	for (const auto& religion: cultureManager.getNewReligions())
+		religionGroups.emplace(religion.key, religion.group);
+	std::map<std::string, Site> sites;
+	std::map<std::string, std::string> regions;
+	for (const auto& [name, location]: locationManager.getLocations())
+	{
+		Site site{name, regionManager.getParentAreaName(name).value_or("")};
+		site.development = location->getDevelopment().value_or(locationManager.weighDevelopment(name, devWeightsMapper));
+		site.town = !location->getRank().empty() && location->getRank() != "rural_settlement";
+		site.fits = false;
+		if (const auto& owner = countryManager.getCountries().find(location->getOwner()); owner != countryManager.getCountries().end())
+			if (const auto& group = religionGroups.find(owner->second->getDetails().religion); group != religionGroups.end())
+				site.fits = rules.getReligionGroups().contains(group->second);
+		sites.emplace(name, site);
+		regions.emplace(name, regionManager.getParentRegionName(name).value_or(""));
+	}
+	// Vanilla's buildings of building countries in CK3's land, by tag: these filterSetup would drop.
+	std::map<std::string, std::vector<PlacedBuilding>> vanillaBuildings;
+	for (const auto& [type, block]: vanillaSetup.getBuildings())
+	{
+		const auto &tag = block.getValue("tag"), location = block.getValue("location"), level = block.getValue("level");
+		if (!tag || !location || !sites.contains(*location))
+			continue;
+		auto value = 1;
+		try
+		{
+			value = level ? std::stoi(*level) : 1;
+		}
+		catch (const std::exception&)
+		{
+		}
+		vanillaBuildings[*tag].emplace_back(PlacedBuilding{type, value, *tag, *location});
+	}
+	auto& vanillaCountries = vanillaSetup.getCountries();
+	const auto isBuildingCountry = [](const VanillaCountry& country) {
+		return std::ranges::any_of(country.getItems(), [](const auto& item) {
+			return item.first == "type" && item.second == "= building";
+		});
+	};
+	const auto isClan = [](const VanillaCountry& country) {
+		return std::ranges::any_of(country.getItems(), [](const auto& item) {
+			return item.first == "include" && item.second == "= \"japanese_clan\"";
+		});
+	};
+	std::vector<PlacedBuilding> placed;
+	// A vanilla building country whose capital CK3 took stays (filterSetup keeps it); one whose capital lies beyond CK3's map stays
+	// anyway, and only its buildings in CK3's land are placed here.
+	const auto keep = [&](const std::string& tag) {
+		if (const auto& country = vanillaCountries.find(tag); country != vanillaCountries.end() && sites.contains(country->second.getCapital()))
+			keptBuildingTags.insert(tag);
+	};
+
+	// The Hansa and the banks.
+	if (banks)
+	{
+		auto bankPlaced = 0;
+		std::set<std::string> takenOffices; // banks_hansa = 3: one banking office per location
+		std::set<std::string> takenSeats;
+		for (const auto* tags: {&rules.getHansaTags(), &rules.getBankTags()})
+			for (const auto& tag: *tags)
+			{
+				const auto& countryItr = vanillaCountries.find(tag);
+				if (countryItr == vanillaCountries.end() || !isBuildingCountry(countryItr->second))
+					continue;
+				auto& country = countryItr->second;
+				const auto& own = vanillaBuildings[tag];
+				std::vector<PlacedBuilding> these;
+				if (config.banksHansa == Configuration::BANKSHANSA::Vanilla)
+				{
+					these = BuildingCountries::placeVanillaBuildings(own, config.banksHansaSites, sites);
+					std::vector<std::string> locations;
+					for (const auto& building: these)
+						locations.emplace_back(building.location);
+					if (const auto& capital = BuildingCountries::pickCapital(country.getCapital(), locations, sites); capital != country.getCapital())
+					{
+						Log(LogLevel::Debug) << tag << " moves from " << country.getCapital() << " to " << capital << ", a town.";
+						country.setCapital(capital);
+					}
+				}
+				else
+				{
+					// As many of each building as vanilla has here, at the most developed fitting towns: the Hansa's in its regions, a
+					// bank's anywhere, with its seat in the seat regions first.
+					size_t wanted = 0;
+					std::map<std::string, size_t> perType;
+					for (const auto& building: own)
+						wanted = std::max(wanted, ++perType[building.type]);
+					std::vector<Site> candidates;
+					std::vector<Site> seats;
+					const bool hansa = rules.getHansaTags().contains(tag);
+					for (const auto& site: sites | std::views::values)
+					{
+						if (!hansa || rules.getHansaRegions().contains(regions.at(site.name)))
+							candidates.emplace_back(site);
+						if (!hansa && rules.getBankSeatRegions().contains(regions.at(site.name)))
+							seats.emplace_back(site);
+					}
+					// The seat: vanilla's capital if it is still a fitting town (Lübeck, Florence for two banks), else the best fitting
+					// town of the Hansa's regions or the banks' seat regions that no other bank sits in. Its buildings come first there.
+					std::string seat;
+					const auto& vanillaSeat = sites.find(country.getCapital());
+					if (vanillaSeat != sites.end() && vanillaSeat->second.town && vanillaSeat->second.fits &&
+						 (!hansa || rules.getHansaRegions().contains(regions.at(vanillaSeat->first))))
+						seat = vanillaSeat->first;
+					else if (const auto& best = BuildingCountries::pickSites(hansa ? candidates : seats, 1, takenSeats); !best.empty())
+						seat = best.front();
+					std::vector<std::string> ordered;
+					auto excluded = takenOffices; // a location holds one banking office, whichever bank's
+					if (!seat.empty() && !excluded.contains(seat))
+						ordered.emplace_back(seat);
+					if (!seat.empty())
+						excluded.insert(seat);
+					if (wanted > ordered.size())
+					{
+						const auto& more = BuildingCountries::pickSites(candidates, wanted - ordered.size(), excluded);
+						ordered.insert(ordered.end(), more.begin(), more.end());
+					}
+					if (!hansa)
+					{
+						takenOffices.insert(ordered.begin(), ordered.end());
+						if (!seat.empty() && seat != country.getCapital())
+							takenSeats.insert(seat); // a new seat is one bank's; vanilla's shared Florence stays open to both
+					}
+					these = BuildingCountries::spreadBuildings(tag, own, ordered);
+					if (sites.contains(country.getCapital()))
+					{
+						if (!seat.empty())
+							country.setCapital(seat);
+						else if (!ordered.empty())
+							country.setCapital(ordered.front());
+					}
+				}
+				if (these.empty() && sites.contains(country.getCapital()))
+					continue; // nowhere to stand: dropped, as upstream does
+				keep(tag);
+				bankPlaced += static_cast<int>(these.size());
+				placed.insert(placed.end(), these.begin(), these.end());
+				Log(LogLevel::Debug) << tag << " keeps " << these.size() << " buildings of " << own.size() << " in CK3's land; its capital is "
+											<< country.getCapital() << ".";
+			}
+		Log(LogLevel::Info) << "<> The Hansa and the banks: " << bankPlaced << " buildings in CK3's land.";
+	}
+
+	// The Japanese clans, and who leads them: the converted owner of vanilla JAP's capital (Kyoto), the shogun of vanilla's setup.
+	if (clans)
+	{
+		std::vector<std::string> members;
+		std::vector<std::string> emperors;
+		std::vector<std::string> daimyos;
+		auto clanBuildings = 0;
+		const auto& organization = vanillaSetup.getOrganizationSetup("japanese_shogunate");
+		const auto listOf = [](const VanillaBlock& block, const std::string& key) {
+			std::vector<std::string> values;
+			for (const auto& [itemKey, raw]: block.getItems())
+				if (itemKey == key)
+				{
+					std::stringstream stream(raw);
+					for (const auto& value: commonItems::getStrings(stream))
+						values.emplace_back(value);
+				}
+			return values;
+		};
+		if (config.japaneseClans == Configuration::JAPANESECLANS::Vanilla)
+		{
+			for (const auto& [tag, country]: vanillaCountries)
+			{
+				if (!isBuildingCountry(country) || !isClan(country) || !sites.contains(country.getCapital()))
+					continue;
+				keep(tag);
+				members.emplace_back(tag);
+				const auto& own = vanillaBuildings[tag];
+				clanBuildings += static_cast<int>(own.size());
+				placed.insert(placed.end(), own.begin(), own.end());
+			}
+			if (organization)
+			{
+				for (const auto& tag: listOf(*organization, "japanese_emperor"))
+					if (keptBuildingTags.contains(tag))
+						emperors.emplace_back(tag);
+				for (const auto& tag: listOf(*organization, "shugo_daimyo"))
+					if (keptBuildingTags.contains(tag))
+						daimyos.emplace_back(tag);
+			}
+		}
+		else
+		{
+			// Each holder of CK3 land of a clan government under a liege, once, with all the converted locations of the counties they hold.
+			std::set<long long> rulers;
+			for (const auto& country: countryManager.getCountries() | std::views::values)
+				if (const auto& title = country->getSourceTitle(); title && title->getHolder())
+					rulers.insert(title->getHolder()->getID());
+			std::map<long long, std::vector<Site>> holdings;
+			std::map<long long, std::shared_ptr<CK3::Title>> primaries;
+			for (const auto& [location, county]: locationManager.getSourceCounties())
+			{
+				if (!county || !county->getHolder() || county->getHolder()->isDead() || rulers.contains(county->getHolder()->getID()))
+					continue;
+				const auto& holder = county->getHolder();
+				const auto& primary = holder->getPrimaryTitle();
+				if (!primary || !primary->getDFLiege() || !rules.getClanGovernments().contains(county->getHolderGovernment()))
+					continue;
+				holdings[holder->getID()].emplace_back(sites.at(location));
+				primaries.emplace(holder->getID(), primary);
+			}
+			for (const auto& [holderID, locations]: holdings)
+			{
+				const auto& primary = primaries.at(holderID);
+				const auto& tag = titleTagMapper.getTagForTitle("clan_" + primary->getName()); // always a generated tag
+				if (!tag)
+					continue;
+				auto seat = locations.front().name;
+				if (const auto& capital = CountryManager::getCapitalLocation(*primary, provinceMapper);
+					 capital && std::ranges::any_of(locations, [&capital](const Site& site) {
+						 return site.name == *capital;
+					 }))
+					seat = *capital;
+				else
+					seat = std::ranges::max_element(locations, {}, &Site::development)->name;
+				const auto country = std::make_shared<Country>(*tag);
+				country->setSourceTitle(primary);
+				auto& details = country->getDetails();
+				details.isNewTag = true;
+				details.capital = seat;
+				details.rank = "rank_county";
+				details.includes = {"japanese_clan"};
+				details.reforms = {"japanese_clan"};
+				details.names = primary->getLocalizedNames();
+				details.adjectives = primary->getLocalizedAdjectives();
+				details.color = commonItems::Color(Uncolonize::pickColor(*tag + primary->getName()));
+				const auto& buildings = BuildingCountries::planClanBuildings(*tag, seat, locations, rules.getClanShoen(), rules.getClanYamashiro());
+				clanBuildings += static_cast<int>(buildings.size());
+				placed.insert(placed.end(), buildings.begin(), buildings.end());
+				buildingCountries.emplace(*tag, country);
+				members.emplace_back(*tag);
+				if (primary->getLevel() >= CK3::LEVEL::DUCHY) // the great lords are the shugo daimyo
+					daimyos.emplace_back(*tag);
+			}
+			// Their rulers, as for any country, then their culture and faith from them.
+			characterManager.importRulers(buildingCountries, cultureManager, traitMapper, regionManager, localizationLoader, sourceWorld.getConversionDate(), startDate);
+			for (const auto& [tag, country]: buildingCountries)
+			{
+				auto& details = country->getDetails();
+				if (const auto& ruler = characterManager.getCharacter(details.ruler))
+				{
+					details.culture = ruler->getDetails().culture;
+					details.religion = ruler->getDetails().religion;
+				}
+				if (!details.names.empty())
+					localizations[tag] = details.names;
+				if (!details.adjectives.empty())
+					localizations[tag + "_ADJ"] = details.adjectives;
+			}
+		}
+
+		// The shogun: whoever holds vanilla JAP's capital now.
+		std::string shogun;
+		if (const auto& japan = vanillaCountries.find("JAP"); japan != vanillaCountries.end())
+			if (const auto& capital = locationManager.getLocations().find(japan->second.getCapital()); capital != locationManager.getLocations().end())
+				shogun = capital->second->getOwner();
+		if (!shogun.empty() && !members.empty() && organization)
+		{
+			InternationalOrganization shogunate{"japanese_shogunate"};
+			shogunate.leader = shogun;
+			shogunate.members = {shogun};
+			shogunate.members.insert(shogunate.members.end(), members.begin(), members.end());
+			if (const auto& creation = organization->getValue("creation_date"))
+				shogunate.creationDate = date(*creation);
+			if (!emperors.empty())
+				shogunate.roles.emplace_back("japanese_emperor", emperors);
+			if (!daimyos.empty())
+				shogunate.roles.emplace_back("shugo_daimyo", daimyos);
+			shogunate.laws = listOf(*organization, "laws");
+			shogunate.areas = listOf(*organization, "areas");
+			japaneseOrganizations.emplace_back(shogunate);
+			InternationalOrganization shinto{"shinto"};
+			shinto.members = shogunate.members;
+			if (const auto& vanillaShinto = vanillaSetup.getOrganizationSetup("shinto"))
+				if (const auto& creation = vanillaShinto->getValue("creation_date"))
+					shinto.creationDate = date(*creation);
+			japaneseOrganizations.emplace_back(shinto);
+		}
+		Log(LogLevel::Info) << "<> " << members.size() << " Japanese clans with " << clanBuildings << " buildings"
+								  << (shogun.empty() ? ", and no shogun: no shogunate." : ", under the shogun " + shogun + ".");
+	}
+
+	for (const auto& building: placed)
+		if (const auto& location = locationManager.getLocations().find(building.location); location != locationManager.getLocations().end())
+			location->second->addBuilding(Building{building.type, building.level, building.tag});
 }
 
 void EU5::World::uncolonize(const Configuration::ConfigBlock& config)

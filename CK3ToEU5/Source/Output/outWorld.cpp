@@ -60,7 +60,7 @@ void OUT::exportWorld(const Configuration& configuration, const EU5::World& worl
 	Log(LogLevel::Progress) << "86 %";
 
 	Log(LogLevel::Info) << "<- Writing Countries";
-	exportCountries(outputName, world.getCountries(), world.getCurrentAge(), vanilla.getAbsentCountries(), world.getCountryDefinitions(), world.getPopCountries());
+	exportCountries(outputName, world.getCountries(), world.getCurrentAge(), vanilla.getAbsentCountries(), world.getCountryDefinitions(), world.getPopCountries(), world.getBuildingCountries());
 	Log(LogLevel::Progress) << "89 %";
 
 	Log(LogLevel::Info) << "<- Writing Coats of Arms";
