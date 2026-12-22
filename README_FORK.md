@@ -1125,7 +1125,7 @@ hold the people of unowned land`. Debug: a line per realm that loses land.
 ---
 
 ### Building countries: banks, the Hansa, Japanese clans (`banks_hansa`, `banks_hansa_sites`, `japanese_clans`)
-*Commit "Building countries" (2026-12-22).*
+*Commit `a6b2cd8`.*
 
 **Upstream.** Vanilla has 150 countries with `type = building`: they own no land, only buildings in other countries' towns
 (`07_cities_and_buildings.txt`: `hanseatic_kontor = { tag = HSA level = 2 location = riga }`). They are the Hanseatic League
@@ -1283,7 +1283,7 @@ Newest first. Every change was tested with the unit tests and a full conversion 
 
 | Commit | Change | Kind |
 |---|---|---|
-| (2026-12-22) "Building countries" | Vanilla's banks, the Hansa and Japanese clans kept or made from CK3: `banks_hansa`, `banks_hansa_sites`, `japanese_clans` | Options |
+| `a6b2cd8` | Vanilla's banks, the Hansa and Japanese clans kept or made from CK3: `banks_hansa`, `banks_hansa_sites`, `japanese_clans` | Options |
 | `80ab89e` | Thinly settled land left unowned, with pop countries: `uncolonize`, `uncolonize_governments`, `uncolonize_pops` | Options |
 | `7e0012d` | Republics and theocracies under a liege become countries: `republics_theocracies` and four more | Options |
 | `59b731d` | How many people live where, and their pop types: `population`, `population_factors`, `pop_types` | Options |
