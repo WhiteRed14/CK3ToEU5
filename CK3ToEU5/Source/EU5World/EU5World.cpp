@@ -313,7 +313,12 @@ void EU5::World::convertHolySites(const CK3::World& sourceWorld, const Configura
 void EU5::World::convertDiplomacy(const CK3::World& sourceWorld, const Configuration::ConfigBlock& config)
 {
 	diplomacyManager.importSubjects(countryManager.getCountries(), startDate);
-	diplomacyManager.importHRE(sourceWorld.getHRETitle(), countryManager.getCountries(), vanillaSetup.getOrganizationSetup("hre"));
+	// The hre_subjects option may bring a member's vassals and personal-union crowns into the Empire too; the choices that look at
+	// land need to know how much of each country was the Empire's land in CK3. Not surveyed when nobody joins: nothing changes then.
+	std::map<std::string, HRELand> hreLand;
+	if (config.hreSubjects == Configuration::HRESUBJECTS::DeJure || config.hreSubjects == Configuration::HRESUBJECTS::DeJureHoles)
+		hreLand = DiplomacyManager::surveyHRELand(countryManager.getCountries(), locationManager.getSourceCounties(), regionManager);
+	diplomacyManager.importHRE(sourceWorld.getHRETitle(), countryManager.getCountries(), vanillaSetup.getOrganizationSetup("hre"), config.hreSubjects, hreLand);
 	diplomacyManager.importCatholicChurch(countryManager.getCountries());
 	switch (config.celestial)
 	{

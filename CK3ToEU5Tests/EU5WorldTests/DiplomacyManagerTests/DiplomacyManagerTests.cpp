@@ -2,11 +2,13 @@
 #include "Color.h"
 #include "ConfederationManager/ConfederationManager.h"
 #include "CountryManager/EU5Country.h"
+#include "CountyManager/CountyDetail.h"
 #include "DiplomacyManager/DiplomacyManager.h"
 #include "MilitaryManager/MilitaryManager.h"
 #include "TitleManager/Title.h"
 #include "gtest/gtest.h"
 #include <gmock/gmock-matchers.h>
+#include <ranges>
 
 TEST(EU5World_DiplomacyManagerTests, aFreeRealmCanBecomeASubject)
 {
@@ -385,4 +387,142 @@ TEST(EU5World_DiplomacyManagerTests, archbishopSeatsStayEmptyWithoutTheocracies)
 	EU5::DiplomacyManager::fillArchbishopSeats(archbishopElectors, {kingdom}, "EMP");
 
 	EXPECT_TRUE(archbishopElectors.empty());
+}
+
+// hre_subjects: who joins the Empire besides its direct vassals.
+namespace
+{
+EU5::HRELand land(const double share, const std::map<std::string, int>& areas)
+{
+	return EU5::HRELand{share, areas};
+}
+std::vector<std::string> keysOf(const std::map<std::string, std::string>& joiners)
+{
+	const auto keys = joiners | std::views::keys;
+	return {keys.begin(), keys.end()};
+}
+} // namespace
+
+TEST(EU5World_DiplomacyManagerTests, withTheDefaultNobodyJoinsTheEmpire)
+{
+	const auto joiners = EU5::DiplomacyManager::pickHREJoiners({"BOH"},
+		 {{"SLZ", "BOH"}},
+		 {{"RUT", {"BOH"}}, {"BOH", {"RUT"}}},
+		 {{"SLZ", land(1.0, {{"silesia_area", 3}})}, {"RUT", land(1.0, {{"kiev_area", 5}})}},
+		 Configuration::HRESUBJECTS::Members);
+	EXPECT_TRUE(joiners.empty());
+}
+
+TEST(EU5World_DiplomacyManagerTests, deJureSubjectsJoinWhenMostlyOnTheEmpiresLand)
+{
+	// SLZ is BOH's vassal on the Empire's land, OPP SLZ's vassal there too; MOR is BOH's vassal mostly outside; RUT is in personal
+	// union with BOH, outside; POM, in union, inside. Exactly half is not "mostly".
+	const auto joiners = EU5::DiplomacyManager::pickHREJoiners({"BOH"},
+		 {{"SLZ", "BOH"}, {"OPP", "SLZ"}, {"MOR", "BOH"}, {"HLF", "BOH"}},
+		 {{"BOH", {"RUT", "POM"}}, {"RUT", {"BOH", "POM"}}, {"POM", {"BOH", "RUT"}}},
+		 {{"SLZ", land(0.8, {})}, {"OPP", land(1.0, {})}, {"MOR", land(0.2, {})}, {"HLF", land(0.5, {})}, {"RUT", land(0.0, {})},
+			  {"POM", land(0.9, {})}},
+		 Configuration::HRESUBJECTS::DeJure);
+	EXPECT_EQ(3, joiners.size());
+	EXPECT_EQ("a vassal of BOH", joiners.at("SLZ"));
+	EXPECT_EQ("a vassal of SLZ", joiners.at("OPP"));
+	EXPECT_EQ("in personal union with BOH", joiners.at("POM"));
+}
+
+TEST(EU5World_DiplomacyManagerTests, allSubjectsJoinWhereverTheirLandIs)
+{
+	// Tributaries aren't vassals and never come in: TRB isn't in the vassal list, as importHRE leaves tributaries out of it.
+	const auto joiners = EU5::DiplomacyManager::pickHREJoiners({"BOH"},
+		 {{"MOR", "BOH"}, {"OPP", "MOR"}},
+		 {{"BOH", {"RUT"}}, {"RUT", {"BOH"}}},
+		 {},
+		 Configuration::HRESUBJECTS::AllSubjects);
+	EXPECT_THAT(keysOf(joiners), testing::ElementsAre("MOR", "OPP", "RUT"));
+}
+
+TEST(EU5World_DiplomacyManagerTests, holesOnTheEmpiresLandInsideItAreFilled)
+{
+	// Brabant: BRA 3 locations, LUX 1, FRA 1, so the Empire holds 3 of 5: LUX, all on the Empire's land, joins. FRA is mostly
+	// French. Then the Ardennes: LUX 2, MTZ 1, so with LUX in the Empire holds 2 of 3, and MTZ joins too. GEN is all Empire land
+	// but nowhere near. MOR is all Empire land too, in an area where BRA holds 1 location of 5: scattered holdings don't make a hole.
+	const auto joiners = EU5::DiplomacyManager::pickHREJoiners({"BRA"},
+		 {},
+		 {},
+		 {{"BRA", land(1.0, {{"brabant_area", 3}, {"maghreb_area", 1}})},
+			  {"LUX", land(1.0, {{"brabant_area", 1}, {"ardennes_area", 2}})},
+			  {"MTZ", land(0.7, {{"ardennes_area", 1}})},
+			  {"FRA", land(0.1, {{"brabant_area", 1}, {"ile_de_france_area", 5}})},
+			  {"GEN", land(1.0, {{"liguria_area", 2}})},
+			  {"MOR", land(1.0, {{"maghreb_area", 4}})}},
+		 Configuration::HRESUBJECTS::DeJureHoles);
+	EXPECT_THAT(keysOf(joiners), testing::ElementsAre("LUX", "MTZ"));
+	EXPECT_EQ("mostly on the Empire's land, in an area the Empire holds", joiners.at("LUX"));
+}
+
+TEST(EU5World_DiplomacyManagerTests, theEmpiresLandIsWhereItsCountiesWere)
+{
+	const auto makeCounty = [](const long long ID, const bool empire) {
+		std::stringstream input;
+		auto county = std::make_shared<CK3::Title>(input, ID, commonItems::Color::Factory());
+		auto detail = std::make_shared<CK3::CountyDetail>();
+		if (empire)
+			detail->setDeJureHRE();
+		county->setCountyDetail(detail);
+		return county;
+	};
+	const std::map<std::string, std::shared_ptr<CK3::Title>> sourceCounties{{"prague", makeCounty(1, true)},
+		 {"brno", makeCounty(2, true)},
+		 {"krakow", makeCounty(3, false)},
+		 {"olomouc", makeCounty(4, true)}};
+	std::stringstream regions(
+		 "europe = { central_europe = { bohemia_region = { bohemia_area = { prague_province = { prague } } moravia_area = { brno_province = { brno "
+		 "olomouc } } } poland_region = { lesser_poland_area = { krakow_province = { krakow } } } } }");
+	EU5::RegionManager regionManager;
+	regionManager.loadRegions(regions);
+	const std::map<std::string, std::shared_ptr<EU5::Country>> countries{{"BOH", makeRealm("BOH", 1, {"prague", "brno"})},
+		 {"POL", makeRealm("POL", 2, {"krakow", "olomouc", "nowhere"})}};
+
+	const auto survey = EU5::DiplomacyManager::surveyHRELand(countries, sourceCounties, regionManager);
+
+	EXPECT_EQ(land(1.0, {{"bohemia_area", 1}, {"moravia_area", 1}}), survey.at("BOH"));
+	EXPECT_DOUBLE_EQ(1.0 / 3.0, survey.at("POL").share); // nowhere has no county, so it isn't the Empire's land
+	EXPECT_EQ((std::map<std::string, int>{{"lesser_poland_area", 1}, {"moravia_area", 1}}), survey.at("POL").areas);
+}
+
+TEST(EU5World_DiplomacyManagerTests, theEmpireTakesInSubjectsAndUnionsAsConfigured)
+{
+	// POL's ruler is the emperor and also rules RUT in personal union. SLZ was split off POL's realm as its vassal; MAZ is POL's
+	// tributary. FRA is a stranger.
+	const auto emperor = makeRealm("POL", 1, {"krakow"});
+	emperor->getSourceTitle()->setHREEmperor();
+	const auto unionCrown = makeRealm("RUT", 1, {"kiev"});
+	const auto vassal = makeRealm("SLZ", 2, {"wroclaw"});
+	vassal->getSourceTitle()->setGeneratedLiege(emperor->getSourceTitle());
+	const auto outsider = makeRealm("FRA", 3, {"paris"});
+	const std::map<std::string, std::shared_ptr<EU5::Country>> countries{{"POL", emperor}, {"RUT", unionCrown}, {"SLZ", vassal}, {"FRA", outsider}};
+
+	EU5::DiplomacyManager asBefore;
+	asBefore.importSubjects(countries, date("1337.4.1"));
+	asBefore.importHRE(makeTitle(100), countries, std::nullopt);
+	ASSERT_EQ(1, asBefore.getInternationalOrganizations().size());
+	EXPECT_THAT(asBefore.getInternationalOrganizations()[0].members, testing::ElementsAre("POL"));
+
+	EU5::DiplomacyManager allSubjects;
+	allSubjects.importSubjects(countries, date("1337.4.1"));
+	allSubjects.importHRE(makeTitle(100), countries, std::nullopt, Configuration::HRESUBJECTS::AllSubjects);
+	ASSERT_EQ(1, allSubjects.getInternationalOrganizations().size());
+	const auto& hre = allSubjects.getInternationalOrganizations()[0];
+	EXPECT_THAT(hre.members, testing::ElementsAre("POL", "RUT", "SLZ"));
+	EXPECT_THAT(hre.locations, testing::UnorderedElementsAre("krakow", "kiev", "wroclaw"));
+	EXPECT_EQ("POL", hre.leader);
+
+	// On the Empire's land only SLZ is; without a survey nobody passes the land test.
+	EU5::DiplomacyManager deJure;
+	deJure.importSubjects(countries, date("1337.4.1"));
+	deJure.importHRE(makeTitle(100), countries, std::nullopt, Configuration::HRESUBJECTS::DeJure, {{"SLZ", EU5::HRELand{1.0, {}}}, {"RUT", EU5::HRELand{0.0, {}}}});
+	EXPECT_THAT(deJure.getInternationalOrganizations()[0].members, testing::ElementsAre("POL", "SLZ"));
+	EU5::DiplomacyManager noSurvey;
+	noSurvey.importSubjects(countries, date("1337.4.1"));
+	noSurvey.importHRE(makeTitle(100), countries, std::nullopt, Configuration::HRESUBJECTS::DeJure);
+	EXPECT_THAT(noSurvey.getInternationalOrganizations()[0].members, testing::ElementsAre("POL"));
 }

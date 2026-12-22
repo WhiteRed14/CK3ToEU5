@@ -3,6 +3,7 @@
 #include "CharacterManager/CharacterManager.h"
 #include "ConfederationManager/ConfederationManager.h"
 #include "CountryManager/EU5Country.h"
+#include "CountyManager/CountyDetail.h"
 #include "Log.h"
 #include "MilitaryManager/MilitaryManager.h"
 #include "ParserHelpers.h"
@@ -124,13 +125,161 @@ void EU5::DiplomacyManager::importSubjects(const std::map<std::string, std::shar
 	Log(LogLevel::Info) << "<> " << vassals << " vassals and " << tributaries << " tributaries.";
 }
 
+std::map<std::string, EU5::HRELand> EU5::DiplomacyManager::surveyHRELand(const std::map<std::string, std::shared_ptr<Country>>& countries,
+	 const std::map<std::string, std::shared_ptr<CK3::Title>>& sourceCounties,
+	 const RegionManager& regionManager)
+{
+	const auto& locationParents = regionManager.getLocationParents();
+	std::map<std::string, HRELand> survey;
+	for (const auto& [tag, country]: countries)
+	{
+		const auto& locations = country->getLocations();
+		if (locations.empty())
+			continue;
+		HRELand land;
+		auto onEmpireLand = 0;
+		for (const auto& location: locations)
+		{
+			if (const auto& county = sourceCounties.find(location);
+				 county != sourceCounties.end() && county->second && county->second->getCountyDetail() && county->second->getCountyDetail()->isDeJureHRE())
+				++onEmpireLand;
+			if (const auto& parents = locationParents.find(location); parents != locationParents.end() && !parents->second.area.empty())
+				++land.areas[parents->second.area];
+		}
+		land.share = static_cast<double>(onEmpireLand) / static_cast<double>(locations.size());
+		survey.emplace(tag, land);
+	}
+	return survey;
+}
+
+std::map<std::string, std::string> EU5::DiplomacyManager::pickHREJoiners(const std::set<std::string>& members,
+	 const std::map<std::string, std::string>& vassalOverlords,
+	 const std::map<std::string, std::set<std::string>>& unionPartners,
+	 const std::map<std::string, HRELand>& hreLand,
+	 const Configuration::HRESUBJECTS hreSubjects)
+{
+	std::map<std::string, std::string> joiners;
+	if (hreSubjects == Configuration::HRESUBJECTS::Members)
+		return joiners;
+
+	const auto mostlyEmpireLand = [&hreLand](const std::string& tag) {
+		const auto& land = hreLand.find(tag);
+		return land != hreLand.end() && land->second.share > HRE_LAND_MAJORITY;
+	};
+	// The subjects' land test: none for AllSubjects, "mostly the Empire's land" for the others.
+	const auto subjectMayJoin = [&](const std::string& tag) {
+		return hreSubjects == Configuration::HRESUBJECTS::AllSubjects || mostlyEmpireLand(tag);
+	};
+
+	auto inEmpire = members;
+	// For DeJureHoles: how many locations each EU5 area has among the countries we know, and how many of them the Empire's
+	// countries hold. An area the Empire holds more than half of is inside the Empire.
+	std::map<std::string, int> areaLocations;
+	for (const auto& land: hreLand | std::views::values)
+		for (const auto& [area, count]: land.areas)
+			areaLocations[area] += count;
+	std::map<std::string, int> empireAreaLocations;
+	const auto addAreas = [&hreLand, &empireAreaLocations](const std::string& tag) {
+		if (const auto& land = hreLand.find(tag); land != hreLand.end())
+			for (const auto& [area, count]: land->second.areas)
+				empireAreaLocations[area] += count;
+	};
+	for (const auto& member: members)
+		addAreas(member);
+	const auto insideEmpire = [&](const std::string& tag) {
+		const auto& land = hreLand.find(tag);
+		return land != hreLand.end() && std::ranges::any_of(land->second.areas | std::views::keys, [&](const std::string& area) {
+			const auto& held = empireAreaLocations.find(area);
+			return held != empireAreaLocations.end() && held->second * 2 > areaLocations.at(area);
+		});
+	};
+
+	// Everyone who might join: subjects, rulers' other crowns, and for DeJureHoles anyone whose land we know.
+	std::set<std::string> candidates;
+	for (const auto& subject: vassalOverlords | std::views::keys)
+		candidates.emplace(subject);
+	for (const auto& tag: unionPartners | std::views::keys)
+		candidates.emplace(tag);
+	if (hreSubjects == Configuration::HRESUBJECTS::DeJureHoles)
+		for (const auto& tag: hreLand | std::views::keys)
+			candidates.emplace(tag);
+
+	// Rounds until nobody else qualifies: whoever joins can bring in their own vassals and crowns in the next round. Candidates go
+	// in tag order and join at once, so two runs give the same Empire.
+	for (auto joinedThisRound = true; joinedThisRound;)
+	{
+		joinedThisRound = false;
+		for (const auto& tag: candidates)
+		{
+			if (inEmpire.contains(tag))
+				continue;
+			std::string reason;
+			if (const auto& overlord = vassalOverlords.find(tag); overlord != vassalOverlords.end() && inEmpire.contains(overlord->second))
+				reason = "a vassal of " + overlord->second;
+			else if (const auto& partners = unionPartners.find(tag); partners != unionPartners.end())
+				for (const auto& partner: partners->second)
+					if (inEmpire.contains(partner))
+					{
+						reason = "in personal union with " + partner;
+						break;
+					}
+			if (!reason.empty() && !subjectMayJoin(tag))
+				reason.clear();
+			if (reason.empty() && hreSubjects == Configuration::HRESUBJECTS::DeJureHoles && mostlyEmpireLand(tag) && insideEmpire(tag))
+				reason = "mostly on the Empire's land, in an area the Empire holds";
+			if (reason.empty())
+				continue;
+			joiners.emplace(tag, reason);
+			inEmpire.emplace(tag);
+			addAreas(tag);
+			joinedThisRound = true;
+		}
+	}
+	return joiners;
+}
+
 void EU5::DiplomacyManager::importHRE(const std::shared_ptr<CK3::Title>& hreTitle,
 	 const std::map<std::string, std::shared_ptr<Country>>& countries,
-	 const std::optional<VanillaBlock>& vanillaHRE)
+	 const std::optional<VanillaBlock>& vanillaHRE,
+	 const Configuration::HRESUBJECTS hreSubjects,
+	 const std::map<std::string, HRELand>& hreLand)
 {
 	if (!hreTitle)
 		return;
 	Log(LogLevel::Info) << "-> Crowning the Emperor.";
+
+	// The members CK3's shattering flagged: the emperor and the Empire's direct vassals.
+	std::set<std::string> flaggedMembers;
+	for (const auto& [tag, country]: countries)
+		if (const auto& title = country->getSourceTitle(); title && (title->isInHRE() || title->isHREEmperor()))
+			flaggedMembers.emplace(tag);
+
+	// And whoever the hre_subjects option brings along: vassals (not tributaries) and crowns in personal union of members.
+	std::map<std::string, std::string> joiners;
+	if (hreSubjects != Configuration::HRESUBJECTS::Members && !flaggedMembers.empty())
+	{
+		std::map<std::string, std::string> vassalOverlords;
+		for (const auto& agreement: agreements)
+			if (agreement.type == "dependency" && agreement.subjectType == "vassal")
+				vassalOverlords.emplace(agreement.second, agreement.first);
+		// A ruler of several countries holds them in personal union (TitleManager::formPersonalUnions keeps foreign crowns apart).
+		std::map<long long, std::set<std::string>> rulerTags;
+		for (const auto& [tag, country]: countries)
+			if (const auto& title = country->getSourceTitle(); title && title->getHolder())
+				rulerTags[title->getHolder()->getID()].emplace(tag);
+		std::map<std::string, std::set<std::string>> unionPartners;
+		for (const auto& tags: rulerTags | std::views::values)
+			if (tags.size() > 1)
+				for (const auto& tag: tags)
+					for (const auto& partner: tags)
+						if (partner != tag)
+							unionPartners[tag].emplace(partner);
+
+		joiners = pickHREJoiners(flaggedMembers, vassalOverlords, unionPartners, hreLand, hreSubjects);
+		for (const auto& [tag, reason]: joiners)
+			Log(LogLevel::Debug) << tag << " joins the Empire, " << reason << ".";
+		Log(LogLevel::Info) << "<> " << joiners.size() << " countries join the Empire besides its direct vassals, per configuration.";
+	}
 
 	InternationalOrganization hre;
 	hre.type = "hre";
@@ -140,7 +289,7 @@ void EU5::DiplomacyManager::importHRE(const std::shared_ptr<CK3::Title>& hreTitl
 	for (const auto& [tag, country]: countries)
 	{
 		const auto& title = country->getSourceTitle();
-		if (!title || (!title->isInHRE() && !title->isHREEmperor()))
+		if (!title || (!flaggedMembers.contains(tag) && !joiners.contains(tag)))
 			continue;
 		hre.members.emplace_back(tag);
 		members.emplace_back(country);

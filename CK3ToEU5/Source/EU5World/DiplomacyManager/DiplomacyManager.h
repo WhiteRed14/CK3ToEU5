@@ -1,7 +1,9 @@
 #ifndef EU5_DIPLOMACY_MANAGER_H
 #define EU5_DIPLOMACY_MANAGER_H
+#include "Configuration.h"
 #include "Date.h"
 #include "EU5Agreement.h"
+#include "RegionManager/RegionManager.h"
 #include "RelationMapper/RelationMapper.h"
 #include "VanillaSetupLoader/VanillaBlock.h"
 #include <map>
@@ -14,7 +16,8 @@
 /* Who answers to whom. A vassal CK3 split off its liege's realm stays that liege's vassal in EU5; a CK3 tributary pays tribute
  * in EU5 too. A realm answers to one overlord at most, and never to its own subject.
  * The Holy Roman Empire, the Catholic Church and the Middle Kingdom are organizations in EU5; we build them from
- * whoever holds them in CK3. Vanilla's own versions went with the vanilla countries CK3's lands replaced.
+ * whoever holds them in CK3. Vanilla's own versions went with the vanilla countries CK3's lands replaced. The Empire's members are
+ * its direct vassals in CK3; the hre_subjects option can add their vassals and crowns in personal union (pickHREJoiners).
  * CK3's wars, alliances and truces are between characters; they carry over between the realms those characters rule. A war
  * inside one realm (a vassal against its liege) is that realm's business and doesn't carry over. So do their rulers' rivalries,
  * friendships and grudges, as relation_map.txt has them.
@@ -32,14 +35,58 @@ namespace EU5
 {
 class Country;
 
+// What a country's land says about the Holy Roman Empire, for the hre_subjects option. "The Empire's land" is every CK3 county the
+// Empire's title held de jure or de facto when the save was made: TitleManager::flagHREProvinces marks them, before the shattering,
+// as CountyDetail::isDeJureHRE.
+struct HRELand
+{
+	double share = 0.0;							  // the part of the country's locations whose CK3 county was the Empire's land, 0-1
+	std::map<std::string, int> areas; // EU5 area -> how many of the country's locations lie in it
+	bool operator==(const HRELand& rhs) const = default;
+};
+
 class DiplomacyManager
 {
   public:
 	void importSubjects(const std::map<std::string, std::shared_ptr<Country>>& countries, const date& startDate);
 	// vanillaHRE: vanilla's own Empire, for the laws and variables (imperial_authority) EU5 can't run the Empire without.
+	// Members are the countries CK3's shattering flagged (the Empire's direct vassals, TitleManager::shatterHRE) and the emperor.
+	// After importSubjects, hreSubjects (the launcher's hre_subjects) can bring in more: see pickHREJoiners. hreLand, from
+	// surveyHRELand, is needed only by the choices that look at land; without it nobody passes that test. A joiner's locations
+	// become the Empire's land in EU5 like any member's; joiners are never the emperor, and sit as electors only if CK3 made them so.
 	void importHRE(const std::shared_ptr<CK3::Title>& hreTitle,
 		 const std::map<std::string, std::shared_ptr<Country>>& countries,
-		 const std::optional<VanillaBlock>& vanillaHRE);
+		 const std::optional<VanillaBlock>& vanillaHRE,
+		 Configuration::HRESUBJECTS hreSubjects = Configuration::HRESUBJECTS::Members,
+		 const std::map<std::string, HRELand>& hreLand = {});
+	// For every country: how much of it is the Empire's land, and how many of its locations lie in each EU5 area. sourceCounties: location -> the CK3
+	// county that took it (LocationManager::getSourceCounties). A location without a county, or a county without details, isn't
+	// the Empire's land.
+	[[nodiscard]] static std::map<std::string, HRELand> surveyHRELand(const std::map<std::string, std::shared_ptr<Country>>& countries,
+		 const std::map<std::string, std::shared_ptr<CK3::Title>>& sourceCounties,
+		 const RegionManager& regionManager);
+	// Who joins the Empire besides its members, by hreSubjects, with the reason for the log: tag -> reason.
+	// - Members: nobody.
+	// - DeJure: a vassal of a member (or of a country that joined), or a country whose ruler also rules a member in personal
+	//   union, if more than half of its locations are the Empire's land.
+	// - AllSubjects: the same subjects and unions, whatever their land.
+	// - DeJureHoles: as DeJure, and any other country with more than half of its locations on the Empire's land and a location in
+	//   an EU5 area the Empire holds most of: there members (and countries that joined) own more than half of the locations that
+	//   hreLand counts (CK3's countries). That is what a hole is: land inside the Empire. EU5 areas stand in for "surrounded": the
+	//   converter doesn't know yet which locations touch. Sharing any area with a member isn't enough: the Empire's land is
+	//   the de jure land of every title its members held, so members' scattered holdings (a duchy title in Morocco) would pull in
+	//   countries far away. Where members do hold most of a far area, its holes still join (on the 1172 test save: FEZ in the
+	//   Western Sahara, where member Y0W holds most of the area; Z6Y in west Anatolia, held mostly by members such as Y0V).
+	// Joining repeats until nobody else qualifies, so a vassal's vassal follows its liege in. Tributaries are not vassals: CK3's
+	// tributaries are realms of their own, so vassalOverlords holds vassals only (subject -> overlord).
+	// unionPartners: tag -> the other countries its ruler rules. Pure, so that it can be tested on its own.
+	[[nodiscard]] static std::map<std::string, std::string> pickHREJoiners(const std::set<std::string>& members,
+		 const std::map<std::string, std::string>& vassalOverlords,
+		 const std::map<std::string, std::set<std::string>>& unionPartners,
+		 const std::map<std::string, HRELand>& hreLand,
+		 Configuration::HRESUBJECTS hreSubjects);
+	// "Mostly the Empire's land": more than this share of a country's locations.
+	static constexpr double HRE_LAND_MAJORITY = 0.5;
 	void importCatholicChurch(const std::map<std::string, std::shared_ptr<Country>>& countries);
 	// Without a Celestial Emperor in CK3, whoever holds fallbackLocation gets the Mandate; with no fallbackLocation, nobody does.
 	void importMiddleKingdom(const std::shared_ptr<CK3::Title>& celestialTitle,

@@ -138,6 +138,7 @@ TEST(ConfigurationTests, OptionsDefaultToFronterDefaults)
 	EXPECT_EQ(Configuration::DEJURE::Enabled, configuration.configBlock.dejure);
 	EXPECT_EQ(Configuration::I_AM_HRE::HRE, configuration.configBlock.iAmHRE);
 	EXPECT_EQ(Configuration::SHATTER_HRE_LEVEL::Duchy, configuration.configBlock.shatterHRELevel);
+	EXPECT_EQ(Configuration::HRESUBJECTS::Members, configuration.configBlock.hreSubjects);
 	EXPECT_EQ(Configuration::SHATTER_EMPIRES::None, configuration.configBlock.shatterEmpires);
 	EXPECT_EQ(Configuration::SHATTER_LEVEL::Duchy, configuration.configBlock.shatterLevel);
 	EXPECT_EQ(Configuration::CELESTIAL::Beijing, configuration.configBlock.celestial);
@@ -163,6 +164,7 @@ TEST(ConfigurationTests, OptionsCanBeSet)
 	configurationInput << "dejure = \"2\"\n";
 	configurationInput << "i_am_hre = \"4\"\n";
 	configurationInput << "shatter_hre_level = \"2\"\n";
+	configurationInput << "hre_subjects = \"4\"\n";
 	configurationInput << "shatter_empires = \"3\"\n";
 	configurationInput << "shatter_level = \"2\"\n";
 	configurationInput << "celestial_emperor = \"4\"\n";
@@ -184,6 +186,7 @@ TEST(ConfigurationTests, OptionsCanBeSet)
 	EXPECT_EQ(Configuration::DEJURE::Disabled, configuration.configBlock.dejure);
 	EXPECT_EQ(Configuration::I_AM_HRE::Custom, configuration.configBlock.iAmHRE);
 	EXPECT_EQ(Configuration::SHATTER_HRE_LEVEL::Kingdom, configuration.configBlock.shatterHRELevel);
+	EXPECT_EQ(Configuration::HRESUBJECTS::DeJureHoles, configuration.configBlock.hreSubjects);
 	EXPECT_EQ(Configuration::SHATTER_EMPIRES::Custom, configuration.configBlock.shatterEmpires);
 	EXPECT_EQ(Configuration::SHATTER_LEVEL::Kingdom, configuration.configBlock.shatterLevel);
 	EXPECT_EQ(Configuration::CELESTIAL::Destroy, configuration.configBlock.celestial);

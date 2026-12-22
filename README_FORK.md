@@ -8,7 +8,7 @@ for anyone who knows the original converter. For the converter in general, see [
 
 - **Based on upstream commit:** `e072223` ("Crystal ball-ing the eu5 version.")
 - **Fork changes:** listed in the [changelog](#changelog) below.
-- **Tests:** 577 unit tests, all passing (upstream had 532 at the base commit).
+- **Tests:** 583 unit tests, all passing (upstream had 532 at the base commit).
 
 ## Contents
 - [Principles](#principles)
@@ -23,6 +23,7 @@ for anyone who knows the original converter. For the converter in general, see [
   - [Country culture (`country_culture`)](#country-culture-country_culture)
   - [Country religion (`country_religion`)](#country-religion-country_religion)
   - [Holy sites (`holy_sites`, `holy_site_cities`, `holy_site_buildings`)](#holy-sites-holy_sites-holy_site_cities-holy_site_buildings)
+  - [Subjects of HRE members (`hre_subjects`)](#subjects-of-hre-members-hre_subjects)
 - [New and changed files](#new-and-changed-files)
 - [Building and testing](#building-and-testing)
 - [Changelog](#changelog)
@@ -36,7 +37,7 @@ for anyone who knows the original converter. For the converter in general, see [
   the source tree, `CK3ToEU5/Data_Files/configurables/`) with comments explaining each rule. Players can change them
   without rebuilding.
 - **Measured on a real save.** Every change was checked with the unit tests and a full conversion of a test save: an
-  1140 Holy Roman Empire playthrough (a later 1169 save of it for the holy sites). The numbers below come from that save.
+  1140 Holy Roman Empire playthrough (later saves of it: 1169 for the holy sites, 1172 for `hre_subjects`). The numbers below come from those saves.
 - **Personal.** Nothing here has been sent upstream.
 
 ## Summary
@@ -53,6 +54,7 @@ for anyone who knows the original converter. For the converter in general, see [
 | CK3 holy sites converted | Option | `holy_sites` = 1-3 | 1, EU5's own only (as upstream) |
 | Holy sites also made holy cities | Option | `holy_site_cities` = 1-3 | 2, eminent sites in developed cities |
 | Great buildings made lesser holy sites | Option | `holy_site_buildings` = 1-3 | 2, grand cathedrals and famous buildings |
+| Which subjects of HRE members join the Empire | Option | `hre_subjects` = 1-4 | 1, direct vassals only (as upstream) |
 
 ---
 
@@ -305,6 +307,64 @@ rewrote 13 vanilla files. `holy_site_buildings` added 53 sites with choice 2 and
 Output: `OUT::exportHolySites` (`Source/Output/outHolySites/`). Tests in `HolySiteMapperTests.cpp`,
 `HolySiteManagerTests.cpp`, `CK3ReligionTests.cpp` and `ConfigurationTests.cpp`.
 
+### Subjects of HRE members (`hre_subjects`)
+*Commit "Add an hre_subjects option" (2026-12-22).*
+
+**Upstream.** When the converter shatters the Empire, the titles directly under the Empire's title (or, with
+`shatter_hre_level` at duchies, the titles under its kingdoms) are made independent and flagged as members
+(`Title::setInHRE()` in `TitleManager::shatterHRE()`). The emperor's own title is flagged too. Only countries made from
+these titles are members. Countries that become separate EU5 countries later are left outside, however deep inside the
+Empire they are:
+- **vassals split off a member** (`split_vassals`, or a shattered realm's own subject kingdoms), which become EU5 subjects of
+  the member;
+- **crowns a member's ruler holds in personal union**, which become separate countries in a personal union.
+
+**Fork.** The launcher can let these subjects join the Empire. The **Empire's land** is every CK3 county that the Empire's
+title (`e_hre`, or the empire picked with `i_am_hre`) held de jure or de facto, recursively through its vassal titles. The
+converter already marked it (`CountyDetail::isDeJureHRE()`), but nothing on the EU5 side read it before. It can reach far:
+it includes the de jure land of every title held by the Empire's vassals. EU5's HRE locations stay what they were: the
+members' locations.
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| **1** (default) | None: direct vassals only | As upstream. |
+| 2 | Those on the Empire's land | A vassal or personal-union crown of a member (or of a subject that has joined) joins if more than half of its locations are the Empire's land. |
+| 3 | All of them | Every vassal and personal-union crown of a member (or of a subject that has joined) joins, wherever its land is. |
+| 4 | Those on the Empire's land, and fill the holes | As 2. Also, any other country with more than half of its locations on the Empire's land joins if the Empire's countries hold more than half of one of its EU5 areas. These are the holes inside the Empire, including countries that had left it in CK3. |
+
+**Details.**
+- **Vassals** are the `dependency` agreements of subject type `vassal` that the converter writes (`DiplomacyManager::importSubjects()`).
+  **Personal unions** are countries whose rulers are the same character. **Tributaries never join.**
+- **Joining is repeated in rounds** until nobody else qualifies. A subject that joins can bring in its own vassals and
+  crowns in the next round. Candidates are taken in tag order, so two runs give the same Empire.
+- **Holes (choice 4):** an area's size counts only the locations held by the converted countries; unowned land is left
+  out. Joiners' land counts toward the Empire's share as soon as they join.
+- **What joining means:** a joiner is written as a member, and its locations are added to the HRE's locations. Electors,
+  the emperor and the archbishop electors are chosen as before.
+- **Log:** a Debug line for each joiner (`XXX joins the Empire, a vassal of YYY.` / `in personal union with YYY` /
+  `mostly on the Empire's land, in an area the Empire holds`), then an Info line `N countries join the Empire besides
+  its direct vassals, per configuration.`
+
+**Result on the 1172 test save** (Leszek of Poland, emperor; `shatter_hre_level = 2`, `split_vassals = 1`). Upstream
+gives 226 members and 4912 HRE locations.
+
+| Run | Members | HRE locations | Who joins |
+|---|---|---|---|
+| 1 (default) | 226 | 4912 | nobody; output byte-identical to upstream |
+| 2 | 228 | 4958 | LON (vassal of k_leon's Y1H, capital Alba de Aliste) and SWA (vassal of Y2S, capital Baden) |
+| 3 | 228 | 4958 | the same two: every subject of a member here is on the Empire's land |
+| 4 | 237 | 4980 | the same two, plus 9 holes: FEZ (Western Sahara, where member Y0W holds most of the area), FRM (Fermo, in the Papal Marche), NAP, Z1D, Z1E, Z1U (around Naples), Z4M (lower Yik), Z58, Z6Y (west Anatolia) |
+| `split_vassals = 3`, choice 1 | 225 | 4546 | nobody: the split-off vassals stay outside |
+| `split_vassals = 3`, choice 2 | 250 | 4952 | 25 split-off vassals, which keeps the Empire about as large as without the split |
+| `shatter_hre_level = 1`, choice 1 | 266 | 4958 | nobody (the kingdoms are shattered, so their dukes are direct members); the Empire still has its emperor |
+
+In this save the Empire already had members in Anatolia (Y0V of Rum, Z79 of Smyrna), the Sahara (Y0W, capital Wadan) and
+the Pontic steppe (Z7R, Z92) before this change. That is why choice 4 fills holes there too.
+
+**Code.** `DiplomacyManager::surveyHRELand()` (each country's share of Empire land and its locations per EU5 area),
+`DiplomacyManager::pickHREJoiners()` (pure, tested without a world), `DiplomacyManager::importHRE()`,
+`EU5World::convertDiplomacy()`, `Configuration`. Tests in `DiplomacyManagerTests.cpp` and `ConfigurationTests.cpp`.
+
 ---
 
 ## New and changed files
@@ -317,6 +377,7 @@ country_religion = "1"
 holy_sites = "1"
 holy_site_cities = "2"
 holy_site_buildings = "2"
+hre_subjects = "1"
 ```
 
 **New data files** (`configurables/`):
@@ -343,6 +404,7 @@ Newest first. Every change was tested with the unit tests and a full conversion 
 
 | Commit | Change | Kind |
 |---|---|---|
+| (2026-12-22) "Add an hre_subjects option" | Which subjects of HRE members join the Empire: `hre_subjects` | Option |
 | `db847d1` | Holy site conversion: `holy_sites`, `holy_site_cities`, `holy_site_buildings` | Options |
 | `58a3a4a` | Whose faith a country takes: `country_religion` | Option |
 | `edc2223` | Whose culture a country takes: `country_culture` | Option |

@@ -133,6 +133,24 @@ void Configuration::registerKeys()
 		}
 		Log(LogLevel::Info) << "Shatter HRE level: " << static_cast<int>(configBlock.shatterHRELevel);
 	});
+	// Which subjects of the Empire's members join it: 1 none (the direct vassals only), 2 those mostly on the Empire's land, 3 all
+	// of them, 4 as 2 and any other country mostly on the Empire's land inside it. See HRESUBJECTS.
+	registerKeyword("hre_subjects", [this](std::istream& theStream) {
+		const auto hreSubjectsString = commonItems::getString(theStream);
+		try
+		{
+			const auto hreSubjects = std::stoi(hreSubjectsString);
+			if (hreSubjects >= static_cast<int>(HRESUBJECTS::Members) && hreSubjects <= static_cast<int>(HRESUBJECTS::DeJureHoles))
+				configBlock.hreSubjects = static_cast<HRESUBJECTS>(hreSubjects);
+			else
+				Log(LogLevel::Warning) << "HRE subjects option " << hreSubjectsString << " is unknown, defaulting to the direct vassals only.";
+		}
+		catch (const std::exception&)
+		{
+			Log(LogLevel::Warning) << "HRE subjects option " << hreSubjectsString << " is garbage, defaulting to the direct vassals only.";
+		}
+		Log(LogLevel::Info) << "HRE subjects: " << static_cast<int>(configBlock.hreSubjects);
+	});
 	registerKeyword("shatter_empires", [this](std::istream& theStream) {
 		const auto shatterEmpiresString = commonItems::getString(theStream);
 		try

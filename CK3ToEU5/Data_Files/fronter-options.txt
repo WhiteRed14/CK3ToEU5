@@ -101,6 +101,37 @@ option = {
 	}
 }
 option = {
+	name = hre_subjects
+	displayName = HRESUBJECTS
+	tooltip = HRESUBJECTSTIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = HRESUBJECTS1
+			tooltip = HRESUBJECTS1TIP
+			default = true
+		}
+		radioOption = {
+			name = 2
+			displayName = HRESUBJECTS2
+			tooltip = HRESUBJECTS2TIP
+			default = false
+		}
+		radioOption = {
+			name = 3
+			displayName = HRESUBJECTS3
+			tooltip = HRESUBJECTS3TIP
+			default = false
+		}
+		radioOption = {
+			name = 4
+			displayName = HRESUBJECTS4
+			tooltip = HRESUBJECTS4TIP
+			default = false
+		}
+	}
+}
+option = {
 	name = shatter_empires
 	displayName = SHAALL
 	tooltip = SHAALLTIP

@@ -38,6 +38,18 @@ class Configuration: commonItems::parser
 		Kingdom = 2
 	};
 
+	// Which countries besides the Empire's direct vassals become members of EU5's HRE. Only those vassals are flagged in CK3's
+	// shattering (TitleManager::shatterHRE); vassals split off a member later, and crowns a member's ruler holds in personal union,
+	// are left out unless a choice below brings them in. "Land of the Empire" is a county CK3's e_hre held de jure or de facto
+	// when the save was made (CountyDetail::isDeJureHRE). CK3 tributaries never join: they are realms of their own.
+	enum class HRESUBJECTS
+	{
+		Members = 1,	  // The Empire's direct vassals and the emperor only, as before.
+		DeJure = 2,		  // Also vassals and personal-union crowns of members, at any depth, whose land is mostly the Empire's.
+		AllSubjects = 3, // Also every vassal and personal-union crown of a member, at any depth, wherever its land is.
+		DeJureHoles = 4  // DeJure, and any other country whose land is mostly the Empire's, in an EU5 area the Empire holds most of.
+	};
+
 	enum class SHATTER_EMPIRES
 	{
 		None = 1,
@@ -149,6 +161,7 @@ class Configuration: commonItems::parser
 		DEJURE dejure = DEJURE::Enabled;
 		I_AM_HRE iAmHRE = I_AM_HRE::HRE;
 		SHATTER_HRE_LEVEL shatterHRELevel = SHATTER_HRE_LEVEL::Duchy;
+		HRESUBJECTS hreSubjects = HRESUBJECTS::Members;
 		SHATTER_EMPIRES shatterEmpires = SHATTER_EMPIRES::None;
 		SHATTER_LEVEL shatterLevel = SHATTER_LEVEL::Duchy;
 		CELESTIAL celestial = CELESTIAL::Beijing;
