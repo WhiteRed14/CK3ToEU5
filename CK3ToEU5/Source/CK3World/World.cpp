@@ -48,7 +48,16 @@ CK3::World::World(const std::shared_ptr<Configuration>& theConfiguration, const 
 	Log(LogLevel::Info) << "-- Flagging HRE Provinces";
 	titleManager.flagHREProvinces(getHRETitleName(*theConfiguration));
 	Log(LogLevel::Info) << "-- Shattering HRE";
-	titleManager.shatterHRE(theConfiguration->configBlock.shatterHRELevel == Configuration::SHATTER_HRE_LEVEL::Duchy);
+	{
+		// Choices 1, 3 and 4 break kingdoms; 3 and 4 (fork) go on down to counties: free (3) or as their duke's subjects (4).
+		const auto hreLevel = theConfiguration->configBlock.shatterHRELevel;
+		auto counties = COUNTY_SHATTER::None;
+		if (hreLevel == Configuration::SHATTER_HRE_LEVEL::Counties)
+			counties = COUNTY_SHATTER::Free;
+		else if (hreLevel == Configuration::SHATTER_HRE_LEVEL::CountySubjects)
+			counties = COUNTY_SHATTER::Subjects;
+		titleManager.shatterHRE(hreLevel != Configuration::SHATTER_HRE_LEVEL::Kingdom, counties);
+	}
 	Log(LogLevel::Info) << "-- Shattering Empires";
 	if (theConfiguration->configBlock.shatterEmpires == Configuration::SHATTER_EMPIRES::None)
 		Log(LogLevel::Info) << ">< Empire shattering disabled by configuration.";
@@ -58,7 +67,14 @@ CK3::World::World(const std::shared_ptr<Configuration>& theConfiguration, const 
 		const auto onlyListed = theConfiguration->configBlock.shatterEmpires == Configuration::SHATTER_EMPIRES::Custom;
 		if (onlyListed)
 			shatterEmpiresMapper.loadMappingRules("configurables/shatter_empires.txt");
-		titleManager.shatterEmpires(onlyListed, theConfiguration->configBlock.shatterLevel == Configuration::SHATTER_LEVEL::Duchy, shatterEmpiresMapper);
+		// The same depths as for the HRE (shatter_level 3 and 4 are the fork's).
+		const auto level = theConfiguration->configBlock.shatterLevel;
+		auto counties = COUNTY_SHATTER::None;
+		if (level == Configuration::SHATTER_LEVEL::Counties)
+			counties = COUNTY_SHATTER::Free;
+		else if (level == Configuration::SHATTER_LEVEL::CountySubjects)
+			counties = COUNTY_SHATTER::Subjects;
+		titleManager.shatterEmpires(onlyListed, level != Configuration::SHATTER_LEVEL::Kingdom, shatterEmpiresMapper, counties);
 	}
 	Log(LogLevel::Info) << "-- Kowtow to Celestial Empire";
 	titleManager.flagCelestialEmpire();
@@ -78,6 +94,18 @@ CK3::World::World(const std::shared_ptr<Configuration>& theConfiguration, const 
 		Log(LogLevel::Info) << ">< Splitting vassals disabled by configuration.";
 	else if (theConfiguration->configBlock.splitVassals == Configuration::SPLITVASSALS::DukesAndUp)
 		titleManager.splitDukesAndUp();
+	// Fork: counts too. 4 direct vassals of independents, 5 at every depth, 6 counts only with count_min_counties counties.
+	else if (theConfiguration->configBlock.splitVassals == Configuration::SPLITVASSALS::CountsAndUp)
+		titleManager.splitCountsAndUp(false);
+	else if (theConfiguration->configBlock.splitVassals == Configuration::SPLITVASSALS::CountsAndUpDeep)
+		titleManager.splitCountsAndUp(true);
+	else if (theConfiguration->configBlock.splitVassals == Configuration::SPLITVASSALS::CountsWithLand)
+	{
+		mappers::VassalSplitoffMapper vassalSplitoffMapper;
+		vassalSplitoffMapper.loadMappingRules("configurables/vassal_splitoff.txt");
+		Log(LogLevel::Info) << "<> Counts split off with " << vassalSplitoffMapper.getCountMinCounties() << " or more counties.";
+		titleManager.splitCountsAndUp(false, vassalSplitoffMapper.getCountMinCounties());
+	}
 	else
 	{
 		mappers::VassalSplitoffMapper vassalSplitoffMapper;

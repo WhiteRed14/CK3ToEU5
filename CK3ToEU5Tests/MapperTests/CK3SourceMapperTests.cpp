@@ -57,6 +57,25 @@ TEST(Mappers_VassalSplitoffMapperTests, sensitivityTurnsIntoFactor)
 	EXPECT_DOUBLE_EQ(2.0, mapper2.getFactor());
 }
 
+TEST(Mappers_VassalSplitoffMapperTests, countMinCountiesDefaultsToTwoAndIsAtLeastOne)
+{
+	const mappers::VassalSplitoffMapper defaultMapper;
+	EXPECT_EQ(2, defaultMapper.getCountMinCounties());
+
+	std::stringstream input;
+	input << "sensitivity = 200 count_min_counties = 3\n";
+	mappers::VassalSplitoffMapper mapper;
+	mapper.loadMappingRules(input);
+	EXPECT_EQ(3, mapper.getCountMinCounties());
+	EXPECT_DOUBLE_EQ(0.5, mapper.getFactor());
+
+	std::stringstream input2;
+	input2 << "count_min_counties = 0\n";
+	mappers::VassalSplitoffMapper mapper2;
+	mapper2.loadMappingRules(input2);
+	EXPECT_EQ(1, mapper2.getCountMinCounties());
+}
+
 TEST(Mappers_VassalSplitoffMapperTests, sillySensitivityIsIgnored)
 {
 	std::stringstream input;

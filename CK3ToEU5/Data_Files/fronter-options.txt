@@ -98,6 +98,18 @@ option = {
 			tooltip = SHAHRE2TIP
 			default = false
 		}
+		radioOption = {
+			name = 3
+			displayName = SHAHRE3
+			tooltip = SHAHRE3TIP
+			default = false
+		}
+		radioOption = {
+			name = 4
+			displayName = SHAHRE4
+			tooltip = SHAHRE4TIP
+			default = false
+		}
 	}
 }
 option = {
@@ -173,6 +185,18 @@ option = {
 			tooltip = SHADIP2TIP
 			default = false
 		}
+		radioOption = {
+			name = 3
+			displayName = SHADIP3
+			tooltip = SHADIP3TIP
+			default = false
+		}
+		radioOption = {
+			name = 4
+			displayName = SHADIP4
+			tooltip = SHADIP4TIP
+			default = false
+		}
 	}
 }
 
@@ -223,6 +247,24 @@ option = {
 			name = 3
 			displayName = SPLITV3
 			tooltip = SPLITV3TIP
+			default = false
+		}
+		radioOption = {
+			name = 4
+			displayName = SPLITV4
+			tooltip = SPLITV4TIP
+			default = false
+		}
+		radioOption = {
+			name = 5
+			displayName = SPLITV5
+			tooltip = SPLITV5TIP
+			default = false
+		}
+		radioOption = {
+			name = 6
+			displayName = SPLITV6
+			tooltip = SPLITV6TIP
 			default = false
 		}
 		radioOption = {

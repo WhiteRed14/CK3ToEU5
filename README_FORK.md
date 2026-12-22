@@ -8,7 +8,7 @@ for anyone who knows the original converter. For the converter in general, see [
 
 - **Based on upstream commit:** `e072223` ("Crystal ball-ing the eu5 version.")
 - **Fork changes:** listed in the [changelog](#changelog) below.
-- **Tests:** 583 unit tests, all passing (upstream had 532 at the base commit).
+- **Tests:** 592 unit tests, all passing (upstream had 532 at the base commit).
 
 ## Contents
 - [Principles](#principles)
@@ -24,6 +24,7 @@ for anyone who knows the original converter. For the converter in general, see [
   - [Country religion (`country_religion`)](#country-religion-country_religion)
   - [Holy sites (`holy_sites`, `holy_site_cities`, `holy_site_buildings`)](#holy-sites-holy_sites-holy_site_cities-holy_site_buildings)
   - [Subjects of HRE members (`hre_subjects`)](#subjects-of-hre-members-hre_subjects)
+  - [Down to counties: new choices for `shatter_hre_level`, `shatter_level` and `split_vassals`](#down-to-counties-new-choices-for-shatter_hre_level-shatter_level-and-split_vassals)
 - [New and changed files](#new-and-changed-files)
 - [Building and testing](#building-and-testing)
 - [Changelog](#changelog)
@@ -55,6 +56,9 @@ for anyone who knows the original converter. For the converter in general, see [
 | Holy sites also made holy cities | Option | `holy_site_cities` = 1-3 | 2, eminent sites in developed cities |
 | Great buildings made lesser holy sites | Option | `holy_site_buildings` = 1-3 | 2, grand cathedrals and famous buildings |
 | Which subjects of HRE members join the Empire | Option | `hre_subjects` = 1-4 | 1, direct vassals only (as upstream) |
+| Shatter the HRE down to counties | New choices 3, 4 | `shatter_hre_level` = 1-4 | 1, down to duchies (as upstream) |
+| Shatter other empires down to counties | New choices 3, 4 | `shatter_level` = 1-4 | 1, down to duchies (as upstream) |
+| Split counts off as subjects | New choices 4-6 | `split_vassals` = 1-6 | 1, large vassals (as upstream) |
 
 ---
 
@@ -308,7 +312,7 @@ Output: `OUT::exportHolySites` (`Source/Output/outHolySites/`). Tests in `HolySi
 `HolySiteManagerTests.cpp`, `CK3ReligionTests.cpp` and `ConfigurationTests.cpp`.
 
 ### Subjects of HRE members (`hre_subjects`)
-*Commit "Add an hre_subjects option" (2026-12-22).*
+*Commit `d83e032`.*
 
 **Upstream.** When the converter shatters the Empire, the titles directly under the Empire's title (or, with
 `shatter_hre_level` at duchies, the titles under its kingdoms) are made independent and flagged as members
@@ -365,6 +369,88 @@ the Pontic steppe (Z7R, Z92) before this change. That is why choice 4 fills hole
 `DiplomacyManager::pickHREJoiners()` (pure, tested without a world), `DiplomacyManager::importHRE()`,
 `EU5World::convertDiplomacy()`, `Configuration`. Tests in `DiplomacyManagerTests.cpp` and `ConfigurationTests.cpp`.
 
+### Down to counties: new choices for `shatter_hre_level`, `shatter_level` and `split_vassals`
+*Commit "Shatter and split down to counties" (2026-12-22).*
+
+**Upstream.** Shattering (the HRE with `shatter_hre_level`, other empires with `shatter_empires` and `shatter_level`) goes
+down to duchies at most: kingdoms are broken, and a duke keeps his counts. Splitting vassals off as EU5 subjects
+(`split_vassals`) goes down to dukes at most. Upstream's choices are unchanged, and so are the defaults.
+
+**Shattering down to counties** (`shatter_hre_level` and `shatter_level`, new choices 3 and 4). Both work as "Down to duchies"
+(choice 1), and then also break up every duchy among the freed titles. The counties held under a duchy by the duke's own
+vassal counts leave it. The duke keeps his duchy and the counties he holds himself; baronies stay. Duchies under a kingdom
+that is kept whole (the Pope's or the Orthodox kingdom) are not touched.
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| **1** (default) | Down to duchies | As upstream. |
+| 2 | Keep kingdoms if any | As upstream. |
+| 3 | Down to counties | Each count's land becomes a country of its own. In the HRE, an HRE member. |
+| 4 | Down to counties, as their dukes' subjects | Each count's land becomes a country, an EU5 vassal of its duke. In the HRE, also an HRE member. |
+
+A count with several counties under the same duke becomes one country (the converter's usual "one realm per ruler"). If a
+duke holds two duchies, they become one country, and with choice 4 the counts of both become its subjects.
+
+**Splitting counts off** (`split_vassals`, new choices 4 to 6). In all three, every vassal of count rank or above, below his
+liege's rank, directly under an independent ruler, becomes that ruler's EU5 subject. As for upstream's choices, tribal
+realms and the Pope are not split. One change from upstream's "Every duke and above" (choice 3, unchanged): **all the titles
+one person holds under the same liege make one subject.** It is his primary title if that is among them, else his highest
+title. Upstream's choice 3 makes each title a subject of its own, so a duke of two duchies becomes two countries with the
+same ruler (17 extra such rulers on the test save).
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| **1** (default) | Large ones, by vassal_splitoff.txt | As upstream. |
+| 3 | Every duke and above | As upstream. |
+| 4 | Every count and above | Every count, duke and king directly under an independent ruler becomes a subject. A count under a duke stays in the duke's country. |
+| 5 | Every count and above, at every depth | As 4, and so on down: the vassals of each new subject become its own subjects, so a count under a duke becomes the duke's subject. EU5 accepts subjects of subjects (its 1337 setup has 218). |
+| 6 | Every count with enough land, and above | As 4, but a count becomes a subject only if he holds at least `count_min_counties` counties under that ruler (`vassal_splitoff.txt`, 2). Dukes and above always do. |
+| 2 | None | As upstream. |
+
+**With the HRE.** Counts freed by shattering the HRE are members, whichever of choices 3 and 4 is picked. Vassals split
+off by `split_vassals` are not members unless `hre_subjects` brings them in (choice 2 or higher). Without it, splitting
+counts shrinks the Empire a lot (choice 4: from 4912 to 3684 HRE locations).
+
+**Log.** `N counties of dukes' vassals left their duchies, free / as their dukes' subjects.` (HRE); larger "members released"
+counts per shattered empire; `N vassals of count rank and up made subjects (M more titles gathered under their holders'
+subject title, K counts too small to split).`
+
+**Result on the 1172 test save** (other settings as the user's: `shatter_hre_level = 2`, `shatter_empires = 1`,
+`split_vassals = 1`, `hre_subjects = 1`). "Countries" counts the countries made from CK3 realms; "subjects" counts the vassal
+agreements written.
+
+| Run | Countries | Subjects | HRE members | HRE locations |
+|---|---|---|---|---|
+| user's settings (upstream) | 640 | 8 | 226 | 4912 |
+| `split_vassals = 3` (upstream) | 806 | 170 | 225 | 4546 |
+| `split_vassals = 4` | 1164 | 531 | 226 | 3684 |
+| `split_vassals = 5` | 1385 | 755 | 226 | 3686 |
+| `split_vassals = 5`, `hre_subjects = 2` | 1385 | 755 | 442 | 4952 |
+| `split_vassals = 6` (2 counties) | 822 | 189 | 225 | 4372 |
+| `shatter_hre_level = 1` (upstream) | 677 | 6 | 266 | 4958 |
+| `shatter_hre_level = 3` | 955 | 6 | 542 | 4959 |
+| `shatter_hre_level = 4` | 955 | 283 | 542 | 4959 |
+| `shatter_hre_level = 4`, `split_vassals = 4` | 1282 | 612 | 543 | 4959 |
+| `shatter_empires = 2` (all), `shatter_level = 1` (upstream) | 794 | 6 | 226 | 4915 |
+| `shatter_empires = 2`, `shatter_level = 3` | 1045 | 6 | 226 | 4914 |
+| `shatter_empires = 2`, `shatter_level = 4` | 1045 | 260 | 226 | 4914 |
+
+- With the user's settings, output is byte-identical to upstream.
+- `split_vassals = 4` made 544 subjects and gathered 81 extra titles under their holders' subject titles.
+- `split_vassals = 6` kept 349 single-county counts in their liege's country.
+- Shattering the HRE to counties freed 415 counties. They made about 280 countries, since many counts hold several.
+- Shattering all empires to counties: Japan released 234 titles instead of 180, Goryeo 184 instead of 100.
+- No new warnings in any run. Single-location countries rose only a little (226 to at most 297), because a CK3 county
+  usually covers several EU5 locations.
+
+**Code.**
+- `TitleManager::breakDuchies()` (shattering down to counties) and `TitleManager::splitCountsAndUp()` with
+  `pickSubjectTitle()` (splitting counts).
+- `TitleManager::mergeIntoRealm()` now passes a merged title's subjects on to the realm (only choice 4 has any at that point).
+- The `CK3::COUNTY_SHATTER` enum, wired in the `CK3::World` constructor with `Configuration`.
+- `VassalSplitoffMapper::getCountMinCounties()`.
+- Tests in `CK3TitleProcessingTests.cpp`, `ConfigurationTests.cpp` and `CK3SourceMapperTests.cpp`.
+
 ---
 
 ## New and changed files
@@ -387,6 +473,8 @@ hre_subjects = "1"
 | `location_rank_map_big_castles.txt` | `town_ranks = 3` | Extra rank rules read before `location_rank_map.txt`: big castles may be cities. |
 | `holy_sites.txt` | `holy_sites` = 2 or 3 | Importance, holy cities, `keep_gods`, location fixes, type rules, buildings. |
 
+**Changed data files:** `vassal_splitoff.txt` has a new key, `count_min_counties = 2`, read only by `split_vassals = 6`.
+
 **Launcher files:** `fronter-options.txt` (the options) and every `options_l_*.yml` (their texts and tooltips; English in
 all languages for now).
 
@@ -404,7 +492,8 @@ Newest first. Every change was tested with the unit tests and a full conversion 
 
 | Commit | Change | Kind |
 |---|---|---|
-| (2026-12-22) "Add an hre_subjects option" | Which subjects of HRE members join the Empire: `hre_subjects` | Option |
+| (2026-12-22) "Shatter and split down to counties" | Down to counties: `shatter_hre_level` and `shatter_level` 3-4, `split_vassals` 4-6 | Options (new choices) |
+| `d83e032` | Which subjects of HRE members join the Empire: `hre_subjects` | Option |
 | `db847d1` | Holy site conversion: `holy_sites`, `holy_site_cities`, `holy_site_buildings` | Options |
 | `58a3a4a` | Whose faith a country takes: `country_religion` | Option |
 | `edc2223` | Whose culture a country takes: `country_culture` | Option |

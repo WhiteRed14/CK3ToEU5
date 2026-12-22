@@ -240,9 +240,36 @@ TEST(ConfigurationTests, VassalsCanBeSplitDukesAndUpAndUnknownSplitsFallBackToTh
 	std::stringstream unknownInput;
 	unknownInput << "CK3directory = \"TestFiles/ck3installation\"\n";
 	unknownInput << "EU5directory = \"TestFiles/eu5installation\"\n";
-	unknownInput << "split_vassals = \"4\"\n";
+	unknownInput << "split_vassals = \"7\"\n";
 	const auto unknown = Configuration(unknownInput, converterVersion);
 	EXPECT_EQ(Configuration::SPLITVASSALS::Mapper, unknown.configBlock.splitVassals);
+}
+
+TEST(ConfigurationTests, CountiesCanBeShatteredAndSplit)
+{
+	// The fork's choices: shattering down to counties (3, 4) and splitting counts (4-6).
+	const commonItems::ConverterVersion converterVersion;
+	std::stringstream input;
+	input << "CK3directory = \"TestFiles/ck3installation\"\n";
+	input << "EU5directory = \"TestFiles/eu5installation\"\n";
+	input << "shatter_hre_level = \"4\"\n";
+	input << "shatter_level = \"3\"\n";
+	input << "split_vassals = \"5\"\n";
+	const auto configuration = Configuration(input, converterVersion);
+	EXPECT_EQ(Configuration::SHATTER_HRE_LEVEL::CountySubjects, configuration.configBlock.shatterHRELevel);
+	EXPECT_EQ(Configuration::SHATTER_LEVEL::Counties, configuration.configBlock.shatterLevel);
+	EXPECT_EQ(Configuration::SPLITVASSALS::CountsAndUpDeep, configuration.configBlock.splitVassals);
+
+	std::stringstream input2;
+	input2 << "CK3directory = \"TestFiles/ck3installation\"\n";
+	input2 << "EU5directory = \"TestFiles/eu5installation\"\n";
+	input2 << "shatter_hre_level = \"3\"\n";
+	input2 << "shatter_level = \"5\"\n"; // out of range: duchies
+	input2 << "split_vassals = \"6\"\n";
+	const auto configuration2 = Configuration(input2, converterVersion);
+	EXPECT_EQ(Configuration::SHATTER_HRE_LEVEL::Counties, configuration2.configBlock.shatterHRELevel);
+	EXPECT_EQ(Configuration::SHATTER_LEVEL::Duchy, configuration2.configBlock.shatterLevel);
+	EXPECT_EQ(Configuration::SPLITVASSALS::CountsWithLand, configuration2.configBlock.splitVassals);
 }
 
 namespace

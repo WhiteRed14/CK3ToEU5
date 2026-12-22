@@ -12,6 +12,7 @@
 #include "ShatterEmpiresMapper/ShatterEmpiresMapper.h"
 #include <algorithm>
 #include <ranges>
+#include <set>
 
 void CK3::TitleManager::loadTitles(std::istream& theStream, const commonItems::Color::Factory& colorFactory)
 {
@@ -497,7 +498,7 @@ void CK3::TitleManager::restoreDeJureTies(const std::map<long long, std::shared_
 	}
 }
 
-void CK3::TitleManager::shatterHRE(const bool shatterKingdoms) const
+void CK3::TitleManager::shatterHRE(const bool shatterKingdoms, const COUNTY_SHATTER counties) const
 {
 	if (!hreTitle)
 		return;
@@ -560,6 +561,17 @@ void CK3::TitleManager::shatterHRE(const bool shatterKingdoms) const
 	if (!emperorSet)
 		Log(LogLevel::Warning) << "Couldn't flag His HREship as the emperor does not own any viable titles!";
 
+	// Fork (shatter_hre_level 3 and 4): the counties dukes' vassals hold under them leave the duchies. Free or as their duke's
+	// subjects, they were the Empire's land, so they are members either way.
+	if (counties != COUNTY_SHATTER::None)
+	{
+		const auto freed = breakDuchies(hreMembers, counties);
+		for (const auto& county: freed)
+			hreMembers.emplace(county->getID(), county);
+		Log(LogLevel::Info) << "<> " << freed.size() << " counties of dukes' vassals left their duchies, "
+								  << (counties == COUNTY_SHATTER::Free ? "free." : "as their dukes' subjects.");
+	}
+
 	for (const auto& member: hreMembers | std::views::values)
 	{
 		member->setInHRE();
@@ -573,7 +585,8 @@ void CK3::TitleManager::shatterHRE(const bool shatterKingdoms) const
 
 void CK3::TitleManager::shatterEmpires(const bool onlyListedEmpires,
 	 const bool shatterKingdoms,
-	 const mappers::ShatterEmpiresMapper& shatterEmpiresMapper) const
+	 const mappers::ShatterEmpiresMapper& shatterEmpiresMapper,
+	 const COUNTY_SHATTER counties) const
 {
 	// Hegemonies first, as they hold empires, then empires. With a custom list, whatever is listed, regardless of level.
 	for (const auto targetLevel: {LEVEL::HEGEMONY, LEVEL::EMPIRE})
@@ -590,13 +603,13 @@ void CK3::TitleManager::shatterEmpires(const bool onlyListedEmpires,
 				continue; // listed non-hegemonies go in the second pass.
 			if (title->getDFVassals().empty() || !title->getHolder())
 				continue;
-			const auto releasedCount = shatterEmpire(title, shatterKingdoms);
+			const auto releasedCount = shatterEmpire(title, shatterKingdoms, counties);
 			Log(LogLevel::Info) << "<> " << titleName << " shattered, " << releasedCount << " members released.";
 		}
 	}
 }
 
-int CK3::TitleManager::shatterEmpire(const std::shared_ptr<Title>& empire, const bool shatterKingdoms) const
+int CK3::TitleManager::shatterEmpire(const std::shared_ptr<Title>& empire, const bool shatterKingdoms, const COUNTY_SHATTER counties) const
 {
 	std::map<long long, std::shared_ptr<Character>> brickedPeople;
 	std::map<long long, std::shared_ptr<Title>> members;
@@ -615,7 +628,7 @@ int CK3::TitleManager::shatterEmpire(const std::shared_ptr<Title>& empire, const
 		else if (level == LEVEL::EMPIRE)
 		{
 			// We're shattering a hegemony; its empires go down with it.
-			releasedCount += shatterEmpire(vassal, shatterKingdoms);
+			releasedCount += shatterEmpire(vassal, shatterKingdoms, counties);
 			Log(LogLevel::Info) << "<> " << vassal->getName() << " shattered along with " << empire->getName() << ".";
 		}
 		else if (level == LEVEL::KINGDOM)
@@ -639,6 +652,9 @@ int CK3::TitleManager::shatterEmpire(const std::shared_ptr<Title>& empire, const
 	}
 	for (const auto& brick: brickList | std::views::values)
 		brick->brickTitle();
+	// Fork (shatter_level 3 and 4): the counties dukes' vassals hold under them leave the duchies, free or as subjects.
+	for (const auto& county: breakDuchies(members, counties))
+		members.emplace(county->getID(), county);
 	for (const auto& member: members | std::views::values)
 		member->grantIndependence();
 
@@ -647,6 +663,42 @@ int CK3::TitleManager::shatterEmpire(const std::shared_ptr<Title>& empire, const
 	empire->brickTitle();
 	restoreDeJureTies(brickedPeople);
 	return releasedCount + static_cast<int>(members.size());
+}
+
+std::vector<std::shared_ptr<CK3::Title>> CK3::TitleManager::breakDuchies(const std::map<long long, std::shared_ptr<Title>>& members,
+	 const COUNTY_SHATTER counties)
+{
+	// Only duchies among the members are broken: kingdoms kept whole (choice 2, or the Pope's and Orthodox ones) keep their
+	// duchies too, and a county member has only baronies under it. The duke's own counties stay (they're his land, and
+	// formPersonalUnions would bring them back anyway); so do baronies. Counties go in ID order, so two runs agree.
+	std::vector<std::shared_ptr<Title>> freed;
+	if (counties == COUNTY_SHATTER::None)
+		return freed;
+	for (const auto& duchy: members | std::views::values)
+	{
+		if (!duchy || duchy->getLevel() != LEVEL::DUCHY || !duchy->getHolder())
+			continue;
+		std::vector<std::shared_ptr<Title>> leaving;
+		for (const auto& vassal: duchy->getDFVassals() | std::views::values)
+		{
+			if (!vassal || vassal->getLevel() != LEVEL::COUNTY || !vassal->getHolder() || isVirtualCounty(vassal->getName()))
+				continue;
+			if (vassal->getHolder()->getID() == duchy->getHolder()->getID())
+				continue; // The duke's own.
+			leaving.emplace_back(vassal);
+		}
+		for (const auto& county: leaving) // Not while walking the duchy's vassals: independence takes them off that list.
+		{
+			county->grantIndependence();
+			if (counties == COUNTY_SHATTER::Subjects)
+			{
+				duchy->addGeneratedVassal(county);
+				county->setGeneratedLiege(duchy);
+			}
+			freed.emplace_back(county);
+		}
+	}
+	return freed;
 }
 
 void CK3::TitleManager::flagCelestialEmpire()
@@ -792,6 +844,100 @@ void CK3::TitleManager::splitDukesAndUp()
 	liberateVassals(newIndeps);
 }
 
+std::shared_ptr<CK3::Title> CK3::TitleManager::pickSubjectTitle(const std::vector<std::shared_ptr<Title>>& titles)
+{
+	// The holder's primary title if it's here: that's the realm he'd name himself after. Else the highest title, then the one
+	// with the most counties, then by name, so that the choice doesn't depend on the order of the save.
+	const auto& holder = titles.front()->getHolder();
+	if (const auto primary = holder ? holder->getPrimaryTitle() : nullptr; primary)
+		for (const auto& title: titles)
+			if (title->getID() == primary->getID())
+				return title;
+	return *std::ranges::max_element(titles, [](const std::shared_ptr<Title>& a, const std::shared_ptr<Title>& b) {
+		if (a->getLevel() != b->getLevel())
+			return a->getLevel() < b->getLevel();
+		const auto aCounties = a->coalesceDFCounties().size();
+		const auto bCounties = b->coalesceDFCounties().size();
+		if (aCounties != bCounties)
+			return aCounties < bCounties;
+		return a->getName() > b->getName(); // the first name wins
+	});
+}
+
+void CK3::TitleManager::splitCountsAndUp(const bool everyDepth, const int countMinCounties)
+{
+	// Rounds: first the independents' vassals; with everyDepth, then the vassals of the subjects just made, and so on, until a
+	// round makes no subject. Each liege's vassals are gathered per holder before anything moves.
+	std::vector<std::shared_ptr<Title>> lieges;
+	for (const auto& title: independentTitles | std::views::values)
+		lieges.emplace_back(title);
+	auto subjects = 0;
+	auto gathered = 0;
+	auto keptCounts = 0;
+	while (!lieges.empty())
+	{
+		std::vector<std::shared_ptr<Title>> newSubjects;
+		for (const auto& liege: lieges)
+		{
+			if (liege->isThePope())
+				continue;
+			if (!liege->getHolder() || liege->getHolderGovernment() == "tribal_government")
+				continue; // Not splitting tribals, as for the other choices.
+
+			std::map<long long, std::vector<std::shared_ptr<Title>>> titlesByHolder; // holder ID -> his titles directly under the liege
+			for (const auto& vassal: liege->getDFVassals() | std::views::values)
+			{
+				if (!vassal || !vassal->getHolder() || vassal->getLevel() < LEVEL::COUNTY || vassal->getLevel() >= liege->getLevel())
+					continue;
+				if (vassal->getHolder()->getID() == liege->getHolder()->getID())
+					continue; // Not splitting off our own land.
+				if (isVirtualCounty(vassal->getName()) || isCardinalTitle(vassal->getName()))
+					continue; // Family and cardinal titles are never countries.
+				if (vassal->coalesceDFCounties().empty())
+					continue; // Nothing to rule.
+				titlesByHolder[vassal->getHolder()->getID()].emplace_back(vassal);
+			}
+
+			for (const auto& titles: titlesByHolder | std::views::values)
+			{
+				const auto subject = pickSubjectTitle(titles);
+				if (subject->getLevel() == LEVEL::COUNTY && countMinCounties > 1)
+				{
+					std::set<std::string> counties;
+					for (const auto& title: titles)
+						for (const auto& county: title->coalesceDFCounties() | std::views::keys)
+							counties.insert(county);
+					if (static_cast<int>(counties.size()) < countMinCounties)
+					{
+						++keptCounts;
+						continue; // A small count stays in his liege's country.
+					}
+				}
+				// His other titles under this liege go under the subject, so that one person is one subject.
+				for (const auto& title: titles)
+				{
+					if (title->getID() == subject->getID())
+						continue;
+					liege->dropTitleFromDFVassals(title->getID());
+					title->setDFLiege(subject);
+					subject->addDFVassal(title);
+					++gathered;
+				}
+				liege->addGeneratedVassal(subject);
+				subject->setGeneratedLiege(liege);
+				subject->grantIndependence();
+				independentTitles.emplace(subject->getName(), subject);
+				++subjects;
+				if (everyDepth)
+					newSubjects.emplace_back(subject);
+			}
+		}
+		lieges = std::move(newSubjects);
+	}
+	Log(LogLevel::Info) << "<> " << subjects << " vassals of count rank and up made subjects (" << gathered
+							  << " more titles gathered under their holders' subject title, " << keptCounts << " counts too small to split).";
+}
+
 bool CK3::TitleManager::isDeJureUnder(const std::shared_ptr<Title>& title, const std::shared_ptr<Title>& liege)
 {
 	std::set<long long> seen;
@@ -806,6 +952,16 @@ void CK3::TitleManager::mergeIntoRealm(const std::shared_ptr<Title>& title, cons
 	title->setDFLiege(realm);
 	realm->addDFVassal(title);
 	independentTitles.erase(title->getName());
+	// Fork: subjects the title was given before (only shattering down to counties as subjects, shatter levels 4, does that this
+	// early) now answer to the realm it became part of: the merged title is no country, and they'd lose their overlord. A duke of
+	// two duchies keeps the counts of both as subjects.
+	for (const auto& vassal: title->getGeneratedVassals() | std::views::values)
+	{
+		if (!vassal || vassal->getID() == realm->getID())
+			continue;
+		vassal->setGeneratedLiege(realm);
+		realm->addGeneratedVassal(vassal);
+	}
 }
 
 bool CK3::TitleManager::isForeignCrown(const std::shared_ptr<Title>& crown, const std::shared_ptr<Title>& realm)

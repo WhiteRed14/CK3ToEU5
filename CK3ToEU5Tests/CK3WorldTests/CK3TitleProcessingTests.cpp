@@ -350,6 +350,164 @@ TEST(CK3World_TitleProcessingTests, dukesAndUpAreAllSplitOffButNotTheirOwnVassal
 	EXPECT_THAT(tribal.independentNames(), testing::UnorderedElementsAre("e_big"));
 }
 
+TEST(CK3World_TitleProcessingTests, shatteringHreDownToCountiesFreesTheCountsUnderDukes)
+{
+	// The emperor's duchy of Austria has a count of Linz under it; Moravia's duke holds Brno himself.
+	ProcessedWorld world(hreCharacters, hreTitles, hreClay, hreCounties);
+	world.titles.flagHREProvinces("e_hre");
+	world.titles.shatterHRE(true, CK3::COUNTY_SHATTER::Free);
+
+	// Linz goes free, a member of its own; the duke keeps his duchy and his own counties.
+	EXPECT_FALSE(world.title("c_linz")->getDFLiege());
+	EXPECT_TRUE(world.title("c_linz")->isInHRE());
+	EXPECT_FALSE(world.title("c_linz")->getGeneratedLiege());
+	EXPECT_EQ("d_austria", world.title("c_wien")->getDFLiege()->getName());
+	EXPECT_EQ("d_austria", world.title("c_graz")->getDFLiege()->getName());
+	EXPECT_EQ("d_moravia", world.title("c_brno")->getDFLiege()->getName());
+	EXPECT_TRUE(world.title("d_austria")->isHREEmperor());
+	EXPECT_TRUE(world.title("d_austria")->getGeneratedVassals().empty());
+}
+
+TEST(CK3World_TitleProcessingTests, shatteringHreDownToCountiesCanMakeTheCountsTheirDukesSubjects)
+{
+	ProcessedWorld world(hreCharacters, hreTitles, hreClay, hreCounties);
+	world.titles.flagHREProvinces("e_hre");
+	world.titles.shatterHRE(true, CK3::COUNTY_SHATTER::Subjects);
+
+	EXPECT_FALSE(world.title("c_linz")->getDFLiege());
+	EXPECT_TRUE(world.title("c_linz")->isInHRE());
+	ASSERT_TRUE(world.title("c_linz")->getGeneratedLiege());
+	EXPECT_EQ("d_austria", world.title("c_linz")->getGeneratedLiege()->getName());
+	EXPECT_THAT(world.title("d_austria")->getGeneratedVassals(), testing::ElementsAre(testing::Key("c_linz")));
+	EXPECT_EQ("d_moravia", world.title("c_brno")->getDFLiege()->getName());
+
+	// Later steps see Linz as a country of its own, answering to Austria.
+	world.titles.filterIndependentTitles();
+	EXPECT_TRUE(world.independentNames().contains("c_linz"));
+}
+
+TEST(CK3World_TitleProcessingTests, empiresCanBeShatteredDownToCounties)
+{
+	// An emperor with a duke (who holds one county and has a count under him) and a king (whose duke has a count under him).
+	const std::string titles =
+		 "1={ key=e_big holder=1 }"
+		 "2={ key=d_duke holder=2 de_facto_liege=1 } 3={ key=c_dukes holder=2 de_facto_liege=2 } 4={ key=c_count holder=3 de_facto_liege=2 }"
+		 "5={ key=k_part holder=4 de_facto_liege=1 } 6={ key=d_kings_duke holder=5 de_facto_liege=5 } 7={ key=c_kings_count holder=6 de_facto_liege=6 }"
+		 "8={ key=c_kings_dukes holder=5 de_facto_liege=6 }";
+	const std::string characters =
+		 "1={ landed_data={ domain={ 1 } } } 2={ landed_data={ domain={ 2 3 } } } 3={ landed_data={ domain={ 4 } } } "
+		 "4={ landed_data={ domain={ 5 } } } 5={ landed_data={ domain={ 6 8 } } } 6={ landed_data={ domain={ 7 } } }";
+
+	ProcessedWorld world(characters, titles, "", "");
+	world.titles.shatterEmpires(false, true, mappers::ShatterEmpiresMapper(), CK3::COUNTY_SHATTER::Free);
+	EXPECT_FALSE(world.title("d_duke")->getDFLiege());
+	EXPECT_FALSE(world.title("c_count")->getDFLiege());
+	EXPECT_FALSE(world.title("c_kings_count")->getDFLiege());
+	EXPECT_EQ("d_duke", world.title("c_dukes")->getDFLiege()->getName());
+	EXPECT_EQ("d_kings_duke", world.title("c_kings_dukes")->getDFLiege()->getName());
+
+	ProcessedWorld subjects(characters, titles, "", "");
+	subjects.titles.shatterEmpires(false, true, mappers::ShatterEmpiresMapper(), CK3::COUNTY_SHATTER::Subjects);
+	EXPECT_EQ("d_duke", subjects.title("c_count")->getGeneratedLiege()->getName());
+	EXPECT_EQ("d_kings_duke", subjects.title("c_kings_count")->getGeneratedLiege()->getName());
+
+	// Without the county choice, as before: counts stay with their dukes.
+	ProcessedWorld duchies(characters, titles, "", "");
+	duchies.titles.shatterEmpires(false, true, mappers::ShatterEmpiresMapper());
+	EXPECT_EQ("d_duke", duchies.title("c_count")->getDFLiege()->getName());
+	EXPECT_FALSE(duchies.title("c_count")->getGeneratedLiege());
+}
+
+TEST(CK3World_TitleProcessingTests, aDukeOfTwoDuchiesKeepsTheCountsOfBothAsSubjects)
+{
+	// The duke holds two duchies under the emperor; a count sits under the second. Once shattered, the second duchy joins the
+	// duke's realm (his primary title, the first), and the count must follow it as the realm's subject.
+	ProcessedWorld world("1={ landed_data={ domain={ 1 } } } 2={ landed_data={ domain={ 2 3 4 } government=feudal_government } } 3={ landed_data={ domain={ 5 } } }",
+		 "1={ key=e_big holder=1 } 2={ key=d_first holder=2 de_facto_liege=1 } 3={ key=d_second holder=2 de_facto_liege=1 }"
+		 "4={ key=c_dukes holder=2 de_facto_liege=2 } 5={ key=c_count holder=3 de_facto_liege=3 }",
+		 "",
+		 "");
+	world.titles.shatterEmpires(false, true, mappers::ShatterEmpiresMapper(), CK3::COUNTY_SHATTER::Subjects);
+	EXPECT_EQ("d_second", world.title("c_count")->getGeneratedLiege()->getName());
+	world.titles.filterIndependentTitles();
+	world.titles.formPersonalUnions([](const CK3::Title&) {
+		return true;
+	});
+
+	EXPECT_THAT(world.independentNames(), testing::UnorderedElementsAre("d_first", "c_count"));
+	EXPECT_EQ("d_first", world.title("c_count")->getGeneratedLiege()->getName());
+	EXPECT_TRUE(world.title("d_first")->getGeneratedVassals().contains("c_count"));
+}
+
+namespace
+{
+// A king with: a duke (his own county, and a count under him), a count holding two counties (the second his primary title), a
+// count with one county, a noble family, and a county of the king's own.
+const std::string countSplitCharacters =
+	 "1={ landed_data={ domain={ 1 6 } government=feudal_government } } 2={ landed_data={ domain={ 2 3 } government=feudal_government } }"
+	 "3={ landed_data={ domain={ 4 } } } 4={ landed_data={ domain={ 12 11 } } } 5={ landed_data={ domain={ 13 } } } 6={ landed_data={ domain={ 14 } } }";
+const std::string countSplitTitles =
+	 "1={ key=k_realm holder=1 } 6={ key=c_kings holder=1 de_facto_liege=1 }"
+	 "2={ key=d_duke holder=2 de_facto_liege=1 } 3={ key=c_dukes holder=2 de_facto_liege=2 } 4={ key=c_dukes_count holder=3 de_facto_liege=2 }"
+	 "11={ key=c_first holder=4 de_facto_liege=1 } 12={ key=c_second holder=4 de_facto_liege=1 }"
+	 "13={ key=c_single holder=5 de_facto_liege=1 } 14={ key=c_nf_family holder=6 de_facto_liege=1 }";
+} // namespace
+
+TEST(CK3World_TitleProcessingTests, countsAndUpAreSplitOffOnePersonOneSubject)
+{
+	ProcessedWorld world(countSplitCharacters, countSplitTitles, "", "");
+	world.titles.filterIndependentTitles();
+	world.titles.splitCountsAndUp(false);
+
+	// The duke, the two-county count (as his primary title, with his other county under it), the single count. Not the noble
+	// family, not the king's own county, not the count under the duke.
+	EXPECT_THAT(world.independentNames(), testing::UnorderedElementsAre("k_realm", "d_duke", "c_second", "c_single"));
+	EXPECT_EQ("c_second", world.title("c_first")->getDFLiege()->getName());
+	EXPECT_EQ("k_realm", world.title("c_second")->getGeneratedLiege()->getName());
+	EXPECT_EQ("k_realm", world.title("c_kings")->getDFLiege()->getName());
+	EXPECT_EQ("d_duke", world.title("c_dukes_count")->getDFLiege()->getName());
+	EXPECT_THAT(world.title("k_realm")->getGeneratedVassals(),
+		 testing::UnorderedElementsAre(testing::Key("d_duke"), testing::Key("c_second"), testing::Key("c_single")));
+	world.titles.congregateDFCounties();
+	EXPECT_THAT(world.title("c_second")->getOwnedDFCounties(), testing::UnorderedElementsAre(testing::Key("c_first"), testing::Key("c_second")));
+}
+
+TEST(CK3World_TitleProcessingTests, countsCanBeSplitAtEveryDepth)
+{
+	ProcessedWorld world(countSplitCharacters, countSplitTitles, "", "");
+	world.titles.filterIndependentTitles();
+	world.titles.splitCountsAndUp(true);
+
+	// The count under the duke now answers to the duke.
+	EXPECT_TRUE(world.independentNames().contains("c_dukes_count"));
+	EXPECT_EQ("d_duke", world.title("c_dukes_count")->getGeneratedLiege()->getName());
+	EXPECT_EQ("d_duke", world.title("c_dukes")->getDFLiege()->getName());
+}
+
+TEST(CK3World_TitleProcessingTests, smallCountsCanStayWithTheirLiege)
+{
+	ProcessedWorld two(countSplitCharacters, countSplitTitles, "", "");
+	two.titles.filterIndependentTitles();
+	two.titles.splitCountsAndUp(false, 2);
+	EXPECT_THAT(two.independentNames(), testing::UnorderedElementsAre("k_realm", "d_duke", "c_second"));
+	EXPECT_EQ("k_realm", two.title("c_single")->getDFLiege()->getName());
+
+	ProcessedWorld three(countSplitCharacters, countSplitTitles, "", "");
+	three.titles.filterIndependentTitles();
+	three.titles.splitCountsAndUp(false, 3);
+	EXPECT_THAT(three.independentNames(), testing::UnorderedElementsAre("k_realm", "d_duke")); // dukes always go.
+	EXPECT_EQ("k_realm", three.title("c_first")->getDFLiege()->getName());
+	EXPECT_EQ("k_realm", three.title("c_second")->getDFLiege()->getName());
+
+	ProcessedWorld tribal(std::string(countSplitCharacters).replace(countSplitCharacters.find("feudal_government"), 17, "tribal_government"),
+		 countSplitTitles,
+		 "",
+		 "");
+	tribal.titles.filterIndependentTitles();
+	tribal.titles.splitCountsAndUp(true);
+	EXPECT_THAT(tribal.independentNames(), testing::UnorderedElementsAre("k_realm"));
+}
+
 TEST(CK3World_TitleProcessingTests, celestialEmpireIsHeldChina)
 {
 	ProcessedWorld held("1={ }", "1={ key=h_china holder=1 }", "", "");

@@ -117,12 +117,13 @@ void Configuration::registerKeys()
 		}
 		Log(LogLevel::Info) << "HRE: " << static_cast<int>(configBlock.iAmHRE);
 	});
+	// shatter_hre_level 1-4: 3 and 4 (fork) break the HRE down to counties, as free members or as their duke's subjects.
 	registerKeyword("shatter_hre_level", [this](std::istream& theStream) {
 		const auto shatterHRELevelString = commonItems::getString(theStream);
 		try
 		{
 			const auto shatterHRELevel = std::stoi(shatterHRELevelString);
-			if (shatterHRELevel >= static_cast<int>(SHATTER_HRE_LEVEL::Duchy) && shatterHRELevel <= static_cast<int>(SHATTER_HRE_LEVEL::Kingdom))
+			if (shatterHRELevel >= static_cast<int>(SHATTER_HRE_LEVEL::Duchy) && shatterHRELevel <= static_cast<int>(SHATTER_HRE_LEVEL::CountySubjects))
 				configBlock.shatterHRELevel = static_cast<SHATTER_HRE_LEVEL>(shatterHRELevel);
 			else
 				Log(LogLevel::Warning) << "Shatter HRE level option " << shatterHRELevelString << " is unknown, defaulting to duchies.";
@@ -167,12 +168,13 @@ void Configuration::registerKeys()
 		}
 		Log(LogLevel::Info) << "Shatter empires: " << static_cast<int>(configBlock.shatterEmpires);
 	});
+	// shatter_level 1-4: as shatter_hre_level, for other empires.
 	registerKeyword("shatter_level", [this](std::istream& theStream) {
 		const auto shatterLevelString = commonItems::getString(theStream);
 		try
 		{
 			const auto shatterLevel = std::stoi(shatterLevelString);
-			if (shatterLevel >= static_cast<int>(SHATTER_LEVEL::Duchy) && shatterLevel <= static_cast<int>(SHATTER_LEVEL::Kingdom))
+			if (shatterLevel >= static_cast<int>(SHATTER_LEVEL::Duchy) && shatterLevel <= static_cast<int>(SHATTER_LEVEL::CountySubjects))
 				configBlock.shatterLevel = static_cast<SHATTER_LEVEL>(shatterLevel);
 			else
 				Log(LogLevel::Warning) << "Shatter level option " << shatterLevelString << " is unknown, defaulting to duchies.";
@@ -199,12 +201,13 @@ void Configuration::registerKeys()
 		}
 		Log(LogLevel::Info) << "Celestial emperor: " << static_cast<int>(configBlock.celestial);
 	});
+	// split_vassals 1-6: 4-6 (fork) split counts too (TitleManager::splitCountsAndUp).
 	registerKeyword("split_vassals", [this](std::istream& theStream) {
 		const auto splitVassalsString = commonItems::getString(theStream);
 		try
 		{
 			const auto splitVassals = std::stoi(splitVassalsString);
-			if (splitVassals >= static_cast<int>(SPLITVASSALS::Mapper) && splitVassals <= static_cast<int>(SPLITVASSALS::DukesAndUp))
+			if (splitVassals >= static_cast<int>(SPLITVASSALS::Mapper) && splitVassals <= static_cast<int>(SPLITVASSALS::CountsWithLand))
 				configBlock.splitVassals = static_cast<SPLITVASSALS>(splitVassals);
 			else
 				Log(LogLevel::Warning) << "Split vassals option " << splitVassalsString << " is unknown, defaulting to splitting.";

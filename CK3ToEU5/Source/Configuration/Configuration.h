@@ -32,10 +32,15 @@ class Configuration: commonItems::parser
 		None = 5
 	};
 
+	// How far down the HRE is broken (TitleManager::shatterHRE). Counties and CountySubjects (fork) also break the duchies left
+	// standing: the counties a duke's vassals hold under him go free, as members of the Empire (Counties) or as the duke's
+	// subjects (CountySubjects, still members); the duke keeps his duchy and his own counties.
 	enum class SHATTER_HRE_LEVEL
 	{
-		Duchy = 1,
-		Kingdom = 2
+		Duchy = 1,			 // Kingdoms broken, duchies and counties under the Empire are members (upstream default).
+		Kingdom = 2,		 // Kingdoms stay whole.
+		Counties = 3,		 // As Duchy, and every duchy's vassal counties go free.
+		CountySubjects = 4 // As Duchy, and every duchy's vassal counties become the duke's subjects.
 	};
 
 	// Which countries besides the Empire's direct vassals become members of EU5's HRE. Only those vassals are flagged in CK3's
@@ -57,10 +62,13 @@ class Configuration: commonItems::parser
 		Custom = 3 // As shatter_empires.txt says.
 	};
 
+	// How far down other empires are broken (TitleManager::shatterEmpires): the same four depths as SHATTER_HRE_LEVEL.
 	enum class SHATTER_LEVEL
 	{
-		Duchy = 1,
-		Kingdom = 2
+		Duchy = 1,			 // Kingdoms broken, duchies and counties under the empire go free (upstream default).
+		Kingdom = 2,		 // Kingdoms stay whole.
+		Counties = 3,		 // As Duchy, and every duchy's vassal counties go free.
+		CountySubjects = 4 // As Duchy, and every duchy's vassal counties become the duke's subjects.
 	};
 
 	enum class CELESTIAL
@@ -71,11 +79,17 @@ class Configuration: commonItems::parser
 		Destroy = 4	 // or nobody at all.
 	};
 
+	// Which CK3 vassals become EU5 subjects rather than part of their liege's country (the CK3::World constructor, after the personal
+	// unions). The fork's choices 4-6 go through TitleManager::splitCountsAndUp, which also gathers all titles one person holds
+	// under the same liege into one subject (DukesAndUp, as upstream, makes each title a subject of its own).
 	enum class SPLITVASSALS
 	{
-		Mapper = 1,		// The big ones, by vassal_splitoff.txt.
-		No = 2,			// None; every realm is one country.
-		DukesAndUp = 3 // Every duke and above directly under an independent ruler.
+		Mapper = 1,					// The big ones, by vassal_splitoff.txt.
+		No = 2,						// None; every realm is one country.
+		DukesAndUp = 3,			// Every duke and above directly under an independent ruler.
+		CountsAndUp = 4,			// Every count and above directly under an independent ruler.
+		CountsAndUpDeep = 5,		// As CountsAndUp, and so on down: a duke's counts become the duke's subjects, at any depth.
+		CountsWithLand = 6		// As CountsAndUp, but a count only with count_min_counties counties (vassal_splitoff.txt).
 	};
 
 	enum class DEVELOPMENT

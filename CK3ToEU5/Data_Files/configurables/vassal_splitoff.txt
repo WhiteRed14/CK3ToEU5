@@ -13,4 +13,13 @@
 sensitivity = 100
 
 # Feel free to toy with the number until you achieve a result you're satisfied with.
+
+# count_min_counties (fork): read only with the launcher's split_vassals choice "Every count with enough land, and above"
+# (split_vassals = 6), never by the choice above. Every duke and above directly under an independent ruler becomes a subject;
+# a count does only if he holds at least this many counties under that ruler (all his titles there count together, and become
+# one subject). 2 keeps single-county counts, most of them, in their liege's country while lords of a small domain split off.
+# 1 splits every count, like split_vassals = 4.
+
+count_min_counties = 2
+
 # Please note that some special tags and types are immune to vassal splitoffs (pope(s), china, outremer, hordes, tribals).

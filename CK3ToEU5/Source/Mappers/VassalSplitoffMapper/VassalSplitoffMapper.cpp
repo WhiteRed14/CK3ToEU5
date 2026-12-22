@@ -24,7 +24,17 @@ void mappers::VassalSplitoffMapper::registerKeys()
 	registerKeyword("sensitivity", [this](std::istream& theStream) {
 		sensitivity = commonItems::getInt(theStream);
 	});
+	// Fork: read only by split_vassals = 6 (counts with enough land).
+	registerKeyword("count_min_counties", [this](std::istream& theStream) {
+		countMinCounties = commonItems::getInt(theStream);
+	});
 	registerRegex(commonItems::catchallRegex, commonItems::ignoreItem);
+}
+
+int mappers::VassalSplitoffMapper::getCountMinCounties() const
+{
+	// Below 1 means nothing; 1 makes choice 6 the same as choice 4.
+	return countMinCounties < 1 ? 1 : countMinCounties;
 }
 
 double mappers::VassalSplitoffMapper::getFactor() const
