@@ -591,7 +591,7 @@ one's `discovered_areas` (on top of these, every country keeps the exploration t
   and `ConfigurationTests.cpp`.
 
 ### The Mandate of Heaven and the Middle Kingdom (`celestial_emperor`, `middle_kingdom_members`)
-*Commit "Middle Kingdom" (2026-12-22).*
+*Commit `cbac99b`.*
 
 **Upstream.** The holder of CK3's h_china (the Celestial Emperor) leads EU5's Middle Kingdom. When nobody holds h_china,
 `celestial_emperor` picks who does: the holder of Beijing (`dadu`, the default), Nanjing, Canton, or nobody. The members
@@ -707,7 +707,7 @@ Newest first. Every change was tested with the unit tests and a full conversion 
 
 | Commit | Change | Kind |
 |---|---|---|
-| (2026-12-22) "Middle Kingdom" | Who takes the Mandate of Heaven and who is in the Middle Kingdom: `celestial_emperor` 5-7, `middle_kingdom_members` | Options |
+| `cbac99b` | Who takes the Mandate of Heaven and who is in the Middle Kingdom: `celestial_emperor` 5-7, `middle_kingdom_members` | Options |
 | `a54e88f` | What countries know of the world: `discoveredBy` 3-6 | Option (new choices) |
 | `458a693` | Who joins the Guelphs and Ghibellines: `guelphs_ghibellines`, `guelphs_ghibellines_situation` | Options |
 | `7bd0d1a` | Down to counties: `shatter_hre_level` and `shatter_level` 3-4, `split_vassals` 4-6 | Options (new choices) |
