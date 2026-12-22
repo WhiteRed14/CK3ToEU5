@@ -370,7 +370,7 @@ the Pontic steppe (Z7R, Z92) before this change. That is why choice 4 fills hole
 `EU5World::convertDiplomacy()`, `Configuration`. Tests in `DiplomacyManagerTests.cpp` and `ConfigurationTests.cpp`.
 
 ### Down to counties: new choices for `shatter_hre_level`, `shatter_level` and `split_vassals`
-*Commit "Shatter and split down to counties" (2026-12-22).*
+*Commit `7bd0d1a`.*
 
 **Upstream.** Shattering (the HRE with `shatter_hre_level`, other empires with `shatter_empires` and `shatter_level`) goes
 down to duchies at most: kingdoms are broken, and a duke keeps his counts. Splitting vassals off as EU5 subjects
@@ -492,7 +492,7 @@ Newest first. Every change was tested with the unit tests and a full conversion 
 
 | Commit | Change | Kind |
 |---|---|---|
-| (2026-12-22) "Shatter and split down to counties" | Down to counties: `shatter_hre_level` and `shatter_level` 3-4, `split_vassals` 4-6 | Options (new choices) |
+| `7bd0d1a` | Down to counties: `shatter_hre_level` and `shatter_level` 3-4, `split_vassals` 4-6 | Options (new choices) |
 | `d83e032` | Which subjects of HRE members join the Empire: `hre_subjects` | Option |
 | `db847d1` | Holy site conversion: `holy_sites`, `holy_site_cities`, `holy_site_buildings` | Options |
 | `58a3a4a` | Whose faith a country takes: `country_religion` | Option |
