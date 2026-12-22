@@ -8,7 +8,9 @@
 # alike, so a coastal country's first step reaches its sea area, and its second the coasts across. 0 = its own areas only.
 # The rank is the one the country gets from configurables/country_rank_map.txt. A rank not listed here uses "default".
 #
-# Why these numbers: a European EU5 area is about the size of a CK3 duchy (Svealand, Lesser Poland), a few hundred km across.
+# Why these numbers: EU5's map has about 800 areas with neighbours (land and sea, some 35 locations each), so a land area is
+# roughly one or two CK3 duchies (Svealand, say). On the 1172 test save the median country then knew: county 7 areas, duchy 28,
+# kingdom 67, empire 137.
 # A county sees its neighbours (1), a duke one ring farther (2), a king (3) about what a medieval court knew of the lands
 # beyond its borders, an emperor (4) a good deal of his continent. Raise them for a better-known world, lower them for a
 # darker one.
