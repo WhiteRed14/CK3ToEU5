@@ -79,6 +79,7 @@
     <ClCompile Include="EU5WorldTests\CountryManagerTests\CountryManagerTests.cpp" />
     <ClCompile Include="EU5WorldTests\CultureManagerTests\CultureManagerTests.cpp" />
     <ClCompile Include="EU5WorldTests\DevelopmentManagerTests\DevelopmentManagerTests.cpp" />
+    <ClCompile Include="EU5WorldTests\DevelopmentManagerTests\DevelopmentBalanceTests.cpp" />
     <ClCompile Include="EU5WorldTests\DiplomacyManagerTests\DiplomacyManagerTests.cpp" />
     <ClCompile Include="EU5WorldTests\DiscoveryManagerTests\DiscoveryManagerTests.cpp" />
     <ClCompile Include="EU5WorldTests\LoaderTests\AgeLoaderTests\AgeLoaderTests.cpp" />
@@ -115,6 +116,8 @@
     <ClCompile Include="MapperTests\CountryTemplateMapperTests\CountryTemplateMapperTests.cpp" />
     <ClCompile Include="MapperTests\CultureMapperTests\CultureMapperTests.cpp" />
     <ClCompile Include="MapperTests\DevWeightsMapperTests\DevWeightsMapperTests.cpp" />
+    <ClCompile Include="MapperTests\DevBalanceMapperTests\DevBalanceMapperTests.cpp" />
+    <ClCompile Include="MapperTests\DevTerrainMapperTests\DevTerrainMapperTests.cpp" />
     <ClCompile Include="MapperTests\GovernmentMapperTests\GovernmentMapperTests.cpp" />
     <ClCompile Include="MapperTests\HeritageMapperTests\HeritageMapperTests.cpp" />
     <ClCompile Include="MapperTests\LanguageMapperTests\LanguageMapperTests.cpp" />

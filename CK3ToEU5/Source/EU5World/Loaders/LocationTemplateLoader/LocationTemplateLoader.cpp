@@ -32,7 +32,10 @@ void EU5::LocationTemplateLoader::loadLocationTemplates(std::istream& theStream)
 void EU5::LocationTemplateLoader::registerKeys()
 {
 	registerRegex(commonItems::catchallRegex, [this](const std::string& location, std::istream& theStream) {
-		traits[location] = LocationTemplate(theStream).getTraits();
+		const LocationTemplate locationTemplate(theStream);
+		traits[location] = locationTemplate.getTraits();
+		if (locationTemplate.getHarborSuitability() > 0.0)
+			harborSuitabilities[location] = locationTemplate.getHarborSuitability();
 	});
 }
 
@@ -41,4 +44,11 @@ std::optional<std::map<std::string, std::string>> EU5::LocationTemplateLoader::g
 	if (const auto& traitsItr = traits.find(location); traitsItr != traits.end())
 		return traitsItr->second;
 	return std::nullopt;
+}
+
+double EU5::LocationTemplateLoader::getHarborSuitability(const std::string& location) const
+{
+	if (const auto& suitability = harborSuitabilities.find(location); suitability != harborSuitabilities.end())
+		return suitability->second;
+	return 0.0;
 }

@@ -14,6 +14,9 @@ void EU5::LocationTemplate::registerKeys()
 	registerRegex("topography|vegetation|climate|raw_material", [this](const std::string& trait, std::istream& theStream) {
 		traits[trait] = commonItems::getString(theStream);
 	});
+	registerKeyword("natural_harbor_suitability", [this](std::istream& theStream) {
+		harborSuitability = commonItems::getDouble(theStream);
+	});
 	registerKeyword("culture", [this](std::istream& theStream) {
 		culture = commonItems::getString(theStream);
 	});

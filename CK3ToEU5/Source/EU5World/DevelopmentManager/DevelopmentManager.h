@@ -1,5 +1,6 @@
 #ifndef EU5_DEVELOPMENT_MANAGER_H
 #define EU5_DEVELOPMENT_MANAGER_H
+#include "DevTerrainMapper/DevTerrainMapper.h"
 #include "RegionManager/RegionManager.h"
 #include "VanillaSetupLoader/VanillaBlock.h"
 #include <map>
@@ -27,6 +28,23 @@ class DevelopmentManager
 
 	// Makes region + area + province + location add up to geographicDevelopment for this location.
 	void setGeographicDevelopment(const std::string& location, double geographicDevelopment, const RegionManager& regionManager);
+
+	// Fork (plan 10). A location's development from the lay of the land, by the formula's terms as they stand: base, its
+	// vegetation, climate and topography, coastal x harbour suitability (if it has a port) and river x river size. That's what
+	// the balancing caps on top of the geographic terms; roads and town or city rank aren't in it.
+	[[nodiscard]] double getLandTerms(const std::map<std::string, std::string>& traits, bool coastal, double harborSuitability, int riverSize) const;
+	// Fork (terrain_development = 2): dev_terrain.txt's values replace vanilla's vegetation, climate, topography, coastal and river
+	// terms in the global formula (new keys are added). river is the value for size 1: EU5 multiplies it by the river's size.
+	// EU5 multiplies coastal by natural harbour suitability whatever coastal_times_harbor says. Lake shores have no key.
+	void overrideLandTerms(const mappers::DevTerrainMapper& terrainMapper);
+	// Fork (terrain_development = 3): what dev_terrain.txt's values give a location minus what vanilla's terms give it, to fold
+	// into its own term. Lake shores have no vanilla term; a trait value dev_terrain.txt doesn't name keeps vanilla's.
+	[[nodiscard]] double getTerrainDifference(const mappers::DevTerrainMapper& terrainMapper,
+		 const std::map<std::string, std::string>& traits,
+		 bool coastal,
+		 double harborSuitability,
+		 int riverSize,
+		 bool lakeShore) const;
 
 	[[nodiscard]] bool isVanilla() const { return locationTerms.empty(); }
 	[[nodiscard]] std::vector<std::pair<std::string, std::string>> getFormula() const; // vanilla's terms in order, then ours.

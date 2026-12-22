@@ -100,6 +100,19 @@ class World
 	// of each converted country.
 	[[nodiscard]] std::map<std::string, double> measureMandateStrengths(const CK3::World& sourceWorld, Configuration::CELESTIAL celestial) const;
 	[[nodiscard]] std::map<std::string, DiplomacyManager::MiddleKingdomCandidate> surveyMiddleKingdomCandidates() const;
+	// Fork (plan 10): development_inputs, terrain_development, development_balance and development_thresholds. Called from
+	// convertLocations once the locations and their CK3 baronies are known and before importTowns (which, like the holy cities
+	// later, looks at development). For each converted location it gathers CK3's weighed value (dev_weights.txt), vanilla's
+	// geographic value (14_development.txt), its EU5 province and area, its traits, port and harbour suitability
+	// (location_templates.txt, ports.csv) and, for terrain choice 3, its river and lake shore (rivers.png, locations.png); then
+	// balances (dev_balance.txt, DevelopmentBalance) and hands the written and threshold values to LocationManager, which
+	// importDevelopment writes. With every choice at its default it does nothing at all, so the output stays as before.
+	void prepareDevelopment(const Configuration::ConfigBlock& config);
+	// Fork: EU5's map read once (LocationMapLoader), with rivers.png if withRivers; later calls reuse it.
+	const LocationMapLoader& loadLocationMap(bool withRivers);
+	LocationMapLoader locationMapLoader;
+	bool locationMapLoaded = false;
+	bool locationMapHasRivers = false;
 
 	commonItems::ModFilesystem eu5FS;
 	RegionManager regionManager;

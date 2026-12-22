@@ -3,6 +3,7 @@
 #include "Log.h"
 #include "ParserHelpers.h"
 #include <algorithm>
+#include <cmath>
 
 void mappers::DevWeightsMapper::loadMappingRules(const std::filesystem::path& filePath)
 {
@@ -35,6 +36,15 @@ void mappers::DevWeightsMapper::registerKeys()
 	registerKeyword("dev_from_prosperity", [this](std::istream& theStream) {
 		devFromProsperity = commonItems::getDouble(theStream);
 	});
+	registerKeyword("dev_from_size_root", [this](std::istream& theStream) {
+		devFromSizeRoot = commonItems::getDouble(theStream);
+	});
+	registerKeyword("dev_from_building_root", [this](std::istream& theStream) {
+		devFromBuildingRoot = commonItems::getDouble(theStream);
+	});
+	registerKeyword("empty_barony_share", [this](std::istream& theStream) {
+		emptyBaronyShare = std::clamp(commonItems::getDouble(theStream), 0.0, 1.0);
+	});
 	registerRegex(commonItems::catchallRegex, commonItems::ignoreItem);
 }
 
@@ -42,4 +52,13 @@ double mappers::DevWeightsMapper::getBaronyDevelopment(const int provinceSizeLev
 {
 	// A size 0 or negative province is a broken save; treat it as size 1.
 	return devFromHolding + std::max(provinceSizeLevel - 1, 0) * devFromSize + std::max(buildingLevels, 0) * devFromBuilding;
+}
+
+double mappers::DevWeightsMapper::getBaronyDevelopment(const int provinceSizeLevel, const int buildingLevels, const DevInputs& inputs) const
+{
+	const auto sizeLevels = static_cast<double>(std::max(provinceSizeLevel - 1, 0));
+	const auto levels = static_cast<double>(std::max(buildingLevels, 0));
+	const auto fromSize = inputs.sizeRoot ? std::sqrt(sizeLevels) * devFromSizeRoot : sizeLevels * devFromSize;
+	const auto fromBuildings = inputs.buildingRoot ? std::sqrt(levels) * devFromBuildingRoot : levels * devFromBuilding;
+	return devFromHolding + fromSize + fromBuildings;
 }

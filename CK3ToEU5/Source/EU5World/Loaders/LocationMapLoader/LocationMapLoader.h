@@ -24,8 +24,12 @@
  * what EU5 ships is supported: 8 bits per channel, RGB or RGBA or a palette, not interlaced. Anything else is a warning
  * and an empty map: then the range choices fall back to what the country would know without them.
  *
- * This is loaded only when an option needs it (it takes a few seconds), from EU5World::assignDiscovery. Plan 10 (terrain
- * development) may reuse it for rivers.png.
+ * Rivers (plan 10, terrain_development = 3): in_game/map_data/rivers.png is a palette picture of the same size, river pixels
+ * drawn on the land. Its palette indices 0-2 mark a river's source, merges and splits, 3-15 are EU5's 13 river widths (EU5 1.4
+ * uses 4, 5, 11 and 15), 254 and 255 are land and water. Read alongside locations.png row by row, it gives each location the
+ * highest index any of its pixels has (getRiverIndices); configurables/dev_terrain.txt (river_widths) turns that into a size.
+ *
+ * This is loaded only when an option needs it (it takes a few seconds), from EU5World::loadLocationMap.
  */
 
 namespace EU5
@@ -35,16 +39,24 @@ class LocationMapLoader
   public:
 	// Reads the colours, the picture and the straits, as default.map names them (provinces = "locations.png",
 	// adjacencies = "adjacencies.csv", wrap_x = yes).
-	void loadLocationMap(const commonItems::ModFilesystem& modFS, const std::string& imageFileName, const std::string& adjacenciesFileName, bool wrapX);
+	// riversFileName empty: no rivers.
+	void loadLocationMap(const commonItems::ModFilesystem& modFS,
+		 const std::string& imageFileName,
+		 const std::string& adjacenciesFileName,
+		 bool wrapX,
+		 const std::string& riversFileName = "");
 
 	// The pieces, for testing. Colours go first: the picture is matched against them when it is done.
 	void loadColors(std::istream& theStream);								  // "name = rrggbb" lines
 	bool loadImage(std::istream& theStream, bool wrapX);					  // a PNG; false if it can't be read
+	bool loadImages(std::istream& locations, std::istream* rivers, bool wrapX); // the same, and rivers.png beside it if given
 	void loadAdjacencies(std::istream& theStream);						  // adjacencies.csv
 	void loadNeighbourPair(const std::string& first, const std::string& second); // a neighbour both ways
 
 	[[nodiscard]] const auto& getNeighbours() const { return neighbours; } // location -> the locations that touch it
 	[[nodiscard]] const auto& getColors() const { return colorNames; }		// 0xRRGGBB -> location
+	[[nodiscard]] const auto& getRiverIndices() const { return riverIndices; } // location -> highest rivers.png index on it (below 254)
+	[[nodiscard]] auto hasRivers() const { return riversRead; }
 
   private:
 	void nameTouches();
@@ -52,6 +64,8 @@ class LocationMapLoader
 	std::unordered_map<uint32_t, std::string> colorNames;
 	std::unordered_set<uint64_t> touchingColors; // both colours of a touching pair, the smaller in the high bits
 	std::map<std::string, std::set<std::string>> neighbours;
+	std::map<std::string, int> riverIndices;
+	bool riversRead = false;
 };
 } // namespace EU5
 

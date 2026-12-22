@@ -112,3 +112,78 @@ TEST(EU5World_DevelopmentManagerTests, brokenTermsAreDropped)
 	EXPECT_THAT(log.str(), testing::HasSubstr("[WARNING] Development term broken is not a simple value. Dropping it."));
 	EXPECT_THAT(log.str(), testing::HasSubstr("[WARNING] Development term nonsense = lots is not a number. Dropping it."));
 }
+
+namespace
+{
+EU5::VanillaBlock prepareLandFormula()
+{
+	std::stringstream input;
+	input << "base = -2\n";
+	input << "coastal = 5\n";
+	input << "river = 0.5\n";
+	input << "farmland = 3\n";
+	input << "mediterranean = 2\n";
+	input << "hills = -2\n";
+	input << "flatland = 1\n";
+	return EU5::VanillaBlock(input);
+}
+
+mappers::DevTerrainMapper prepareTerrain()
+{
+	std::stringstream input;
+	input << "vegetation = { farmland = 5.3 }\n";
+	input << "climate = { mediterranean = 5 subpolar = -1.2 }\n";
+	input << "topography = { hills = -5.8 }\n";
+	input << "coastal = 2.8\n";
+	input << "coastal_times_harbor = no\n";
+	input << "river = { 1 = 1.3 2 = 2.7 }\n";
+	input << "lake_shore = 1.5\n";
+	mappers::DevTerrainMapper mapper;
+	mapper.loadMappingRules(input);
+	return mapper;
+}
+
+const std::map<std::string, std::string> sicily = {{"vegetation", "farmland"}, {"climate", "mediterranean"}, {"topography", "hills"}};
+} // namespace
+
+TEST(EU5World_DevelopmentManagerTests, landTermsAddBaseTraitsCoastAndRiver)
+{
+	EU5::DevelopmentManager developmentManager;
+	developmentManager.loadVanillaFormula(prepareLandFormula());
+
+	EXPECT_DOUBLE_EQ(1.0, developmentManager.getLandTerms(sicily, false, 0.0, 0)); // -2 + 3 + 2 - 2
+	EXPECT_DOUBLE_EQ(5.0, developmentManager.getLandTerms(sicily, true, 0.6, 2));	 // + 5 x 0.6 + 0.5 x 2
+	EXPECT_DOUBLE_EQ(-2.0, developmentManager.getLandTerms({}, true, 0.0, 0));		 // a port with no harbour suitability
+}
+
+TEST(EU5World_DevelopmentManagerTests, terrainDifferenceIsOursMinusVanillas)
+{
+	EU5::DevelopmentManager developmentManager;
+	developmentManager.loadVanillaFormula(prepareLandFormula());
+	const auto terrain = prepareTerrain();
+
+	// (5.3 - 3) + (5 - 2) + (-5.8 + 2) = 1.5
+	EXPECT_NEAR(1.5, developmentManager.getTerrainDifference(terrain, sicily, false, 0.0, 0, false), 0.0001);
+	// + coast 2.8 (no harbour factor) - 5 x 0.6 + river size 2: 2.7 - 1 + lake shore 1.5
+	EXPECT_NEAR(1.5 - 0.2 + 1.7 + 1.5, developmentManager.getTerrainDifference(terrain, sicily, true, 0.6, 2, true), 0.0001);
+	// flatland isn't in our file: vanilla's term stays, no difference. subpolar has no vanilla term: counted from 0.
+	EXPECT_NEAR(-1.2, developmentManager.getTerrainDifference(terrain, {{"topography", "flatland"}, {"climate", "subpolar"}}, false, 0.0, 0, false), 0.0001);
+}
+
+TEST(EU5World_DevelopmentManagerTests, ourLandTermsCanReplaceVanillasInTheFormula)
+{
+	EU5::DevelopmentManager developmentManager;
+	developmentManager.loadVanillaFormula(prepareLandFormula());
+	developmentManager.overrideLandTerms(prepareTerrain());
+
+	EXPECT_THAT(developmentManager.getFormula(),
+		 testing::ElementsAre(std::pair<std::string, std::string>{"base", "-2"},
+			  std::pair<std::string, std::string>{"coastal", "2.8"},
+			  std::pair<std::string, std::string>{"river", "1.3"}, // size 1's value: EU5 multiplies it by the size
+			  std::pair<std::string, std::string>{"farmland", "5.3"},
+			  std::pair<std::string, std::string>{"mediterranean", "5"},
+			  std::pair<std::string, std::string>{"hills", "-5.8"},
+			  std::pair<std::string, std::string>{"flatland", "1"},
+			  std::pair<std::string, std::string>{"subpolar", "-1.2"})); // a new key goes last
+	EXPECT_NEAR(-2 + 5.3 + 5 - 5.8, developmentManager.getLandTerms(sicily, false, 0.0, 0), 0.0001);
+}

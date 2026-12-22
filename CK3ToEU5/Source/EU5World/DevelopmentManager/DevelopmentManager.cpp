@@ -1,6 +1,8 @@
 #include "DevelopmentManager.h"
 #include "Log.h"
+#include <algorithm>
 #include <cmath>
+#include <ranges>
 #include <sstream>
 
 void EU5::DevelopmentManager::loadVanillaFormula(const VanillaBlock& formula)
@@ -79,4 +81,69 @@ std::vector<std::pair<std::string, std::string>> EU5::DevelopmentManager::getFor
 		formula.emplace_back(location, text.str());
 	}
 	return formula;
+}
+
+namespace
+{
+const std::vector<std::string> landTraits = {"vegetation", "climate", "topography"};
+}
+
+double EU5::DevelopmentManager::getLandTerms(const std::map<std::string, std::string>& traits,
+	 const bool coastal,
+	 const double harborSuitability,
+	 const int riverSize) const
+{
+	double land = getTerm("base");
+	for (const auto& trait: landTraits)
+		if (const auto& value = traits.find(trait); value != traits.end())
+			land += getTerm(value->second);
+	if (coastal)
+		land += getTerm("coastal") * harborSuitability;
+	land += getTerm("river") * riverSize;
+	return land;
+}
+
+void EU5::DevelopmentManager::overrideLandTerms(const mappers::DevTerrainMapper& terrainMapper)
+{
+	const auto setTerm = [this](const std::string& key, const double value) {
+		std::stringstream text;
+		text << std::round(value * 100.0) / 100.0;
+		vanillaValues[key] = value;
+		if (const auto& term = std::ranges::find(vanillaTerms, key, &std::pair<std::string, std::string>::first); term != vanillaTerms.end())
+			term->second = text.str();
+		else
+			vanillaTerms.emplace_back(key, text.str());
+	};
+	auto changed = 0;
+	for (const auto& values: terrainMapper.getTraitValues() | std::views::values)
+		for (const auto& [key, value]: values)
+		{
+			setTerm(key, value);
+			++changed;
+		}
+	setTerm("coastal", terrainMapper.getCoastal());
+	setTerm("river", terrainMapper.getRiverValue(1));
+	Log(LogLevel::Info) << "<> " << changed + 2 << " terms of the development formula are the converter's.";
+}
+
+double EU5::DevelopmentManager::getTerrainDifference(const mappers::DevTerrainMapper& terrainMapper,
+	 const std::map<std::string, std::string>& traits,
+	 const bool coastal,
+	 const double harborSuitability,
+	 const int riverSize,
+	 const bool lakeShore) const
+{
+	double difference = 0.0;
+	for (const auto& trait: landTraits)
+		if (const auto& value = traits.find(trait); value != traits.end())
+			if (const auto& ours = terrainMapper.getTraitValue(trait, value->second))
+				difference += *ours - getTerm(value->second);
+	if (coastal)
+		difference += (terrainMapper.isCoastalTimesHarbor() ? terrainMapper.getCoastal() * harborSuitability : terrainMapper.getCoastal()) -
+						  getTerm("coastal") * harborSuitability;
+	if (riverSize > 0)
+		difference += terrainMapper.getRiverValue(riverSize) - getTerm("river") * riverSize;
+	if (lakeShore)
+		difference += terrainMapper.getLakeShore();
+	return difference;
 }

@@ -76,6 +76,10 @@ void EU5::DefaultMapParser::registerKeys()
 		if (const auto& fileName = commonItems::getString(theStream); !fileName.empty() && fileName.find_first_of("/\\") == std::string::npos)
 			adjacenciesFileName = fileName;
 	});
+	registerKeyword("rivers", [this](std::istream& theStream) {
+		if (const auto& fileName = commonItems::getString(theStream); !fileName.empty() && fileName.find_first_of("/\\") == std::string::npos)
+			riversFileName = fileName;
+	});
 	registerKeyword("wrap_x", [this](std::istream& theStream) {
 		wrapX = commonItems::getString(theStream) == "yes";
 	});

@@ -284,6 +284,67 @@ void Configuration::registerKeys()
 		}
 		Log(LogLevel::Info) << "Development: " << static_cast<int>(configBlock.development);
 	});
+	// Fork (plan 10): terrain_development 1-3, development_balance 1-5, development_thresholds 1-2, development_inputs { ... }.
+	registerKeyword("terrain_development", [this](std::istream& theStream) {
+		const auto valueString = commonItems::getString(theStream);
+		try
+		{
+			const auto value = std::stoi(valueString);
+			if (value >= static_cast<int>(TERRAINDEV::Vanilla) && value <= static_cast<int>(TERRAINDEV::ConvertedOnly))
+				configBlock.terrainDevelopment = static_cast<TERRAINDEV>(value);
+			else
+				Log(LogLevel::Warning) << "terrain_development option " << valueString << " is unknown, defaulting to vanilla's terms.";
+		}
+		catch (const std::exception&)
+		{
+			Log(LogLevel::Warning) << "terrain_development option " << valueString << " is garbage, defaulting to vanilla's terms.";
+		}
+		Log(LogLevel::Info) << "terrain_development: " << static_cast<int>(configBlock.terrainDevelopment);
+	});
+	registerKeyword("development_balance", [this](std::istream& theStream) {
+		const auto valueString = commonItems::getString(theStream);
+		try
+		{
+			const auto value = std::stoi(valueString);
+			if (value >= static_cast<int>(DEVBALANCE::AsNow) && value <= static_cast<int>(DEVBALANCE::VanillaBasedCap))
+				configBlock.developmentBalance = static_cast<DEVBALANCE>(value);
+			else
+				Log(LogLevel::Warning) << "development_balance option " << valueString << " is unknown, defaulting to as now.";
+		}
+		catch (const std::exception&)
+		{
+			Log(LogLevel::Warning) << "development_balance option " << valueString << " is garbage, defaulting to as now.";
+		}
+		Log(LogLevel::Info) << "development_balance: " << static_cast<int>(configBlock.developmentBalance);
+	});
+	registerKeyword("development_thresholds", [this](std::istream& theStream) {
+		const auto valueString = commonItems::getString(theStream);
+		try
+		{
+			const auto value = std::stoi(valueString);
+			if (value >= static_cast<int>(DEVTHRESHOLDS::Weighed) && value <= static_cast<int>(DEVTHRESHOLDS::Written))
+				configBlock.developmentThresholds = static_cast<DEVTHRESHOLDS>(value);
+			else
+				Log(LogLevel::Warning) << "development_thresholds option " << valueString << " is unknown, defaulting to the weighed value.";
+		}
+		catch (const std::exception&)
+		{
+			Log(LogLevel::Warning) << "development_thresholds option " << valueString << " is garbage, defaulting to the weighed value.";
+		}
+		Log(LogLevel::Info) << "development_thresholds: " << static_cast<int>(configBlock.developmentThresholds);
+	});
+	registerKeyword("development_inputs", [this](std::istream& theStream) {
+		static const std::set<std::string> known = {"size", "empty_baronies", "buildings"};
+		for (const auto& input: commonItems::getStrings(theStream))
+			if (known.contains(input))
+				configBlock.developmentInputs.emplace(input);
+			else
+				Log(LogLevel::Warning) << "development_inputs has an unknown input " << input << ". Ignoring it.";
+		std::string inputs;
+		for (const auto& input: configBlock.developmentInputs)
+			inputs += " " + input;
+		Log(LogLevel::Info) << "development_inputs:" << (inputs.empty() ? " none" : inputs);
+	});
 	registerKeyword("town_ranks", [this](std::istream& theStream) {
 		const auto townRanksString = commonItems::getString(theStream);
 		try

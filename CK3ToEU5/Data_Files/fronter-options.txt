@@ -394,6 +394,112 @@ option = {
 		}
 	}
 }
+option = { #Fork: development from vegetation, climate, topography, coast, rivers and lake shores (dev_terrain.txt)
+	name = terrain_development
+	displayName = TERRAINDEV
+	tooltip = TERRAINDEVTIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = TERRAINDEV1
+			tooltip = TERRAINDEV1TIP
+			default = true
+		}
+		radioOption = {
+			name = 2
+			displayName = TERRAINDEV2
+			tooltip = TERRAINDEV2TIP
+			default = false
+		}
+		radioOption = {
+			name = 3
+			displayName = TERRAINDEV3
+			tooltip = TERRAINDEV3TIP
+			default = false
+		}
+	}
+}
+option = { #Fork: evening out patchwork development (dev_balance.txt)
+	name = development_balance
+	displayName = DEVBALANCE
+	tooltip = DEVBALANCETIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = DEVBALANCE1
+			tooltip = DEVBALANCE1TIP
+			default = true
+		}
+		radioOption = {
+			name = 2
+			displayName = DEVBALANCE2
+			tooltip = DEVBALANCE2TIP
+			default = false
+		}
+		radioOption = {
+			name = 3
+			displayName = DEVBALANCE3
+			tooltip = DEVBALANCE3TIP
+			default = false
+		}
+		radioOption = {
+			name = 4
+			displayName = DEVBALANCE4
+			tooltip = DEVBALANCE4TIP
+			default = false
+		}
+		radioOption = {
+			name = 5
+			displayName = DEVBALANCE5
+			tooltip = DEVBALANCE5TIP
+			default = false
+		}
+	}
+}
+option = { #Fork: changes to the inputs of CK3's weighed development (dev_weights.txt); none ticked = as before
+	name = development_inputs
+	displayName = DEVINPUTS
+	tooltip = DEVINPUTSTIP
+	checkBoxSelector = {
+		checkBoxOption = {
+			name = size
+			displayName = DEVINPUTSSIZE
+			tooltip = DEVINPUTSSIZETIP
+			default = false
+		}
+		checkBoxOption = {
+			name = empty_baronies
+			displayName = DEVINPUTSEMPTY
+			tooltip = DEVINPUTSEMPTYTIP
+			default = false
+		}
+		checkBoxOption = {
+			name = buildings
+			displayName = DEVINPUTSBUILDINGS
+			tooltip = DEVINPUTSBUILDINGSTIP
+			default = false
+		}
+	}
+}
+option = { #Fork: which development town ranks, holy cities and the Mandate look at
+	name = development_thresholds
+	displayName = DEVTHRESH
+	tooltip = DEVTHRESHTIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = DEVTHRESH1
+			tooltip = DEVTHRESH1TIP
+			default = true
+		}
+		radioOption = {
+			name = 2
+			displayName = DEVTHRESH2
+			tooltip = DEVTHRESH2TIP
+			default = false
+		}
+	}
+}
 option = { #Which locations become towns and cities
 	name = town_ranks
 	displayName = TOWNRANKS

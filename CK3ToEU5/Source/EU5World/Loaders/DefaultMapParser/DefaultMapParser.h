@@ -31,6 +31,7 @@ class DefaultMapParser: commonItems::parser
 	// east to west. LocationMapLoader reads them; nothing else does.
 	[[nodiscard]] const auto& getLocationsImageFileName() const { return locationsImageFileName; }
 	[[nodiscard]] const auto& getAdjacenciesFileName() const { return adjacenciesFileName; }
+	[[nodiscard]] const auto& getRiversFileName() const { return riversFileName; } // fork (plan 10): terrain_development = 3
 	[[nodiscard]] auto wrapsX() const { return wrapX; }
 
 	[[nodiscard]] bool isSea(const std::string& location) const { return seas.contains(location); }
@@ -51,6 +52,7 @@ class DefaultMapParser: commonItems::parser
 	std::string portsFileName = "ports.csv";
 	std::string locationsImageFileName = "locations.png"; // provinces = "locations.png"
 	std::string adjacenciesFileName = "adjacencies.csv";	// adjacencies = "adjacencies.csv"
+	std::string riversFileName = "rivers.png";				// rivers = "rivers.png"
 	bool wrapX = false;												// wrap_x = yes
 };
 } // namespace EU5

@@ -2,6 +2,8 @@
 #define CONFIGURATION_H
 #include "ConverterVersion.h"
 #include "Parser.h"
+#include <set>
+#include <string>
 
 class Configuration: commonItems::parser
 {
@@ -131,6 +133,32 @@ class Configuration: commonItems::parser
 		Vanilla = 2 // EU5 says it.
 	};
 
+	// Fork (plan 10): the lay of the land's terms in EU5's development formula (vegetation, climate, topography, coast, rivers,
+	// lake shores). Values in configurables/dev_terrain.txt. Read only with development = Import.
+	enum class TERRAINDEV
+	{
+		Vanilla = 1,		 // Vanilla's terms, as before.
+		Everywhere = 2,	 // Ours replace vanilla's in the global formula: the whole world, CK3's map or not. No lake shores.
+		ConvertedOnly = 3 // Ours for converted locations only, folded into each one's own term; rivers and lake shores from the map.
+	};
+
+	// Fork (plan 10): evening out CK3's patchwork development. Values in configurables/dev_balance.txt.
+	enum class DEVBALANCE
+	{
+		AsNow = 1,				// Each location keeps CK3's weighed value.
+		Smooth = 2,				// Blended with its EU5 province's mean (own_share); province totals kept.
+		VanillaBased = 3,		// Vanilla's value, moved by part of CK3's deviation from the EU5 area's mean (deviation_factor).
+		SmoothFloorCap = 4,	// Smooth, then at least floor x vanilla's, then capped, the excess shared out within the area.
+		VanillaBasedCap = 5	// VanillaBased, then capped the same way.
+	};
+
+	// Fork (plan 10): which development the town ranks, holy cities and the Mandate (celestial_emperor 7) look at.
+	enum class DEVTHRESHOLDS
+	{
+		Weighed = 1, // CK3's weighed value (with development_inputs), as before: balancing and terrain don't move them.
+		Written = 2	 // The location's own development as the converter writes it: balanced, with terrain choice 3's difference.
+	};
+
 	// Which locations become EU5's towns and cities. EU5's own count of them in the converted land is the cap in every case, and a
 	// realm's capital is at least a town.
 	enum class TOWNRANKS
@@ -223,6 +251,12 @@ class Configuration: commonItems::parser
 		SPLITVASSALS splitVassals = SPLITVASSALS::Mapper;
 		DEVELOPMENT development = DEVELOPMENT::Import;
 		TOWNRANKS townRanks = TOWNRANKS::Rules;
+		TERRAINDEV terrainDevelopment = TERRAINDEV::Vanilla;
+		DEVBALANCE developmentBalance = DEVBALANCE::AsNow;
+		DEVTHRESHOLDS developmentThresholds = DEVTHRESHOLDS::Weighed;
+		// Fork (plan 10), development_inputs: a set of ticked boxes, any of "size", "empty_baronies", "buildings". Each changes one input
+		// of the weighed development (DevWeightsMapper, configurables/dev_weights.txt). None: today's formula.
+		std::set<std::string> developmentInputs;
 		DISCOVEREDBY discoveredBy = DISCOVEREDBY::Vanilla;
 		TRIBALCONFEDERATIONS tribalConfederations = TRIBALCONFEDERATIONS::Keep;
 		CULTURES cultures = CULTURES::OneToOne;

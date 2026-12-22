@@ -402,3 +402,61 @@ TEST(ConfigurationTests, ContinueGameSavedBeforeTheUpdateThrowsExceptionWhenAlre
 
 	EXPECT_THROW(const auto configuration = Configuration(configurationInput, EU5Only14()), std::runtime_error);
 }
+
+TEST(ConfigurationTests, DevelopmentOptionsDefaultToAsBefore)
+{
+	// Fork (plan 10): without the keys, nothing about development changes.
+	const commonItems::ConverterVersion converterVersion;
+	std::stringstream input;
+	input << "CK3directory = \"TestFiles/ck3installation\"\n";
+	input << "EU5directory = \"TestFiles/eu5installation\"\n";
+	const auto configuration = Configuration(input, converterVersion);
+
+	EXPECT_EQ(Configuration::TERRAINDEV::Vanilla, configuration.configBlock.terrainDevelopment);
+	EXPECT_EQ(Configuration::DEVBALANCE::AsNow, configuration.configBlock.developmentBalance);
+	EXPECT_EQ(Configuration::DEVTHRESHOLDS::Weighed, configuration.configBlock.developmentThresholds);
+	EXPECT_TRUE(configuration.configBlock.developmentInputs.empty());
+}
+
+TEST(ConfigurationTests, DevelopmentOptionsCanBeSet)
+{
+	const commonItems::ConverterVersion converterVersion;
+	std::stringstream input;
+	input << "CK3directory = \"TestFiles/ck3installation\"\n";
+	input << "EU5directory = \"TestFiles/eu5installation\"\n";
+	input << "terrain_development = \"3\"\n";
+	input << "development_balance = \"4\"\n";
+	input << "development_thresholds = \"2\"\n";
+	input << "development_inputs = { \"size\" \"buildings\" \"gold\" }\n"; // as Fronter writes ticked boxes; gold is unknown
+	const auto configuration = Configuration(input, converterVersion);
+
+	EXPECT_EQ(Configuration::TERRAINDEV::ConvertedOnly, configuration.configBlock.terrainDevelopment);
+	EXPECT_EQ(Configuration::DEVBALANCE::SmoothFloorCap, configuration.configBlock.developmentBalance);
+	EXPECT_EQ(Configuration::DEVTHRESHOLDS::Written, configuration.configBlock.developmentThresholds);
+	EXPECT_THAT(configuration.configBlock.developmentInputs, testing::ElementsAre("buildings", "size"));
+}
+
+TEST(ConfigurationTests, DevelopmentChoicesAreReadAndUnknownOnesFallBack)
+{
+	const commonItems::ConverterVersion converterVersion;
+	const std::vector<std::tuple<std::string, Configuration::TERRAINDEV, Configuration::DEVBALANCE, Configuration::DEVTHRESHOLDS>> choices = {
+		 {"1", Configuration::TERRAINDEV::Vanilla, Configuration::DEVBALANCE::AsNow, Configuration::DEVTHRESHOLDS::Weighed},
+		 {"2", Configuration::TERRAINDEV::Everywhere, Configuration::DEVBALANCE::Smooth, Configuration::DEVTHRESHOLDS::Written},
+		 {"3", Configuration::TERRAINDEV::ConvertedOnly, Configuration::DEVBALANCE::VanillaBased, Configuration::DEVTHRESHOLDS::Weighed},
+		 {"5", Configuration::TERRAINDEV::Vanilla, Configuration::DEVBALANCE::VanillaBasedCap, Configuration::DEVTHRESHOLDS::Weighed},
+		 {"6", Configuration::TERRAINDEV::Vanilla, Configuration::DEVBALANCE::AsNow, Configuration::DEVTHRESHOLDS::Weighed},
+		 {"x", Configuration::TERRAINDEV::Vanilla, Configuration::DEVBALANCE::AsNow, Configuration::DEVTHRESHOLDS::Weighed}};
+	for (const auto& [value, terrain, balance, thresholds]: choices)
+	{
+		std::stringstream input;
+		input << "CK3directory = \"TestFiles/ck3installation\"\n";
+		input << "EU5directory = \"TestFiles/eu5installation\"\n";
+		input << "terrain_development = \"" << value << "\"\n";
+		input << "development_balance = \"" << value << "\"\n";
+		input << "development_thresholds = \"" << value << "\"\n";
+		const auto configuration = Configuration(input, converterVersion);
+		EXPECT_EQ(terrain, configuration.configBlock.terrainDevelopment) << value;
+		EXPECT_EQ(balance, configuration.configBlock.developmentBalance) << value;
+		EXPECT_EQ(thresholds, configuration.configBlock.developmentThresholds) << value;
+	}
+}

@@ -328,6 +328,8 @@ void EU5::LocationManager::importTowns(const std::map<std::string, VanillaBlock>
 			candidate.buildings = std::max(candidate.buildings, buildings);
 		}
 		candidate.development = weighDevelopment(name, devWeightsMapper);
+		if (const auto& threshold = thresholdDevelopments.find(name); threshold != thresholdDevelopments.end()) // fork: development_thresholds = 2
+			candidate.development = threshold->second;
 		if (townRanks == Configuration::TOWNRANKS::Development)
 			candidate.wantedRank = 2; // Anyone may be a city; development alone decides.
 		candidates.emplace_back(candidate);
@@ -499,6 +501,27 @@ double EU5::LocationManager::weighDevelopment(const std::string& location, const
 	const auto& provinces = sourceProvinces.at(location);
 	if (provinces.empty())
 		return 0.0;
+	if (devInputs.any())
+	{
+		// Fork (development_inputs): the same average and prosperity, with the ticked curves.
+		double countyMean = 0.0;
+		if (devInputs.emptyBaronies)
+			if (const auto& county = sourceCounties.find(location); county != sourceCounties.end() && county->second)
+				if (const auto& mean = countyHoldingMeans.find(county->second->getName()); mean != countyHoldingMeans.end())
+					countyMean = mean->second;
+		double sum = 0.0;
+		for (const auto& province: provinces)
+		{
+			const auto barony = devWeightsMapper.getBaronyDevelopment(province->getProvinceSize(), province->countBuildings(), devInputs);
+			if (!province->getHoldingType().empty())
+				sum += barony;
+			else if (devInputs.emptyBaronies) // farmland of a county with holdings: a share of what its holdings are worth, if more
+				sum += std::max(barony - devWeightsMapper.getDevFromHolding(), countyMean * devWeightsMapper.getEmptyBaronyShare());
+			else
+				sum += barony - devWeightsMapper.getDevFromHolding();
+		}
+		return sum / static_cast<double>(provinces.size()) + getProsperity(location) * devWeightsMapper.getDevFromProsperity();
+	}
 	// Several baronies on one location are one bigger place, not several places on top of each other: we take their average.
 	const auto total = std::accumulate(provinces.begin(), provinces.end(), 0.0, [&devWeightsMapper](double sum, const auto& province) {
 		// An empty barony is land, not a holding.
@@ -519,8 +542,39 @@ void EU5::LocationManager::importDevelopment(const mappers::DevWeightsMapper& de
 		if (sourceProvinces.at(name).empty())
 			continue;
 		const auto development = weighDevelopment(name, devWeightsMapper);
-		location->setDevelopment(development);
-		developmentManager.setGeographicDevelopment(name, development, regionManager);
+		// Fork (plan 10): balancing and terrain choice 3 change what's written; development_thresholds what the thresholds see.
+		const auto written = writtenDevelopments.contains(name) ? writtenDevelopments.at(name) : development;
+		const auto threshold = thresholdDevelopments.contains(name) ? thresholdDevelopments.at(name) : development;
+		location->setDevelopment(threshold);
+		developmentManager.setGeographicDevelopment(name, written, regionManager);
 	}
 	Log(LogLevel::Info) << "<> " << locations.size() << " locations weighed.";
+}
+
+void EU5::LocationManager::setDevelopmentInputs(const mappers::DevInputs& inputs, const mappers::DevWeightsMapper& devWeightsMapper)
+{
+	devInputs = inputs;
+	countyHoldingMeans.clear();
+	if (!inputs.emptyBaronies)
+		return;
+	// Every barony with a holding once (a barony covering three locations is still one barony), by the county of the location.
+	std::map<std::string, std::pair<double, int>> sums; // county -> sum, count
+	std::set<const CK3::Province*> counted;
+	for (const auto& [location, provinces]: sourceProvinces)
+	{
+		const auto& county = sourceCounties.find(location);
+		if (county == sourceCounties.end() || !county->second)
+			continue;
+		for (const auto& province: provinces)
+		{
+			if (province->getHoldingType().empty() || !counted.emplace(province.get()).second)
+				continue;
+			auto& [sum, count] = sums[county->second->getName()];
+			sum += devWeightsMapper.getBaronyDevelopment(province->getProvinceSize(), province->countBuildings(), inputs);
+			++count;
+		}
+	}
+	for (const auto& [county, sumCount]: sums)
+		countyHoldingMeans.emplace(county, sumCount.first / sumCount.second);
+	Log(LogLevel::Info) << "<> " << countyHoldingMeans.size() << " counties measured for their empty baronies.";
 }

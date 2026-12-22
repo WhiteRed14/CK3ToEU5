@@ -1,6 +1,11 @@
 #include "EU5World.h"
+#include "DevBalanceMapper/DevBalanceMapper.h"
+#include "DevTerrainMapper/DevTerrainMapper.h"
+#include "DevelopmentManager/DevelopmentBalance.h"
 #include "Log.h"
+#include <algorithm>
 #include <ranges>
+#include <sstream>
 
 EU5::World::World(const Configuration& configuration, const CK3::World& sourceWorld)
 {
@@ -119,10 +124,8 @@ void EU5::World::assignDiscovery(const std::set<std::string>& convertedLocations
 			 discoveredBy == ConnectedLeaders);
 	if (range)
 	{
-		// Only now, as reading the map takes a few seconds and only these choices need it.
-		LocationMapLoader locationMapLoader;
-		locationMapLoader.loadLocationMap(eu5FS, defaultMapParser.getLocationsImageFileName(), defaultMapParser.getAdjacenciesFileName(), defaultMapParser.wrapsX());
-		discoveryManager.loadAreaNeighbours(locationMapLoader.getNeighbours(), regionManager);
+		// Only now, as reading the map takes a few seconds and only these choices need it (or terrain_development = 3, which read it).
+		discoveryManager.loadAreaNeighbours(loadLocationMap(false).getNeighbours(), regionManager);
 		discoveryManager.loadRanges("configurables/discovery_range.txt");
 	}
 	// Discovery is the Vanilla choice's for these, plus the areas below.
@@ -317,6 +320,8 @@ void EU5::World::convertLocations(const Configuration::ConfigBlock& config)
 		locationManager.assignDeJureCores(countryManager.getCountries());
 	else
 		Log(LogLevel::Info) << "<> No cores on de jure land, per configuration.";
+	if (config.development == Configuration::DEVELOPMENT::Import)
+		prepareDevelopment(config); // fork (plan 10): before the towns, which may look at the balanced development
 	locationManager.importTowns(vanillaSetup.getLocationSetups(), locationRankMapper, devWeightsMapper, countryManager.getCapitals(), config.townRanks);
 	locationManager.importBuildings(buildingMapper, buildingTypeLoader, locationTemplateLoader, defaultMapParser);
 	locationManager.fillEmptyTowns(vanillaSetup.getLocationSetups(), regionManager, defaultMapParser);
@@ -324,6 +329,154 @@ void EU5::World::convertLocations(const Configuration::ConfigBlock& config)
 		locationManager.importDevelopment(devWeightsMapper, developmentManager, regionManager);
 	else
 		Log(LogLevel::Info) << "<> Development stays as EU5 has it, per configuration.";
+}
+
+const EU5::LocationMapLoader& EU5::World::loadLocationMap(const bool withRivers)
+{
+	if (locationMapLoaded && (locationMapHasRivers || !withRivers))
+		return locationMapLoader;
+	locationMapLoader.loadLocationMap(eu5FS,
+		 defaultMapParser.getLocationsImageFileName(),
+		 defaultMapParser.getAdjacenciesFileName(),
+		 defaultMapParser.wrapsX(),
+		 withRivers ? defaultMapParser.getRiversFileName() : "");
+	locationMapLoaded = true;
+	locationMapHasRivers = withRivers;
+	return locationMapLoader;
+}
+
+void EU5::World::prepareDevelopment(const Configuration::ConfigBlock& config)
+{
+	// development_inputs: change weighDevelopment itself, so the towns, holy cities and everything after see them.
+	mappers::DevInputs inputs;
+	inputs.sizeRoot = config.developmentInputs.contains("size");
+	inputs.buildingRoot = config.developmentInputs.contains("buildings");
+	inputs.emptyBaronies = config.developmentInputs.contains("empty_baronies");
+	if (inputs.any())
+		locationManager.setDevelopmentInputs(inputs, devWeightsMapper);
+
+	using enum Configuration::TERRAINDEV;
+	using enum Configuration::DEVBALANCE;
+	if (config.terrainDevelopment == Vanilla && config.developmentBalance == AsNow && config.developmentThresholds == Configuration::DEVTHRESHOLDS::Weighed)
+		return; // nothing else to do: importTowns and importDevelopment weigh as before
+
+	mappers::DevTerrainMapper terrainMapper;
+	if (config.terrainDevelopment != Vanilla)
+		terrainMapper.loadMappingRules("configurables/dev_terrain.txt");
+	if (config.terrainDevelopment == Everywhere)
+		developmentManager.overrideLandTerms(terrainMapper);
+	const LocationMapLoader* map = config.terrainDevelopment == ConvertedOnly ? &loadLocationMap(true) : nullptr;
+	mappers::DevBalanceMapper balanceMapper;
+	if (config.developmentBalance != AsNow)
+		balanceMapper.loadMappingRules("configurables/dev_balance.txt");
+
+	// Every converted location with CK3 baronies: CK3's weighed value, vanilla's geographic value (nothing is written yet, so
+	// that's vanilla's region + area + province + location terms), its province and area, and its lay of the land.
+	DevelopmentBalance::Values weighed;
+	DevelopmentBalance::Values vanilla;
+	DevelopmentBalance::Values otherTerms; // its development in game besides the geographic terms (base, terrain, coast, rivers)
+	DevelopmentBalance::Values landTerms;	 // the same, by the formula's terms only (without terrain choice 3's difference)
+	DevelopmentBalance::Values terrainDifference; // terrain_development = 3
+	DevelopmentBalance::Groups provinces;
+	DevelopmentBalance::Groups areas;
+	auto rivers = 0;
+	auto lakeShores = 0;
+	const auto& locationParents = regionManager.getLocationParents();
+	for (const auto& [name, provincesThere]: locationManager.getSourceProvinces())
+	{
+		if (provincesThere.empty())
+			continue;
+		weighed.emplace(name, locationManager.weighDevelopment(name, devWeightsMapper));
+		vanilla.emplace(name, developmentManager.getGeographicDevelopment(name, regionManager));
+		if (const auto& parents = locationParents.find(name); parents != locationParents.end())
+		{
+			if (!parents->second.province.empty())
+				provinces.emplace(name, parents->second.province);
+			if (!parents->second.area.empty())
+				areas.emplace(name, parents->second.area);
+		}
+
+		const auto traits = locationTemplateLoader.getTraits(name).value_or(std::map<std::string, std::string>{});
+		const auto coastal = defaultMapParser.isCoastal(name);
+		const auto harbor = locationTemplateLoader.getHarborSuitability(name);
+		auto riverSize = 0;
+		auto lakeShore = false;
+		if (map)
+		{
+			if (const auto& index = map->getRiverIndices().find(name); index != map->getRiverIndices().end())
+				riverSize = terrainMapper.getRiverSize(index->second);
+			if (const auto& neighbours = map->getNeighbours().find(name); neighbours != map->getNeighbours().end())
+				lakeShore = std::ranges::any_of(neighbours->second, [this](const std::string& neighbour) {
+					return defaultMapParser.isLake(neighbour);
+				});
+			rivers += riverSize > 0;
+			lakeShores += lakeShore;
+		}
+		double difference = 0.0;
+		if (config.terrainDevelopment == ConvertedOnly)
+		{
+			difference = developmentManager.getTerrainDifference(terrainMapper, traits, coastal, harbor, riverSize, lakeShore);
+			terrainDifference.emplace(name, difference);
+		}
+		landTerms.emplace(name, developmentManager.getLandTerms(traits, coastal, harbor, riverSize));
+		otherTerms.emplace(name, landTerms.at(name) + difference);
+	}
+
+	// development_balance.
+	DevelopmentBalance::Values balanced = weighed;
+	switch (config.developmentBalance)
+	{
+		case AsNow:
+			break;
+		case Smooth:
+			balanced = DevelopmentBalance::smooth(weighed, provinces, balanceMapper.getOwnShare());
+			break;
+		case VanillaBased:
+			balanced = DevelopmentBalance::vanillaBased(weighed, vanilla, areas, balanceMapper.getDeviationFactor());
+			break;
+		case SmoothFloorCap:
+			balanced = DevelopmentBalance::smooth(weighed, provinces, balanceMapper.getOwnShare());
+			balanced = DevelopmentBalance::applyFloor(balanced, vanilla, balanceMapper.getFloor());
+			balanced = DevelopmentBalance::capAndShare(balanced, otherTerms, areas, balanceMapper.getCap());
+			break;
+		case VanillaBasedCap:
+			balanced = DevelopmentBalance::vanillaBased(weighed, vanilla, areas, balanceMapper.getDeviationFactor());
+			balanced = DevelopmentBalance::capAndShare(balanced, otherTerms, areas, balanceMapper.getCap());
+			break;
+	}
+
+	// What's written: the balanced value, and terrain choice 3's difference folded in. What the thresholds see: development_thresholds.
+	std::map<std::string, double> written;
+	std::map<std::string, double> thresholds;
+	for (const auto& [name, value]: balanced)
+	{
+		const auto& difference = terrainDifference.find(name);
+		written.emplace(name, value + (difference == terrainDifference.end() ? 0.0 : difference->second));
+		thresholds.emplace(name, config.developmentThresholds == Configuration::DEVTHRESHOLDS::Written ? written.at(name) : weighed.at(name));
+	}
+	locationManager.setDevelopmentOverrides(written, thresholds);
+
+	// For the log: before and after, in game terms (geographic + land terms), as tools/devstats.py measures it.
+	// (written already holds terrain choice 3's difference, so both go on top of the formula's own land terms.)
+	const auto describe = [&landTerms](const std::map<std::string, double>& values) {
+		double sum = 0.0;
+		double highest = 0.0;
+		auto low = 0;
+		for (const auto& [name, value]: values)
+		{
+			const auto inGame = std::max(0.0, value + landTerms.at(name));
+			sum += inGame;
+			highest = std::max(highest, inGame);
+			low += inGame <= 1.0;
+		}
+		std::stringstream text;
+		text << "mean " << (values.empty() ? 0.0 : sum / static_cast<double>(values.size())) << ", " << low << " at 1 or below, highest " << highest;
+		return text.str();
+	};
+	if (map)
+		Log(LogLevel::Info) << "<> " << rivers << " converted locations have a river, " << lakeShores << " lie on a lake shore.";
+	Log(LogLevel::Info) << "<> Development of " << written.size() << " converted locations (before roads and rank): CK3's " << describe(weighed) << "; written "
+							  << describe(written) << ".";
 }
 
 void EU5::World::convertCharacters(const CK3::World& sourceWorld)

@@ -1,0 +1,106 @@
+# Development from the lay of the land: vegetation, climate, topography, coast, rivers and lake shores.
+#
+# Read by the launcher option terrain_development (fork, plan 10), only when it is 2 or 3:
+#   1 Vanilla's terms (default): this file isn't read. EU5's own formula (main_menu/setup/1337/14_development.txt) stays as it is.
+#   2 Everywhere, via EU5's formula: the values below replace vanilla's vegetation, climate, topography, coastal and river terms in
+#     the global formula the converter writes out (14_development.txt). This changes every location in the game, converted or
+#     not, because EU5 applies those terms itself. Only what EU5's formula can express is used: coastal is always multiplied by
+#     natural harbour suitability (EU5 does that), river is the value for size 1 (EU5 multiplies it by the river's size),
+#     lake_shore can't be used (the formula has no lake key) and river_widths isn't needed (EU5 knows each location's river).
+#   3 Converted land only: the global formula stays vanilla's. For every converted location the converter works out what these
+#     values give it minus what vanilla's terms give it, and adds that difference to the location's own development term. Here
+#     every key below is used: river by size, coastal with or without harbour suitability, lake shores. Rivers and lake shores
+#     need the map: the converter reads in_game/map_data/rivers.png and locations.png for this choice (a few seconds).
+#
+# Format:
+#   vegetation = { <vegetation> = <value> ... }      by the location's vegetation in in_game/map_data/location_templates.txt
+#   climate = { <climate> = <value> ... }            by its climate there
+#   topography = { <topography> = <value> ... }      by its topography there
+#   coastal = <value>                                for a location with a port (in_game/map_data/ports.csv)
+#   coastal_times_harbor = yes/no                    yes: coastal x natural harbour suitability (0-1), as vanilla; no: the full value
+#   river = { <size> = <value> ... }                 by EU5 river size 1-5 (river_flowing_through_1..5)
+#   river_widths = { <palette index> = <size> ... }  rivers.png palette index -> river size (choice 3 only)
+#   lake_shore = <value>                             for a land location touching a lake location (default.map's lakes; choice 3 only)
+# A trait value this file doesn't name keeps vanilla's term (flatland +1, for example); a value vanilla doesn't have (the semi-arid
+# climates, subpolar) gets this file's value with choice 2 as a new term, and counts from 0 with choice 3. Nothing here is "first
+# match wins": every location has exactly one vegetation, climate and topography, and all applicable values add up.
+#
+# Where the numbers come from (the user's formula, 2026-12-22): EU5 gives these traits pop capacity and development growth
+# modifiers (main_menu/common/static_modifiers/location.txt). Value = pop capacity in % / 30 + development growth in % x 0.2.
+# The pop capacity scale makes mediterranean's +150% worth +5, three times vanilla's +2 at most; the growth factor is damped:
+# taken literally (1 per 1%) it swamped everything else (arctic -26, a size 5 river +27). Vanilla's terms for comparison are in
+# brackets. These are much bigger than vanilla's on both ends: a mountain location loses 11.7 instead of 3. Tune them here.
+#
+# Measured on the Leszek 1172 save (final development of converted locations before roads; mean / at 1 or below / spread inside
+# an EU5 province): vanilla's terms 15.0 / 3408 / 8.0; choice 2 14.4 / 3547 / 8.2; choice 3 15.5 / 3198 / 8.5. EU5's own river
+# term isn't in these numbers, only choice 3's difference to it. Choice 3 found a river in 6338 of 13815 converted locations
+# (11778 of 28573 on the whole map) and a lake shore beside 891.
+
+vegetation = {
+	farmland = 5.3		# +100% pop capacity, +10% growth (vanilla 3)
+	grasslands = 1.7	# +50% (vanilla 1)
+	sparse = 0.8		# +25% (vanilla -1)
+	woods = -2.3		# +50%, -20% growth (vanilla -1)
+	forest = -4.2		# +25%, -25% growth (vanilla -2)
+	jungle = -4.3		# +50%, -30% growth (vanilla -4)
+	desert = -6.3		# +10%, -33% growth (vanilla -3)
+}
+
+climate = {
+	mediterranean = 5	# +150% pop capacity (vanilla 2)
+	subtropical = 3.3	# +100% (vanilla 2)
+	oceanic = 3.3		# +100% (vanilla 1)
+	continental = 1.7	# +50% (vanilla 1)
+	hot_semi_arid = 0.5	# +15% (no vanilla term)
+	cold_semi_arid = 0.5	# +15% (no vanilla term)
+	arid = 0		# nothing (vanilla -4)
+	cold_arid = 0		# nothing (vanilla -3)
+	tropical = -0.3		# +50%, -10% growth (vanilla -3)
+	subpolar = -1.2		# -5%, -5% growth (no vanilla term)
+	arctic = -6.1		# -33%, -25% growth (vanilla -5)
+}
+
+topography = {
+	# flatland isn't named: it keeps vanilla's +1 (EU5 gives flatland no modifier; the formula would make it 0).
+	plateau = -2.3		# -10% pop capacity, -10% growth (vanilla -1)
+	hills = -5.8		# -25%, -25% growth (vanilla -2)
+	wetlands = -7		# -30%, -30% growth (vanilla -4)
+	mountains = -11.7	# -50%, -50% growth (vanilla -3)
+}
+
+# coastal: +25% pop capacity, +10% growth. Vanilla: 5 x natural harbour suitability, so 0-5 and about 2.5 for a middling port.
+# no: every port gets the full 2.8 with choice 3 (choice 2 can't: EU5 always multiplies by harbour suitability, so 0-2.8 there).
+coastal = 2.8
+coastal_times_harbor = no
+
+# river_flowing_through_N: +10% pop capacity and +5% growth per size. Vanilla: 0.5 x size.
+river = {
+	1 = 1.3
+	2 = 2.7
+	3 = 4
+	4 = 5.3
+	5 = 6.7
+}
+
+# rivers.png is a palette image: indices 0-2 mark sources and joins, 3-15 the 13 widths EU5 draws (thin to wide), 254 and 255 are
+# land and sea. No game file says which width is which river size, so this mapping is the converter's guess, NOT CALIBRATED in game
+# (check a few location tooltips for river_flowing_through_N). EU5 1.4's map uses only 4 (557,776 pixels), 5 (116,147),
+# 11 (38,522) and 15 (29,201). A location counts with the widest river crossing it.
+river_widths = {
+	3 = 1
+	4 = 1
+	5 = 2
+	6 = 2
+	7 = 3
+	8 = 3
+	9 = 3
+	10 = 4
+	11 = 4
+	12 = 4
+	13 = 5
+	14 = 5
+	15 = 5
+}
+
+# Lake shores have no EU5 modifier at all; the converter's own small bonus (choice 3 only) for the fish, water and trade a lake gives.
+lake_shore = 1.5

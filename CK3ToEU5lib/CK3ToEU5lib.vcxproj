@@ -77,6 +77,7 @@
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\CountryManager\CountryManager.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\CultureManager\EU5CultureManager.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\DevelopmentManager\DevelopmentManager.cpp" />
+    <ClCompile Include="..\CK3ToEU5\Source\EU5World\DevelopmentManager\DevelopmentBalance.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\DiplomacyManager\DiplomacyManager.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\DiscoveryManager\DiscoveryManager.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\EU5World.cpp" />
@@ -92,6 +93,7 @@
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\Loaders\CountrySetupLoader\CountrySetupLoader.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\Loaders\DefaultMapParser\DefaultMapParser.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\Loaders\LocationMapLoader\LocationMapLoader.cpp" />
+    <ClCompile Include="..\CK3ToEU5\Source\EU5World\Loaders\LocationMapLoader\PngRowReader.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\Loaders\EU5CultureLoader\CultureLoader.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\Loaders\EU5CultureLoader\CultureParser.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\Loaders\EU5CultureLoader\LanguageNames.cpp" />
@@ -125,6 +127,8 @@
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\CultureMapper\CultureMapper.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\CultureMapper\CultureMappingRule.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\DevWeightsMapper\DevWeightsMapper.cpp" />
+    <ClCompile Include="..\CK3ToEU5\Source\Mappers\DevBalanceMapper\DevBalanceMapper.cpp" />
+    <ClCompile Include="..\CK3ToEU5\Source\Mappers\DevTerrainMapper\DevTerrainMapper.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\GovernmentMapper\GovernmentMapper.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\GovernmentMapper\GovernmentMapping.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\HeritageMapper\HeritageMapper.cpp" />
@@ -240,6 +244,7 @@
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\CountryManager\EU5Country.h" />
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\CultureManager\EU5CultureManager.h" />
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\DevelopmentManager\DevelopmentManager.h" />
+    <ClInclude Include="..\CK3ToEU5\Source\EU5World\DevelopmentManager\DevelopmentBalance.h" />
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\DiplomacyManager\DiplomacyManager.h" />
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\DiplomacyManager\EU5Agreement.h" />
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\DiscoveryManager\Discovery.h" />
@@ -257,6 +262,7 @@
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\Loaders\CountrySetupLoader\CountrySetupLoader.h" />
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\Loaders\DefaultMapParser\DefaultMapParser.h" />
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\Loaders\LocationMapLoader\LocationMapLoader.h" />
+    <ClInclude Include="..\CK3ToEU5\Source\EU5World\Loaders\LocationMapLoader\PngRowReader.h" />
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\Loaders\EU5CultureLoader\CultureLoader.h" />
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\Loaders\EU5CultureLoader\CultureParser.h" />
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\Loaders\EU5CultureLoader\LanguageNames.h" />
@@ -292,6 +298,8 @@
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\CultureMapper\CultureMapper.h" />
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\CultureMapper\CultureMappingRule.h" />
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\DevWeightsMapper\DevWeightsMapper.h" />
+    <ClInclude Include="..\CK3ToEU5\Source\Mappers\DevBalanceMapper\DevBalanceMapper.h" />
+    <ClInclude Include="..\CK3ToEU5\Source\Mappers\DevTerrainMapper\DevTerrainMapper.h" />
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\GovernmentMapper\GovernmentMapper.h" />
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\GovernmentMapper\GovernmentMapping.h" />
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\HeritageMapper\HeritageMapper.h" />

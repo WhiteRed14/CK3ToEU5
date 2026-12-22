@@ -184,6 +184,12 @@
     <Filter Include="Mappers\DevWeightsMapper">
       <UniqueIdentifier>{bd02c7c4-2c06-91f6-fa70-52f5ff7ad74a}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Mappers\DevBalanceMapper">
+      <UniqueIdentifier>{54d634c6-0f20-46ba-9baa-08d7720f2fa8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Mappers\DevTerrainMapper">
+      <UniqueIdentifier>{4f12b1be-4e2d-4ab7-b165-ca47db52b891}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Mappers\GovernmentMapper">
       <UniqueIdentifier>{4ef24de3-30f3-606a-4821-294b0f896aaa}</UniqueIdentifier>
     </Filter>
@@ -478,6 +484,9 @@
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\DevelopmentManager\DevelopmentManager.cpp">
       <Filter>EU5World\DevelopmentManager</Filter>
     </ClCompile>
+    <ClCompile Include="..\CK3ToEU5\Source\EU5World\DevelopmentManager\DevelopmentBalance.cpp">
+      <Filter>EU5World\DevelopmentManager</Filter>
+    </ClCompile>
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\DiplomacyManager\DiplomacyManager.cpp">
       <Filter>EU5World\DiplomacyManager</Filter>
     </ClCompile>
@@ -521,6 +530,9 @@
       <Filter>EU5World\Loaders\DefaultMapParser</Filter>
     </ClCompile>
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\Loaders\LocationMapLoader\LocationMapLoader.cpp">
+      <Filter>EU5World\Loaders\LocationMapLoader</Filter>
+    </ClCompile>
+    <ClCompile Include="..\CK3ToEU5\Source\EU5World\Loaders\LocationMapLoader\PngRowReader.cpp">
       <Filter>EU5World\Loaders\LocationMapLoader</Filter>
     </ClCompile>
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\Loaders\EU5CultureLoader\CultureLoader.cpp">
@@ -621,6 +633,12 @@
     </ClCompile>
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\DevWeightsMapper\DevWeightsMapper.cpp">
       <Filter>Mappers\DevWeightsMapper</Filter>
+    </ClCompile>
+    <ClCompile Include="..\CK3ToEU5\Source\Mappers\DevBalanceMapper\DevBalanceMapper.cpp">
+      <Filter>Mappers\DevBalanceMapper</Filter>
+    </ClCompile>
+    <ClCompile Include="..\CK3ToEU5\Source\Mappers\DevTerrainMapper\DevTerrainMapper.cpp">
+      <Filter>Mappers\DevTerrainMapper</Filter>
     </ClCompile>
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\GovernmentMapper\GovernmentMapper.cpp">
       <Filter>Mappers\GovernmentMapper</Filter>
@@ -961,6 +979,9 @@
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\DevelopmentManager\DevelopmentManager.h">
       <Filter>EU5World\DevelopmentManager</Filter>
     </ClInclude>
+    <ClInclude Include="..\CK3ToEU5\Source\EU5World\DevelopmentManager\DevelopmentBalance.h">
+      <Filter>EU5World\DevelopmentManager</Filter>
+    </ClInclude>
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\DiplomacyManager\DiplomacyManager.h">
       <Filter>EU5World\DiplomacyManager</Filter>
     </ClInclude>
@@ -1010,6 +1031,9 @@
       <Filter>EU5World\Loaders\DefaultMapParser</Filter>
     </ClInclude>
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\Loaders\LocationMapLoader\LocationMapLoader.h">
+      <Filter>EU5World\Loaders\LocationMapLoader</Filter>
+    </ClInclude>
+    <ClInclude Include="..\CK3ToEU5\Source\EU5World\Loaders\LocationMapLoader\PngRowReader.h">
       <Filter>EU5World\Loaders\LocationMapLoader</Filter>
     </ClInclude>
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\Loaders\EU5CultureLoader\CultureLoader.h">
@@ -1116,6 +1140,12 @@
     </ClInclude>
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\DevWeightsMapper\DevWeightsMapper.h">
       <Filter>Mappers\DevWeightsMapper</Filter>
+    </ClInclude>
+    <ClInclude Include="..\CK3ToEU5\Source\Mappers\DevBalanceMapper\DevBalanceMapper.h">
+      <Filter>Mappers\DevBalanceMapper</Filter>
+    </ClInclude>
+    <ClInclude Include="..\CK3ToEU5\Source\Mappers\DevTerrainMapper\DevTerrainMapper.h">
+      <Filter>Mappers\DevTerrainMapper</Filter>
     </ClInclude>
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\GovernmentMapper\GovernmentMapper.h">
       <Filter>Mappers\GovernmentMapper</Filter>

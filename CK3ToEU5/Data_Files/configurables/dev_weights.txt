@@ -26,3 +26,20 @@ dev_from_building = 0.5
 dev_from_prosperity = 0.1
 
 # If the world seems underdeveloped, raise dev_from_building to 0.75 or 1. If everything looks like Italy, lower dev_from_holding.
+
+# Fork (launcher option development_inputs, plan 10). Read always, used only for the inputs ticked there; with none ticked (the
+# default) the formula above is unchanged.
+#   "size": a barony gets dev_from_size_root x the square root of its province size levels above 1, instead of dev_from_size per
+#           level. Province size reaches 9-10 on a few capitals: +32 to +36 the straight way, more than vanilla's whole regional
+#           term; 4.25 x sqrt(8) = +12 for size 9, while size 2 still gets +4.25 (as now +4).
+#   "buildings": dev_from_building_root x the square root of the barony's building levels, instead of dev_from_building per level.
+#           2.25 x sqrt(20) = 10 for a median castle (20 levels, as now 10); p99 55 levels: 16.7 instead of 27.5; max 75: 19.5 not 37.5.
+#   "empty_baronies": a barony without a holding (43% of baronies in the Leszek 1172 save) gets at least empty_barony_share x the
+#           mean value of its county's holding baronies, instead of nothing but prosperity. 0.5: Karokh next to Herat gets about
+#           half of what Herat's holding is worth rather than 0.
+#   Town ranks, holy cities and the Mandate (celestial_emperor 7) look at this weighed value, so they see these changes too. With all
+#   three ticked on the Leszek 1172 save: 456 locations at 1 or below instead of 3408, the highest 58 instead of 102, and only
+#   5 holy cities instead of 20 (Rome 71.5 -> 45.3): lower the city thresholds in holy_sites.txt to keep more.
+dev_from_size_root = 4.25
+dev_from_building_root = 2.25
+empty_barony_share = 0.5

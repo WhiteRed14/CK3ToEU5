@@ -21,11 +21,14 @@ class LocationTemplateLoader: commonItems::parser
 
 	// topography, vegetation, climate, raw_material -> what the location has. Nothing for a location we don't know.
 	[[nodiscard]] std::optional<std::map<std::string, std::string>> getTraits(const std::string& location) const;
+	// Fork (plan 10): natural_harbor_suitability, 0-1, which EU5's coastal development term is multiplied by. 0 if none given.
+	[[nodiscard]] double getHarborSuitability(const std::string& location) const;
 
   private:
 	void registerKeys();
 
 	std::map<std::string, std::map<std::string, std::string>> traits;
+	std::map<std::string, double> harborSuitabilities;
 };
 } // namespace EU5
 

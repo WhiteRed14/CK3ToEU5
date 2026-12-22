@@ -8,7 +8,7 @@ for anyone who knows the original converter. For the converter in general, see [
 
 - **Based on upstream commit:** `e072223` ("Crystal ball-ing the eu5 version.")
 - **Fork changes:** listed in the [changelog](#changelog) below.
-- **Tests:** 622 unit tests, all passing (upstream had 532 at the base commit).
+- **Tests:** 647 unit tests, all passing (upstream had 532 at the base commit).
 
 ## Contents
 - [Principles](#principles)
@@ -28,6 +28,7 @@ for anyone who knows the original converter. For the converter in general, see [
   - [Guelphs and Ghibellines (`guelphs_ghibellines`, `guelphs_ghibellines_situation`)](#guelphs-and-ghibellines-guelphs_ghibellines-guelphs_ghibellines_situation)
   - [Discovery (`discoveredBy`)](#discovery-discoveredby)
   - [The Mandate of Heaven and the Middle Kingdom (`celestial_emperor`, `middle_kingdom_members`)](#the-mandate-of-heaven-and-the-middle-kingdom-celestial_emperor-middle_kingdom_members)
+  - [Development (`terrain_development`, `development_balance`, `development_inputs`, `development_thresholds`)](#development-terrain_development-development_balance-development_inputs-development_thresholds)
 - [New and changed files](#new-and-changed-files)
 - [Building and testing](#building-and-testing)
 - [Changelog](#changelog)
@@ -67,6 +68,10 @@ for anyone who knows the original converter. For the converter in general, see [
 | What countries know of the world: dealings, surroundings | New choices 3-6 | `discoveredBy` = 1-6 | 1, vanilla's (as upstream) |
 | Who takes the Mandate of Heaven without a CK3 emperor | New choices 5-7 | `celestial_emperor` = 1-7 | 1, holder of Beijing (as upstream) |
 | Who is in the Middle Kingdom | Option | `middle_kingdom_members` = 1-4 | 1, the emperor's subjects (as upstream) |
+| Development from terrain, climate, coasts, rivers, lake shores | Option | `terrain_development` = 1-3 | 1, vanilla's terms (as upstream) |
+| Evening out patchwork development | Option | `development_balance` = 1-5 | 1, as now (as upstream) |
+| How CK3's development is weighed | Option (tick boxes) | `development_inputs` = { size empty_baronies buildings } | none ticked (as upstream) |
+| Which development picks towns and holy cities | Option | `development_thresholds` = 1-2 | 1, CK3's own (as upstream) |
 
 ---
 
@@ -659,6 +664,139 @@ tributaries); K at war with X stay out.`
 - `EU5World::measureMandateStrengths()` and `surveyMiddleKingdomCandidates()`, called from `convertDiplomacy`.
 - Tests in `CK3SituationTests.cpp`, `DiplomacyManagerTests.cpp` and `ConfigurationTests.cpp`.
 
+### Development (`terrain_development`, `development_balance`, `development_inputs`, `development_thresholds`)
+*Commit "Development" (2026-12-22).*
+
+**Upstream.** With `development = 1` (import, the default) each converted location's development is weighed from its CK3
+baronies (`configurables/dev_weights.txt`, `LocationManager::weighDevelopment`). That value replaces vanilla's region, area and
+province terms: the converter writes "weighed − region − area − province" as the location's own term in `14_development.txt`.
+EU5 then adds the rest of vanilla's formula on top: base −2, vegetation, climate and topography terms, coast (5 × natural
+harbour suitability), river (0.5 × river size), road +2, town +2 or city +5. The same weighed value decides town ranks
+(`town_ranks` 2-4), holy cities and, in the fork, the Mandate (`celestial_emperor = 7`).
+
+**Every input and its weight** (upstream, unchanged by default):
+
+| Input | Weight | Range on the 1172 save |
+|---|---|---|
+| A holding in the barony | +8 (`dev_from_holding`) | 0 or 8; 43% of baronies have no holding and get 0 |
+| Province size level | +4 per level above 1 (`dev_from_size`) | −4 to +36; 69% are level 1, 13 baronies reach 9-10 |
+| Building levels, districts included | +0.5 per level (`dev_from_building`) | 0 to +37.5; castles median 20, p99 55, max 75 |
+| County prosperity | +0.1 per point, once per location (`dev_from_prosperity`) | 0 to +10 |
+| Several baronies on one location | averaged | |
+| One barony on several locations | each location gets its full value | |
+
+**The problem.** CK3 piles nearly all of a county's development into its holding barony, so converted development is a
+patchwork: Herat 79 beside Karokh 0, Spoleto 75 beside Camerino 2, where vanilla gives them 20 and 11, 19 and 16. On the 1172
+save the spread of final development inside an EU5 province is 8.0 (vanilla 1.7); 3408 converted locations sit at 1 or below
+(vanilla 903) while 294 are above 50 (vanilla's highest anywhere is 48). Vanilla's terrain terms are small next to that.
+
+**Fork, `development_balance`: evening out the patchwork.** Works on each converted location's geographic development (the
+value written as its terms), grouped by EU5 province or area. Settings in `configurables/dev_balance.txt`.
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| **1** (default) | As now | As upstream. |
+| 2 | Smooth | Value = `own_share` (0.5) × its own + the rest × its EU5 province's mean. Province totals stay the same. |
+| 3 | Vanilla-based | Vanilla's value + `deviation_factor` (0.5) × (its CK3 value − its EU5 area's CK3 mean). Vanilla's regional levels come back (Italy, France, East China high); CK3 moves each location up or down. |
+| 4 | Smooth, with a floor and a cap | 2, then at least `floor` (60%) of vanilla's value, then no land value above `cap` (43). What's cut off goes to the lowest locations of the same EU5 area, lowest first, never lifting them above the cap. |
+| 5 | Vanilla-based, with a cap | 3, then the same cap. |
+
+The **land value** the cap applies to is the geographic value plus base, vegetation, climate, topography and coast (and rivers
+with `terrain_development = 3`). Roads and rank come on top in game, so 43 + a city's 5 = 48, vanilla's highest.
+
+**Fork, `terrain_development`: bigger terms for the lay of the land.** Values in `configurables/dev_terrain.txt`, made with the
+user's formula from the pop capacity and growth modifiers EU5 gives each trait (`static_modifiers/location.txt`): pop capacity
+in % / 30 + growth in % × 0.2. Mediterranean +5 (vanilla +2), farmland +5.3 (+3), mountains −11.7 (−3), desert −6.3 (−3),
+coast 2.8 for any port, rivers 1.3 / 2.7 / 4 / 5.3 / 6.7 by size, lake shore 1.5. The file lists every value with vanilla's beside it.
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| **1** (default) | Vanilla's terms | As upstream. |
+| 2 | The converter's terms, everywhere | The file's vegetation, climate, topography, coastal and river values replace vanilla's in the global formula written to `14_development.txt` (new keys such as `subpolar` are added). EU5 applies it to every location, converted or not. EU5 always multiplies coast by harbour suitability and river by size, and the formula has no lake key, so those parts follow EU5's rules. |
+| 3 | The converter's terms, converted land only | Vanilla's formula stays. Each converted location gets (the file's terms − vanilla's terms) added to its own term. Coast without the harbour factor (`coastal_times_harbor = no`), rivers by size and lake shores all work here. |
+
+- **Rivers.** EU5 keeps them only as a picture, `in_game/map_data/rivers.png` (16384 × 8192, palette). Indices 3-15 are 13 river
+  widths; EU5 1.4 uses 4, 5, 11 and 15. For choice 3 the converter reads it row by row beside `locations.png` (the same reader
+  as `discoveredBy` 5-6, a few seconds) and gives each location the widest index on it. `river_widths` in `dev_terrain.txt`
+  turns that into a river size 1-5. **No game file says which width is which size, so that mapping is a guess, not checked
+  in game.**
+- **Lake shores.** A land location touching a lake location (`default.map`'s lakes) on the map. EU5 has no modifier for them;
+  the +1.5 is the converter's own.
+
+**Fork, `development_inputs` (tick boxes): fix the inputs themselves.** None ticked (the default) keeps upstream's formula.
+The numbers are new keys in `dev_weights.txt`.
+
+| Box | What it does |
+|---|---|
+| `size`: Province size with diminishing returns | `dev_from_size_root` (4.25) × √(levels above 1) instead of 4 per level: size 9 gives +12, not +32. |
+| `empty_baronies`: Empty baronies share their county's development | A barony without a holding gets at least `empty_barony_share` (0.5) × the mean of its county's holding baronies, instead of nothing. Each holding barony counts once, however many locations it covers. |
+| `buildings`: Buildings with diminishing returns | `dev_from_building_root` (2.25) × √(levels) instead of 0.5 per level: 20 levels give 10 as before, 75 give 19.5, not 37.5. |
+
+**Fork, `development_thresholds`: what town ranks, holy cities and the Mandate look at.**
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| **1** (default) | CK3's own | The weighed value, with the ticked inputs. Balancing and terrain don't move towns or holy cities. |
+| 2 | The development written for EU5 | The balanced value, with terrain choice 3's difference. |
+
+Note the inputs always reach the thresholds: they change the weighed value itself.
+
+**Order.** `EU5World::prepareDevelopment` runs in `convertLocations` before `importTowns`. It applies the inputs, works out
+terrain choice 3's differences, balances, and hands `LocationManager` the written and threshold values. `importDevelopment`
+writes them later. Terrain is added after balancing, so it isn't evened out, but the cap counts it.
+
+**Log.** Info lines `N counties measured for their empty baronies.` (`empty_baronies`), `N terms of the development formula
+are the converter's.` (terrain 2), `N converted locations have a river, M lie on a lake shore.` (terrain 3), and
+`Development of N converted locations (before roads and rank): CK3's mean ..., K at 1 or below, highest ...; written ...`
+(whenever a choice other than the defaults is set, apart from the inputs alone).
+
+**Result on the 1172 test save** (the user's other settings, `town_ranks = 3`). These are final development values,
+measured with `tools/devstats.py`:
+- they leave out roads and EU5's own river term (terrain 3's difference to it is counted);
+- they are clamped at 0.
+
+For comparison, vanilla on the same locations: mean 15.1, 903 at 1 or below, max 39, spread 1.7. "Ranks" counts locations
+whose rank differs from the defaults' run.
+
+| Run | Mean | ≤ 1 | Max | > 50 | Spread in a province | Herat / Karokh / Spoleto / Camerino / Kraków | Holy cities | Ranks |
+|---|---|---|---|---|---|---|---|---|
+| defaults | 15.0 | 3408 | 102 | 294 | 8.0 | 79 / 0 / 75 / 2 / 99 | 20 | 0 |
+| terrain 2 | 14.4 | 3547 | 107 | 307 | 8.2 | 81 / 0 / 69 / 0 / 102 | 20 | 0 |
+| terrain 3 | 15.5 | 3198 | 111 | 355 | 8.5 | 82 / 1 / 69 / 0 / 103 | 20 | 0 |
+| terrain 3, thresholds 2 | 15.5 | 3198 | 111 | 358 | 8.5 | the same | 21 | 220 |
+| balance 2 | 14.4 | 2044 | 84 | 89 | 4.6 | 52 / 10 / 60 / 9 / 84 | 20 | 0 |
+| balance 2, thresholds 2 | 14.4 | 2044 | 84 | 91 | 4.5 | the same | 9 | 280 |
+| balance 3 | 15.0 | 1344 | 61 | 16 | 4.6 | 44 / 1 / 42 / 3 / 49 | 20 | 0 |
+| balance 4 | 15.4 | 999 | 48 | 0 | 3.9 | 43 / 10 / 48 / 18 / 48 | 20 | 0 |
+| balance 5 | 15.0 | 1341 | 48 | 0 | 4.5 | 43 / 1 / 42 / 3 / 48 | 20 | 0 |
+| all three inputs | 15.9 | 456 | 58 | 8 | 4.8 | 42 / 14 / 48 / 2 / 58 | 5 | 167 |
+| terrain 3 + balance 4 + inputs + thresholds 2 | 16.3 | 584 | 48 | 0 | 4.2 | 35 / 18 / 36 / 6 / 48 | 1 | 417 |
+
+- With every default the output is byte-identical to upstream. No new warnings in any run.
+- Terrain 3 found a river in 6338 of 13815 converted locations (11778 of 28573 on the whole map) and a lake shore beside 891.
+- Terrain alone makes the patchwork slightly worse: its values are bigger on both ends. The balancing choices are the ones
+  that even it out. Balance 4 comes closest to every wish: nothing above 48, a third of the near-zero locations, half the spread.
+- **Holy cities.** The thresholds in `holy_sites.txt` (45 and 50) were set for upstream's weighed value. The inputs lower the
+  big capitals that reach them (Rome 71.5 → 45.3), so only 5 holy cities are left. With thresholds 2 and a cap of 43, hardly
+  any place can reach 45. Lower the thresholds in `holy_sites.txt` with these choices.
+- Camerino stays low with balance 3 and 5, because CK3 left it far below its area's mean. `empty_baronies` lifts such places.
+
+**Code.**
+- `Configuration`: `TERRAINDEV`, `DEVBALANCE`, `DEVTHRESHOLDS`, `developmentInputs`.
+- `mappers::DevWeightsMapper`: the three new keys and the `DevInputs` curves. New `mappers::DevTerrainMapper` and
+  `mappers::DevBalanceMapper` for the two new files.
+- `EU5::DevelopmentBalance` (new, pure): `smooth`, `vanillaBased`, `applyFloor`, `capAndShare`.
+- `DevelopmentManager::getLandTerms()`, `overrideLandTerms()` and `getTerrainDifference()`.
+- `LocationManager::setDevelopmentInputs()` and `setDevelopmentOverrides()`.
+- `EU5::PngRowReader` (new, split out of `LocationMapLoader`): streams any PNG row by row.
+- `LocationMapLoader::loadImages()` reads `rivers.png` alongside. Fixed on the way: a false "inflate is stuck" error when a row
+  ended exactly where a data chunk did. EU5's `rivers.png` hit it; `locations.png` happened not to.
+- `LocationTemplateLoader::getHarborSuitability()`; `DefaultMapParser` reads `rivers`.
+- `EU5World::prepareDevelopment()` and `loadLocationMap()`.
+- Tests in `DevelopmentBalanceTests.cpp`, `DevTerrainMapperTests.cpp`, `DevBalanceMapperTests.cpp`, `DevWeightsMapperTests.cpp`,
+  `DevelopmentManagerTests.cpp`, `LocationMapLoaderTests.cpp` (a rivers picture, the row reader, a PNG cut into 1-byte chunks)
+  and `ConfigurationTests.cpp`.
+
 ---
 
 ## New and changed files
@@ -677,6 +815,10 @@ guelphs_ghibellines_situation = "1"
 discoveredBy = "1"   # upstream key; the fork adds choices 3-6
 celestial_emperor = "1"   # upstream key; the fork adds choices 5-7
 middle_kingdom_members = "1"
+terrain_development = "1"
+development_balance = "1"
+development_inputs = { }   # tick boxes: any of "size" "empty_baronies" "buildings"
+development_thresholds = "1"
 ```
 
 **New data files** (`configurables/`):
@@ -687,8 +829,13 @@ middle_kingdom_members = "1"
 | `holy_sites.txt` | `holy_sites` = 2 or 3 | Importance, holy cities, `keep_gods`, location fixes, type rules, buildings. |
 | `guelphs_ghibellines.txt` | `guelphs_ghibellines = 4` | Threshold and the weight of each tie to the emperor or the Pope. |
 | `discovery_range.txt` | `discoveredBy` = 5 or 6 | How many area steps a country sees around its own, by rank (county 1, duchy 2, kingdom 3, empire 4). |
+| `dev_terrain.txt` | `terrain_development` = 2 or 3 | Development values for vegetation, climate, topography, coast, river sizes and lake shores; the rivers.png width to river size mapping. |
+| `dev_balance.txt` | `development_balance` = 2-5 | `own_share`, `deviation_factor`, `floor`, `cap`. |
 
-**Changed data files:** `vassal_splitoff.txt` has a new key, `count_min_counties = 2`, read only by `split_vassals = 6`.
+**Changed data files:**
+- `vassal_splitoff.txt` has a new key, `count_min_counties = 2`, read only by `split_vassals = 6`.
+- `dev_weights.txt` has three new keys, `dev_from_size_root = 4.25`, `dev_from_building_root = 2.25` and
+  `empty_barony_share = 0.5`, used only for the `development_inputs` boxes that are ticked.
 
 **Launcher files:** `fronter-options.txt` (the options) and every `options_l_*.yml` (their texts and tooltips; English in
 all languages for now).
@@ -707,6 +854,7 @@ Newest first. Every change was tested with the unit tests and a full conversion 
 
 | Commit | Change | Kind |
 |---|---|---|
+| (2026-12-22) "Development" | Development: `terrain_development`, `development_balance`, `development_inputs`, `development_thresholds` | Options |
 | `cbac99b` | Who takes the Mandate of Heaven and who is in the Middle Kingdom: `celestial_emperor` 5-7, `middle_kingdom_members` | Options |
 | `a54e88f` | What countries know of the world: `discoveredBy` 3-6 | Option (new choices) |
 | `458a693` | Who joins the Guelphs and Ghibellines: `guelphs_ghibellines`, `guelphs_ghibellines_situation` | Options |

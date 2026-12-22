@@ -1,0 +1,44 @@
+# Evening out converted development: CK3 piles a county's development into its holding barony and leaves the other baronies near 0,
+# so the converted map is a patchwork (Herat 54 beside Karokh 0, Spoleto 52 beside Camerino 2) where vanilla's is a heat map.
+#
+# Read by the launcher option development_balance (fork, plan 10), only when it is 2-5:
+#   1 As now (default): this file isn't read.
+#   2 Smooth: each converted location = own_share x its CK3 value + (1 - own_share) x the mean of its EU5 province. Province totals
+#     stay the same.
+#   3 Vanilla-based: vanilla's value + deviation_factor x (its CK3 value - the mean CK3 value of its EU5 area). Vanilla's level and
+#     shape come back (its regional base: Italy 25, France 20...), CK3 moves each location up or down from there.
+#   4 Smooth + floor + cap: 2, then at least floor x vanilla's value, then no location above cap; what's cut off goes to the lowest
+#     locations of the same EU5 area, lowest first, never above the cap.
+#   5 Vanilla-based + cap: 3, then the cap as in 4.
+# "Value" here is the location's geographic development (what the converter writes as region + area + province + location terms).
+# The cap is on the land value: that plus base, vegetation, climate, topography and coast (and rivers with terrain_development 3);
+# roads (+2) and town (+2) or city (+5) rank come on top in game.
+#
+# Town ranks, holy cities and the Mandate (celestial_emperor 7) keep looking at CK3's own value unless development_thresholds = 2.
+# Then they see the balanced value: with a cap of 43, holy cities need lower thresholds in holy_sites.txt (45 and 50 there).
+#
+# Measured on the Leszek 1172 save (final development before roads; vanilla on the same locations: mean 15.1, 903 at 1 or below,
+# max 39, spread inside an EU5 province 1.7):
+#   1 as now          mean 15.0, 3408 at 1 or below, max 102, spread 8.0
+#   2 smooth          mean 14.4, 2044, max 84, spread 4.6
+#   3 vanilla-based   mean 15.0, 1344, max 61, spread 4.6
+#   4 smooth + cap    mean 15.4,  999, max 48, spread 3.9
+#   5 vanilla + cap   mean 15.0, 1341, max 48, spread 4.5
+#
+# Format: key = number, one each. Missing keys keep the defaults below.
+
+# Share of a location's own CK3 value in choices 2 and 4 (0-1). 1 = no change, 0 = every location of a province the same.
+# Simulated on the Leszek 1172 save: 0.5 cut the spread inside a province from 6.2 to 3.7 (vanilla 1.7), 0.3 to 2.7.
+own_share = 0.5
+
+# How much of CK3's deviation from its area's mean moves vanilla's value in choices 3 and 5 (0 or more). 0 = vanilla's map.
+# Simulated: 0.5 gave mean 15.2 and spread 3.8, 1 gave 15.5 and 6.4 (as patchy as now).
+deviation_factor = 0.5
+
+# Choice 4: no converted location below this share of vanilla's own value for it (0-1). 0.6 left 369 locations at 1 or below
+# instead of 3345 in the simulation.
+floor = 0.6
+
+# Choices 4 and 5: the highest land value a converted location may have. Vanilla's highest anywhere is 48 with its rank and roads;
+# 43 + a city's 5 = 48, so a converted city won't outshine vanilla's best. 1000 = no cap.
+cap = 43

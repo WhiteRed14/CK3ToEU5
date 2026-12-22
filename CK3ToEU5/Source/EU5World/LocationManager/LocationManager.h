@@ -81,7 +81,22 @@ class LocationManager
 		 const DefaultMapParser& defaultMap);
 	void importDevelopment(const mappers::DevWeightsMapper& devWeightsMapper, DevelopmentManager& developmentManager, const RegionManager& regionManager);
 	// How developed CK3 left the location: its baronies' holdings, sizes and buildings, and its county's prosperity.
+	// Fork: with development_inputs set (setDevelopmentInputs), the ticked inputs use their curves.
 	[[nodiscard]] double weighDevelopment(const std::string& location, const mappers::DevWeightsMapper& devWeightsMapper) const;
+
+	// Fork (plan 10, development_inputs). Call before importTowns. With "empty_baronies" this also measures every county's holding
+	// baronies (countyHoldingMeans): each barony with a holding once, however many locations it covers.
+	void setDevelopmentInputs(const mappers::DevInputs& inputs, const mappers::DevWeightsMapper& devWeightsMapper);
+	// Fork (plan 10, terrain_development, development_balance, development_thresholds): what importDevelopment writes for a location
+	// (written: its geographic development, region + area + province + location terms), and what importTowns, the holy cities and
+	// the Mandate look at (thresholds, kept with Location::setDevelopment). A location in neither map keeps weighDevelopment's value
+	// for both, as before. Call before importTowns.
+	void setDevelopmentOverrides(const std::map<std::string, double>& written, const std::map<std::string, double>& thresholds)
+	{
+		writtenDevelopments = written;
+		thresholdDevelopments = thresholds;
+	}
+	[[nodiscard]] const auto& getSourceProvinces() const { return sourceProvinces; } // location -> its CK3 baronies
 
 	[[nodiscard]] const auto& getLocations() const { return locations; }
 	[[nodiscard]] std::set<std::string> getLocationNames() const;
@@ -126,6 +141,12 @@ class LocationManager
 	std::map<std::string, std::shared_ptr<Location>> locations;
 	std::map<std::string, std::shared_ptr<CK3::Title>> sourceCounties;						// location -> the county that took it
 	std::map<std::string, std::vector<std::shared_ptr<CK3::Province>>> sourceProvinces; // location -> baronies of its owner there
+
+	// Fork (plan 10).
+	mappers::DevInputs devInputs;								  // development_inputs; none ticked: today's formula
+	std::map<std::string, double> countyHoldingMeans;	  // CK3 county -> mean development of its baronies with a holding
+	std::map<std::string, double> writtenDevelopments;	  // location -> geographic development importDevelopment writes
+	std::map<std::string, double> thresholdDevelopments; // location -> development town ranks and holy cities look at
 };
 } // namespace EU5
 
