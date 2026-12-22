@@ -665,7 +665,7 @@ tributaries); K at war with X stay out.`
 - Tests in `CK3SituationTests.cpp`, `DiplomacyManagerTests.cpp` and `ConfigurationTests.cpp`.
 
 ### Development (`terrain_development`, `development_balance`, `development_inputs`, `development_thresholds`)
-*Commit "Development" (2026-12-22).*
+*Commit `253a0b9`.*
 
 **Upstream.** With `development = 1` (import, the default) each converted location's development is weighed from its CK3
 baronies (`configurables/dev_weights.txt`, `LocationManager::weighDevelopment`). That value replaces vanilla's region, area and
@@ -854,7 +854,7 @@ Newest first. Every change was tested with the unit tests and a full conversion 
 
 | Commit | Change | Kind |
 |---|---|---|
-| (2026-12-22) "Development" | Development: `terrain_development`, `development_balance`, `development_inputs`, `development_thresholds` | Options |
+| `253a0b9` | Development: `terrain_development`, `development_balance`, `development_inputs`, `development_thresholds` | Options |
 | `cbac99b` | Who takes the Mandate of Heaven and who is in the Middle Kingdom: `celestial_emperor` 5-7, `middle_kingdom_members` | Options |
 | `a54e88f` | What countries know of the world: `discoveredBy` 3-6 | Option (new choices) |
 | `458a693` | Who joins the Guelphs and Ghibellines: `guelphs_ghibellines`, `guelphs_ghibellines_situation` | Options |
