@@ -1,0 +1,353 @@
+# CK3ToEU5: what this fork changes
+
+This is a personal fork of the CK3 to EU5 converter
+([ParadoxGameConverters/CK3ToEU5](https://github.com/ParadoxGameConverters/CK3ToEU5)), kept at
+[WhiteRed14/CK3ToEU5](https://github.com/WhiteRed14/CK3ToEU5). This file explains every way it differs from the original,
+for anyone who knows the original converter. For the converter in general, see [README.md](README.md) and the
+[converter's wiki page](https://ck3.paradoxwikis.com/CK3_To_EU5_Converter).
+
+- **Based on upstream commit:** `e072223` ("Crystal ball-ing the eu5 version.")
+- **Fork changes:** listed in the [changelog](#changelog) below.
+- **Tests:** 577 unit tests, all passing (upstream had 532 at the base commit).
+
+## Contents
+- [Principles](#principles)
+- [Summary](#summary)
+- [Changes that are always on](#changes-that-are-always-on)
+  - [In-game cultures named like an EU5 culture become that culture](#in-game-cultures-named-like-an-eu5-culture-become-that-culture)
+  - [Cadet houses merge into their dynasty's main house](#cadet-houses-merge-into-their-dynastys-main-house)
+  - [New cultures get the culture groups of all their ancestors](#new-cultures-get-the-culture-groups-of-all-their-ancestors)
+  - [Rulers are placed before consorts and heirs](#rulers-are-placed-before-consorts-and-heirs)
+- [New launcher options](#new-launcher-options)
+  - [Towns and cities (`town_ranks`)](#towns-and-cities-town_ranks)
+  - [Country culture (`country_culture`)](#country-culture-country_culture)
+  - [Country religion (`country_religion`)](#country-religion-country_religion)
+  - [Holy sites (`holy_sites`, `holy_site_cities`, `holy_site_buildings`)](#holy-sites-holy_sites-holy_site_cities-holy_site_buildings)
+- [New and changed files](#new-and-changed-files)
+- [Building and testing](#building-and-testing)
+- [Changelog](#changelog)
+
+## Principles
+- **New behaviour is a launcher option.** Most fork changes are choices in the launcher (Fronter). Each option's default
+  keeps the original converter's behaviour, so a conversion with all defaults matches upstream's apart from the four
+  changes that are always on. The exception is `holy_site_cities` and `holy_site_buildings`, whose defaults only take
+  effect when `holy_sites` is switched on, which it is not by default.
+- **Tuning lives in data files.** Thresholds, lists and matching rules are in `configurables/` files (in a release; in
+  the source tree, `CK3ToEU5/Data_Files/configurables/`) with comments explaining each rule. Players can change them
+  without rebuilding.
+- **Measured on a real save.** Every change was checked with the unit tests and a full conversion of a test save: an
+  1140 Holy Roman Empire playthrough (a later 1169 save of it for the holy sites). The numbers below come from that save.
+- **Personal.** Nothing here has been sent upstream.
+
+## Summary
+
+| Change | Kind | Launcher option (configuration key) | Default |
+|---|---|---|---|
+| In-game cultures named like an EU5 culture become it | Always on | none | n/a |
+| Cadet houses merge into the dynasty's main house | Always on | none | n/a |
+| New cultures get all their ancestors' culture groups | Always on | none | n/a |
+| Rulers placed before consorts and heirs | Always on (bug fix) | none | n/a |
+| How towns and cities are chosen | Option | `town_ranks` = 1-4 | 1, by the rank rules (as upstream) |
+| Whose culture a country takes | Option | `country_culture` = 1-3 | 1, the ruler's (as upstream) |
+| Whose faith a country takes | Option | `country_religion` = 1-3 | 1, the ruler's (as upstream) |
+| CK3 holy sites converted | Option | `holy_sites` = 1-3 | 1, EU5's own only (as upstream) |
+| Holy sites also made holy cities | Option | `holy_site_cities` = 1-3 | 2, eminent sites in developed cities |
+| Great buildings made lesser holy sites | Option | `holy_site_buildings` = 1-3 | 2, grand cathedrals and famous buildings |
+
+---
+
+## Changes that are always on
+
+These four came before the fork's rule that every change is an option. They have no launcher setting.
+
+### In-game cultures named like an EU5 culture become that culture
+*Commit `f65e141`.*
+
+**Upstream.** A CK3 culture becomes an EU5 culture only through the culture map's rules (`culture_map*.txt`), which match
+CK3 culture keys case-sensitively. Cultures made during a playthrough (divergent or hybrid cultures) have no key, only the
+display name the player gave them, so the rules rarely match them, and each becomes a newly generated EU5 culture
+(`ck3_<name>`), even when EU5 has a culture of exactly that name.
+
+**Fork.** When no rule matches an in-game culture, the converter looks for an EU5 culture of the same name. It turns the
+culture's English name (or else the name in the save) into a key (`Silesian` → `silesian`) and takes that EU5 culture, or
+`<key>_culture` if EU5 uses that form. Examples from the test save: Silesian, Ruthenian, Burgundian, Uzbek.
+- Rules still come first, so a hand-written rule always wins.
+- Only in-game cultures are matched by name. Base CK3 cultures are left to the rules, because the same key can mean
+  different peoples in the two games (CK3's Caucasian `avar` is not EU5's `avar_culture`).
+- The same lookup is used when searching for a culture's parent in EU5.
+- The log says `CK3 culture X is EU5's x, by name.` for each match. A line `CK3 culture X becomes ck3_x` with a
+  capitalized X marks an in-game culture that neither a rule nor its name caught.
+
+**Result on the test save.** 11 cultures matched by name; generated cultures went from 103 to 92. Matching by EU5's
+English display names instead of keys found only some of these, so keys were kept.
+
+**Code.** `EU5::CultureManager::findNamesake()`, used by `findCulture()` and `findParentCulture()`
+(`Source/EU5World/CultureManager/EU5CultureManager.cpp`). Tests in `CultureManagerTests.cpp`.
+
+### Cadet houses merge into their dynasty's main house
+*Commit `25665f7`.*
+
+**Upstream.** Every CK3 house becomes its own EU5 dynasty, so a dynasty with many cadet branches becomes many unrelated
+EU5 dynasties (Piast-Opava, Piast-Silesia and so on, apart from Piast).
+
+**Fork.** EU5 dynasties have no field for cadet branches (vanilla dynasties have only a name, home, name lists and name
+type), so members of a cadet house are now written as members of their dynasty's main house. The branch names are lost.
+- The main house is the dynasty's only house without a parent house (`parent_dynasty_house` in the save; only branches
+  founded during play have one). Dynasties from history can also have several historical cadet houses without a parent,
+  such as `house_piast_silesia`; then the main house is the one with the dynasty's own ID (Piast: dynasty 1590, house
+  1590).
+- If the main house has no readable name, members keep their own house.
+- The dynasty's home is the capital of the country of its first converted member, but the main house's head takes
+  precedence: Piast's home is Poznań, because the head of house Piast rules Poland from there.
+
+**Result on the test save.** EU5 dynasties written went from 2446 to 1704. Piast went from 117 separate dynasties to one
+(1259 characters). Hyphenated dynasty names went from 343 to 13. Every one of the 312 dynasties with several root houses
+had a house with the dynasty's ID; 3 of 26003 dynasties had no usable main house and are not merged.
+
+**Code.** CK3 side: `CK3::House::getParentHouseID()`, `CK3::Dynasty::getMainHouse()`, and
+`DynastyManager::linkMainHouses()` (`Source/CK3World/DynastyManager/`). EU5 side: `CharacterManager::importDynasty()`
+(`Source/EU5World/CharacterManager/`). Tests in `CK3DynastyTests.cpp` and `CharacterManagerTests.cpp`.
+
+### New cultures get the culture groups of all their ancestors
+*Commit `09a5e5f`.*
+
+**Upstream.** A newly generated EU5 culture takes its culture groups from its CK3 heritage only
+(`configurables/cultureGroups_map.txt`), or from its first mapped parent culture when the heritage has no groups. A
+hybrid culture therefore belongs to only one side of its family.
+
+**Fork.** A generated culture takes the groups of its heritage *and* of all its parents:
+- a parent that maps to an EU5 culture (by rule or by name) brings that culture's groups;
+- a parent that is itself an in-game culture brings its own heritage's groups and, recursively, its parents' groups.
+
+Groups are not repeated and are sorted from the smallest group (fewest EU5 cultures) to the largest, keeping their order
+on ties. The first group still decides language and look when the culture has no parent to copy them from.
+
+**Result on the test save.** 39 of 93 generated cultures gained groups and none lost any; groups per culture went from
+1.41 to 2.09 on average (at most 5). Dano-Polish: `slavic` → `polish, scandinavian, slavic`. Anglo-Nordic: `british` →
+`british, scandinavian`.
+
+**Code.** `CultureManager::gatherCultureGroups()` and `collectCultureGroups()`
+(`Source/EU5World/CultureManager/EU5CultureManager.cpp`). Tests in `CultureManagerTests.cpp`.
+
+### Rulers are placed before consorts and heirs
+*Commit `5875135`. A bug fix.*
+
+**Upstream.** A character is created once, by the first country that brings them along; that country's capital becomes
+their birthplace, their culture is matched there, and their dynasty's home is set there. Countries were handled in tag
+order, each bringing its ruler, consort and heir together. A ruler who was also another country's heir could therefore be
+created as that other country's heir: in the test save, the Polish king was created as Brittany's heir, born in Vannes,
+and the whole Piast dynasty got Vannes as its home.
+
+**Fork.** All rulers are created first (the rulers of primary titles before the rest), and consorts and heirs only after
+all rulers.
+
+**Result on the test save.** Living rulers born outside their own capital went from 15 to 0.
+
+**Code.** `CharacterManager::importRulers()`, now split into `importRuler()` and `importConsortAndHeir()`
+(`Source/EU5World/CharacterManager/`). Tests in `CharacterManagerTests.cpp`.
+
+---
+
+## New launcher options
+
+Each option appears in the launcher with a tooltip per choice (English in every language for now) and is written into
+`configuration.txt` under the key shown.
+
+### Towns and cities (`town_ranks`)
+*Commit `e07e7ce`.*
+
+**Why.** CK3's county and duchy capitals are mostly castle baronies. Upstream's `location_rank_map.txt` lets a castle be a
+town only in a county with prosperity 60 or more, and never a city. The number of towns and cities is capped at what EU5
+itself has in the converted land, and the places are handed out by: realm capitals first, then the wanted rank, then
+prosperity, then building levels. So Kraków and Prague, among the most developed places in the world (top 0.1%), stayed
+villages.
+
+**The choices.** In every case the cap stays EU5's own number of towns and cities in the converted land, and every
+realm's capital is at least a town.
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| **1** (default) | By the rank rules | As upstream. |
+| 2 | By the rank rules, most developed first | `location_rank_map.txt` decides which places may be towns or cities; the most developed of them get the places. Cities go by development only; towns go to capitals first, then by development. Castles still can't be cities. |
+| 3 | As above, and the biggest castles may be cities | As 2, and `location_rank_map_big_castles.txt` is read before the normal rules: any holding with 45+ building levels in a county with 60+ prosperity may be a city. |
+| 4 | By development alone | The most developed places become the cities and the next ones the towns, whatever their holding. Big castle capitals become cities; city holdings rarely make it. |
+
+**Result on the test save** (Kraków, Prague, Wrocław; and how many of the 50 most developed places stay rural):
+
+| Value | Kraków / Prague / Wrocław | Rural among the top 50 |
+|---|---|---|
+| 1 | village / village / village | 40 |
+| 2 | town / town / village | 31 |
+| 3 | city / city / village | 31 |
+| 4 | city / city / city | 0 |
+
+For reference, building levels with districts: castles median 20, 99th percentile 55, highest 75; city holdings 99th
+percentile 41, highest 44. The original rank map's thresholds were written for 20-40 levels.
+
+**Files.** `configurables/location_rank_map_big_castles.txt` (new, choice 3). Code: `LocationManager` (including
+`allotRanksByDevelopment()` and `weighDevelopment()`, the latter shared with the development import), `EU5World`,
+`Configuration`.
+
+### Country culture (`country_culture`)
+*Commit `edc2223`.*
+
+**Why.** A country always took its ruler's culture. When one dynasty rules far and wide, that gives odd results: in the
+test save, rulers of the Polish/Silesian Piast family made Aragon, Bulgaria and the Papal State Polish or Silesian.
+
+**The choices.**
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| **1** (default) | The ruler's | As upstream. |
+| 2 | Most of the people's | The culture most of the country's people hold, counting the pops of all its locations. |
+| 3 | The ruler's, if a quarter of the people share it | The ruler's culture if at least 25% of the people hold it, else as 2. |
+
+**Details.**
+- People are counted by the **CK3 culture** their pops came from, not by EU5 culture. The Regional culture map splits one
+  CK3 culture over several EU5 ones; counted by EU5 culture, China's Han ruler lost to his own Han subjects of another
+  region (6 such false changes on the test save).
+- Pops of the ruler's CK3 or EU5 culture count as the ruler's. With `cultures = 3` (vanilla pops), pops count by their EU5
+  culture.
+- The ruler keeps their own culture, and accepted cultures are not changed.
+- The log reports `N countries took their people's culture over their ruler's`, with a Debug line per country.
+
+**Result on the test save** (Regional cultures, 642 countries): choice 2 changes 246 countries, choice 3 changes 220.
+Choice 1 gives byte-identical output to upstream.
+
+**Code.** `CountryManager::pickCountryCulture()` and `pickByPeople()` (both tested without a world),
+`CountryManager::rulerShare()`, `Location::getSourceCulture()` (set in `LocationManager::importPops()`), `Configuration`.
+
+### Country religion (`country_religion`)
+*Commit `58a3a4a`.*
+
+**Why.** The same problem for faith: a country always took its ruler's faith, however few of its people shared it.
+
+**The choices.** The same three as for culture, with the same 25%:
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| **1** (default) | The ruler's | As upstream. |
+| 2 | Most of the people's | The faith most of the country's people hold, counting the pops of all its locations. |
+| 3 | The ruler's, if a quarter of the people share it | The ruler's faith if at least 25% of the people hold it, else as 2. |
+
+**Details.** Faiths are counted by EU5 religion (religions have no regional split). The ruler keeps their own faith, and
+the ruler's culture is still matched using the ruler's own faith.
+
+**Result on the test save** (642 countries): choice 2 changes 145 countries, choice 3 changes 123. For example, 29 dukes of
+the Bosnian Church ruling Catholic lands of the Holy Roman Empire make their countries Catholic; Leon and Badajoz take an
+in-game faith (`ck3_dynamic_faith_115`). Countries with a religious school went from 87 to 81. No new warnings. Defaults
+give byte-identical output.
+
+**Code.** `CountryManager::pickByPeople()` and `rulerShare()`, `EU5World`, `Configuration`.
+
+### Holy sites (`holy_sites`, `holy_site_cities`, `holy_site_buildings`)
+*Commit `db847d1`.*
+
+**Upstream.** CK3's holy sites are not converted. EU5 keeps its own holy sites, even for faiths founded or reformed
+during play, and holy sites founded in game are lost.
+
+**Fork.** CK3's holy sites can become EU5 holy sites. An EU5 holy site is a location with a type, an importance (1-5) and
+the religions that revere it. One CK3 holy site becomes one EU5 holy site per type and importance among the religions
+that revere it: Jerusalem is a Christian holy site for Christians, an Islamic one for Muslims and a temple for Jews. The
+rules are in `configurables/holy_sites.txt`:
+- **Importance:** 2 for an ordinary holy site, 3 if the faith holds it eminent in CK3, plus 1 for each relic threshold
+  passed (total relic rarity 5 and 10; common 1, masterwork 2, famed 3, illustrious 4). Always between 1 and 5.
+- **Type:** chosen per religion by rules (CK3 holy site type, EU5 religion, EU5 religion group; first match wins), for
+  example `christian_holy_site`, `orthodox_church_holy_site`, `islam_holy_site`, `temple`, `shrine`, `mountain`.
+- **Shared episcopal sees** and **location fixes**, for places whose barony maps to the wrong EU5 location. For example
+  the Vatican barony maps onto Bracciano, so Rome's holy site is moved to Rome.
+
+#### `holy_sites`: what becomes of CK3's holy sites
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| **1** (default) | EU5's own | As upstream: nothing is written. |
+| 2 | Add CK3's to EU5's | EU5 keeps its holy sites. CK3's are added for each religion that reveres them, except where EU5 already has a holy site of that religion in that location. |
+| 3 | CK3's replace EU5's | For every religion CK3 gives holy sites to, EU5's holy sites lose that religion (and changed vanilla files are written under their own names). Religions CK3 doesn't know (in the Americas, say) keep EU5's sites. Sites tied to a Hindu god or avatar stay while `keep_gods = yes` in `holy_sites.txt`, because without them Hindu countries can't reach their gods. |
+
+#### `holy_site_cities`: which holy sites are also holy cities
+Only matters when `holy_sites` is 2 or 3. EU5 makes some great holy places two holy sites at once, such as Varanasi, a
+temple and a holy city. A converted holy site whose location becomes a city (or megalopolis) can also become a "city" holy
+site of the same religions and importance, named "<Location> Holy City" (translated in `holy_sites.txt`).
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| 1 | None | Holy sites keep their single type. |
+| **2** (default) | Eminent holy sites | An eminent holy site in a city with development 45+ also becomes a holy city. |
+| 3 | Eminent, and well-developed others | As 2, and any other holy site in a city with development 50+. |
+
+Development here is what CK3 left there, as the development import weighs it, before EU5 adds terrain, rivers and the
+like. It is not the value written in the output's `14_development.txt`, which holds per-location adjustments. Converted
+cities on the test save: 10th percentile 37, median 45, 90th percentile 62.
+
+#### `holy_site_buildings`: lesser holy sites from great buildings
+Only matters when `holy_sites` is 2 or 3. Cathedrals and their like become lesser holy sites (importance 1 or 2, as EU5's
+own cathedrals are) of the faith of the county they stand in. A building is skipped if that faith's religion group
+doesn't fit the building, or if that religion already has a holy site there.
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| 1 | None | Only CK3's holy sites are converted. |
+| **2** (default) | Great buildings | The grand cathedral great project (`great_project_cathedral_01` gives importance 1, `_02` and `_03` give 2) and about 70 famous religious special buildings (Notre-Dame, Hagia Sophia, the Friday Mosque, Angkor Wat, the Shaolin Monastery...), each with the religion groups it fits. |
+| 3 | Great buildings and top temples | As 2, and every temple holding built up to its top level (`temple_04`, `temple_citadel_04`) also makes an importance 1 holy site, for any faith. |
+
+Grand cathedrals are usually marked `disabled=yes` in saves. That only means their holder isn't a bishop, so the CK3 bonus
+is off; the building still stands and is converted.
+
+**Result on the 1169 test save.** 242 CK3 holy sites became 277 EU5 holy site definitions and 16 holy cities (choice 2 of
+`holy_site_cities`), or 30 holy cities with choice 3. Replace (`holy_sites = 3`) gave 306 definitions and 18 holy cities and
+rewrote 13 vanilla files. `holy_site_buildings` added 53 sites with choice 2 and 131 more with choice 3.
+
+**Code.** CK3 side: `CK3::HolySite` (from the save's `religion={ holy_sites }`) and the faith's `holy_sites` and
+`eminent_holy_sites` (`Source/CK3World/ReligionManager/`). Rules: `mappers::HolySiteMapper`
+(`Source/Mappers/HolySiteMapper/`). EU5's own holy sites: `EU5::HolySiteLoader`
+(`Source/EU5World/Loaders/HolySiteLoader/`). Conversion: `EU5::HolySiteManager` (`Source/EU5World/HolySiteManager/`).
+Output: `OUT::exportHolySites` (`Source/Output/outHolySites/`). Tests in `HolySiteMapperTests.cpp`,
+`HolySiteManagerTests.cpp`, `CK3ReligionTests.cpp` and `ConfigurationTests.cpp`.
+
+---
+
+## New and changed files
+
+**Configuration keys** (in `configuration.txt`, written by the launcher; defaults as in `configuration-example.txt`):
+```
+town_ranks = "1"
+country_culture = "1"
+country_religion = "1"
+holy_sites = "1"
+holy_site_cities = "2"
+holy_site_buildings = "2"
+```
+
+**New data files** (`configurables/`):
+
+| File | Read by | Contents |
+|---|---|---|
+| `location_rank_map_big_castles.txt` | `town_ranks = 3` | Extra rank rules read before `location_rank_map.txt`: big castles may be cities. |
+| `holy_sites.txt` | `holy_sites` = 2 or 3 | Importance, holy cities, `keep_gods`, location fixes, type rules, buildings. |
+
+**Launcher files:** `fronter-options.txt` (the options) and every `options_l_*.yml` (their texts and tooltips; English in
+all languages for now).
+
+## Building and testing
+As for upstream (see [README.md](README.md)); on Windows, with Visual Studio 2022 and its C++ workload (toolset v143):
+```
+git submodule update --init --recursive
+MSBuild.exe -m -p:Configuration=Release CK3ToEU5.sln
+```
+The converter goes to `Release\CK3ToEU5\` and the launcher to `Release\ConverterFrontend.exe`. To run the tests, run
+`CK3ToEU5Tests.exe` from inside `Release-Tests\`.
+
+## Changelog
+Newest first. Every change was tested with the unit tests and a full conversion of the test save.
+
+| Commit | Change | Kind |
+|---|---|---|
+| `db847d1` | Holy site conversion: `holy_sites`, `holy_site_cities`, `holy_site_buildings` | Options |
+| `58a3a4a` | Whose faith a country takes: `country_religion` | Option |
+| `edc2223` | Whose culture a country takes: `country_culture` | Option |
+| `e07e7ce` | How towns and cities are chosen: `town_ranks` | Option |
+| `5875135` | Rulers placed before consorts and heirs | Always on (bug fix) |
+| `09a5e5f` | New cultures get all their ancestors' culture groups | Always on |
+| `25665f7` | Cadet houses merge into their dynasty's main house | Always on |
+| `f65e141` | In-game cultures named like an EU5 culture become that culture | Always on |

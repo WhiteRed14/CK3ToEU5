@@ -1,6 +1,8 @@
 # CK3ToEU5
 ## Converts Crusader Kings 3 saves into Europa Universalis 5 mods
 
+> **This is a personal fork.** See [README_FORK.md](README_FORK.md) for everything it changes compared to the original converter.
+
 This converter is documented on the [Crusader Kings III wiki](https://ck3.paradoxwikis.com/CK3_To_EU5_Converter). 
 For troubleshooting, bugreporting, or to help with development, please visit the official [Converter thread](https://forum.paradoxplaza.com/forum/threads/ck3-to-eu5-converter-thread.1866691/) on the Paradox Interactive forums. 
 
