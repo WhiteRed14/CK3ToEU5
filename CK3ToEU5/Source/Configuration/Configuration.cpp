@@ -391,6 +391,55 @@ void Configuration::registerKeys()
 			factors += " " + factor;
 		Log(LogLevel::Info) << "population_factors:" << (factors.empty() ? " none" : factors);
 	});
+	// Fork (plan 8): uncolonize 1-5, uncolonize_governments 1-2, uncolonize_pops 1-2.
+	registerKeyword("uncolonize", [this](std::istream& theStream) {
+		const auto valueString = commonItems::getString(theStream);
+		try
+		{
+			const auto value = std::stoi(valueString);
+			if (value >= static_cast<int>(UNCOLONIZE::None) && value <= static_cast<int>(UNCOLONIZE::VanillaEmpty))
+				configBlock.uncolonize = static_cast<UNCOLONIZE>(value);
+			else
+				Log(LogLevel::Warning) << "uncolonize option " << valueString << " is unknown, defaulting to none.";
+		}
+		catch (const std::exception&)
+		{
+			Log(LogLevel::Warning) << "uncolonize option " << valueString << " is garbage, defaulting to none.";
+		}
+		Log(LogLevel::Info) << "uncolonize: " << static_cast<int>(configBlock.uncolonize);
+	});
+	registerKeyword("uncolonize_governments", [this](std::istream& theStream) {
+		const auto valueString = commonItems::getString(theStream);
+		try
+		{
+			const auto value = std::stoi(valueString);
+			if (value >= static_cast<int>(UNCOLONIZEGOVERNMENTS::TribesAndHordes) && value <= static_cast<int>(UNCOLONIZEGOVERNMENTS::AnyForVanillaEmpty))
+				configBlock.uncolonizeGovernments = static_cast<UNCOLONIZEGOVERNMENTS>(value);
+			else
+				Log(LogLevel::Warning) << "uncolonize_governments option " << valueString << " is unknown, defaulting to tribes and hordes.";
+		}
+		catch (const std::exception&)
+		{
+			Log(LogLevel::Warning) << "uncolonize_governments option " << valueString << " is garbage, defaulting to tribes and hordes.";
+		}
+		Log(LogLevel::Info) << "uncolonize_governments: " << static_cast<int>(configBlock.uncolonizeGovernments);
+	});
+	registerKeyword("uncolonize_pops", [this](std::istream& theStream) {
+		const auto valueString = commonItems::getString(theStream);
+		try
+		{
+			const auto value = std::stoi(valueString);
+			if (value >= static_cast<int>(UNCOLONIZEPOPS::PopCountries) && value <= static_cast<int>(UNCOLONIZEPOPS::Unowned))
+				configBlock.uncolonizePops = static_cast<UNCOLONIZEPOPS>(value);
+			else
+				Log(LogLevel::Warning) << "uncolonize_pops option " << valueString << " is unknown, defaulting to pop countries.";
+		}
+		catch (const std::exception&)
+		{
+			Log(LogLevel::Warning) << "uncolonize_pops option " << valueString << " is garbage, defaulting to pop countries.";
+		}
+		Log(LogLevel::Info) << "uncolonize_pops: " << static_cast<int>(configBlock.uncolonizePops);
+	});
 	// Fork (plan 9): republics_theocracies 1-4, its scope 1-4 and ties 1-3, and the tick boxes for kinds and barony limits.
 	registerKeyword("republics_theocracies", [this](std::istream& theStream) {
 		const auto valueString = commonItems::getString(theStream);

@@ -13,10 +13,14 @@ namespace OUT
 // 10_countries.txt: who owns what, who rules, which templates set the rest.
 void outCountrySetup(std::ostream& output, const EU5::Country& country);
 // Countries CK3 took all the land of are still tags EU5 knows; they get vanilla's not-present treatment, or EU5 complains every day.
+// Fork (plan 8, uncolonize_pops = 1): a pop country, type = pop with add_pops_from_locations, a template, its known areas and a tribal
+// government with a random ruler, as vanilla writes its own (TAV).
+void outPopCountrySetup(std::ostream& output, const EU5::Country& country);
 void outCountriesSetup(std::ostream& output,
 	 const std::map<std::string, std::shared_ptr<EU5::Country>>& countries,
 	 const std::string& currentAge,
-	 const std::map<std::string, EU5::VanillaCountry>& absentCountries = {});
+	 const std::map<std::string, EU5::VanillaCountry>& absentCountries = {},
+	 const std::map<std::string, std::shared_ptr<EU5::Country>>& popCountries = {});
 
 // in_game/setup/countries: color, culture and religion of every tag we convert into.
 void outCountryDefinition(std::ostream& output, const EU5::Country& country);
@@ -27,7 +31,8 @@ void exportCountries(const std::filesystem::path& outputName,
 	 const std::map<std::string, std::shared_ptr<EU5::Country>>& countries,
 	 const std::string& currentAge,
 	 const std::map<std::string, EU5::VanillaCountry>& absentCountries,
-	 const std::map<std::string, EU5::CountrySetup>& countryDefinitions);
+	 const std::map<std::string, EU5::CountrySetup>& countryDefinitions,
+	 const std::map<std::string, std::shared_ptr<EU5::Country>>& popCountries = {});
 } // namespace OUT
 
 #endif // OUT_COUNTRIES_H

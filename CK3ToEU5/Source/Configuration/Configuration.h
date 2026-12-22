@@ -217,6 +217,31 @@ class Configuration: commonItems::parser
 		Independent = 3 // Free: in CK3's HRE a member of the Empire, elsewhere fully independent.
 	};
 
+	// Fork (plan 8): converted land that becomes unowned, open to colonization as in EU5 (EU5World::uncolonize,
+	// configurables/uncolonize.txt). Only realms of the governments uncolonize_governments allows.
+	enum class UNCOLONIZE
+	{
+		None = 1,					 // None, as before: every location CK3's realms hold gets its owner.
+		Outskirts = 2,				 // Locations below the development threshold outside the realm's capital area.
+		WholeRealms = 3,			 // Small realms with little development lose all their land; their rulers aren't converted.
+		OutskirtsAndRealms = 4, // Both.
+		VanillaEmpty = 5			 // Locations vanilla's 1337 setup leaves unowned.
+	};
+
+	// Fork (plan 8): whose land uncolonize takes.
+	enum class UNCOLONIZEGOVERNMENTS
+	{
+		TribesAndHordes = 1, // Realms of the configurable's governments (EU5 tribes and steppe hordes).
+		AnyForVanillaEmpty = 2 // The same for choices 2-4; with choice 5 any realm's land vanilla leaves unowned.
+	};
+
+	// Fork (plan 8): who the people of uncolonized land belong to.
+	enum class UNCOLONIZEPOPS
+	{
+		PopCountries = 1, // A landless pop country per culture (type = pop, add_pops_from_locations), as vanilla's natives.
+		Unowned = 2		 // Nobody: the pops stay in their locations with no country of their own.
+	};
+
 	// Which locations become EU5's towns and cities. EU5's own count of them in the converted land is the cap in every case, and a
 	// realm's capital is at least a town.
 	enum class TOWNRANKS
@@ -314,6 +339,9 @@ class Configuration: commonItems::parser
 		POPTYPES popTypes = POPTYPES::Keep;
 		// Fork (plan 9): republics_theocracies, its scope and ties, and two sets of tick boxes. The boxes default to all ticked, as the
 		// launcher ticks them; they are read only when republics_theocracies isn't 1 (baronies_limits only with 3 and 4).
+		UNCOLONIZE uncolonize = UNCOLONIZE::None; // fork (plan 8)
+		UNCOLONIZEGOVERNMENTS uncolonizeGovernments = UNCOLONIZEGOVERNMENTS::TribesAndHordes;
+		UNCOLONIZEPOPS uncolonizePops = UNCOLONIZEPOPS::PopCountries;
 		REPUBLICS republicsTheocracies = REPUBLICS::None;
 		REPUBLICSCOPE republicsScope = REPUBLICSCOPE::CK3HRE;
 		REPUBLICTIES republicsTies = REPUBLICTIES::HREMembers;

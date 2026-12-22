@@ -12,6 +12,7 @@
 #include "CountryManager/CountryManager.h"
 #include "CountryManager/EU5Country.h"
 #include "CountrySetupLoader/CountrySetupLoader.h"
+#include "CountryTemplateMapper/CountryTemplateMapper.h"
 #include "CultureManager/EU5CultureManager.h"
 #include "Date.h"
 #include "DefaultMapParser/DefaultMapParser.h"
@@ -75,6 +76,9 @@ class World
 	[[nodiscard]] const auto& getCoatTexturesToCopy() const { return coatOfArmsManager.getTexturesToCopy(); }
 	[[nodiscard]] const auto& getHolySites() const { return holySiteManager.getHolySites(); }
 	[[nodiscard]] const auto& getChangedVanillaHolySites() const { return holySiteManager.getVanillaFiles(); }
+	// Fork (plan 8, uncolonize_pops = 1): the pop countries made for the people of uncolonized land, by tag. Not in getCountries():
+	// they own nothing, have no ruler or diplomacy, and are written apart (OUT::outPopCountrySetup).
+	[[nodiscard]] const auto& getPopCountries() const { return popCountries; }
 
   private:
 	void loadEU5Installation(const Configuration& configuration);
@@ -125,6 +129,23 @@ class World
 	// Fork (plan 5, megalopolises): every converted country's capital, with whether it is independent (from CK3's lieges and
 	// suzerains), its rank and its number of locations.
 	[[nodiscard]] std::map<std::string, CapitalSeat> surveyCapitalSeats() const;
+	// Fork (plan 8, uncolonize 2-5 with uncolonize_governments): takes thinly settled land away from the converted countries that
+	// hold it, as vanilla leaves much of the 1337 world to pop countries and colonists. Called in convertCountries after the pops are
+	// in (so their cultures were matched under the old owner) and before the countries are dressed (so capitals, cultures and
+	// religions come from what they keep). Reads configurables/uncolonize.txt (governments, thresholds), each realm's CK3 holder
+	// government through government_map.txt, CK3's weighed development (dev_weights.txt), the realm's CK3 capital and EU5's areas,
+	// and for choice 5 the own_ lists of vanilla's 1337 countries. Picks with EU5::Uncolonize::pickUncolonized, clears the owners,
+	// tells LocationManager, and drops realms left with nothing. With uncolonize = 1 it isn't called.
+	void uncolonize(const Configuration::ConfigBlock& config);
+	// Fork (plan 8, uncolonize_pops = 1): one pop country (type = pop) per culture and EU5 region among the uncolonized locations,
+	// as vanilla has the Tavastians: a location goes to the culture most of its people belong to, and add_pops_from_locations gives
+	// the country all of those locations' pops. Its religion is the one most of them follow, its template the one
+	// country_template_map.txt gives a tribe there, its tag a generated one. Called at the end of convertCountries. Names come later in convertCK3World (namePopCountries).
+	void makePopCountries(const mappers::CountryTemplateMapper& templateMapper, const std::map<std::string, std::string>& religionGroups);
+	// Names a pop country after its culture (CK3ToEU5's new cultures, else EU5's localization, else the key), name and adjective.
+	void namePopCountries();
+	std::map<std::string, std::shared_ptr<Country>> popCountries; // fork (plan 8): tag -> pop country
+	std::set<std::string> uncolonizedLocations;						  // fork (plan 8): converted locations left without an owner
 	// Fork: EU5's map read once (LocationMapLoader), with rivers.png if withRivers; later calls reuse it.
 	const LocationMapLoader& loadLocationMap(bool withRivers);
 	LocationMapLoader locationMapLoader;

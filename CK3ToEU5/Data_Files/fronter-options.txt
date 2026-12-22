@@ -500,6 +500,81 @@ option = { #Fork: limits on baronies (choices 3-4)
 		}
 	}
 }
+option = { #Fork: thinly settled land becomes unowned (plan 8)
+	name = uncolonize
+	displayName = UNCOLONIZE
+	tooltip = UNCOLONIZETIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = UNCOLONIZE1
+			tooltip = UNCOLONIZE1TIP
+			default = true
+		}
+		radioOption = {
+			name = 2
+			displayName = UNCOLONIZE2
+			tooltip = UNCOLONIZE2TIP
+			default = false
+		}
+		radioOption = {
+			name = 3
+			displayName = UNCOLONIZE3
+			tooltip = UNCOLONIZE3TIP
+			default = false
+		}
+		radioOption = {
+			name = 4
+			displayName = UNCOLONIZE4
+			tooltip = UNCOLONIZE4TIP
+			default = false
+		}
+		radioOption = {
+			name = 5
+			displayName = UNCOLONIZE5
+			tooltip = UNCOLONIZE5TIP
+			default = false
+		}
+	}
+}
+option = { #Fork: whose land uncolonize takes
+	name = uncolonize_governments
+	displayName = UNCOLGOVS
+	tooltip = UNCOLGOVSTIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = UNCOLGOVS1
+			tooltip = UNCOLGOVS1TIP
+			default = true
+		}
+		radioOption = {
+			name = 2
+			displayName = UNCOLGOVS2
+			tooltip = UNCOLGOVS2TIP
+			default = false
+		}
+	}
+}
+option = { #Fork: who the people of unowned land belong to
+	name = uncolonize_pops
+	displayName = UNCOLPOPS
+	tooltip = UNCOLPOPSTIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = UNCOLPOPS1
+			tooltip = UNCOLPOPS1TIP
+			default = true
+		}
+		radioOption = {
+			name = 2
+			displayName = UNCOLPOPS2
+			tooltip = UNCOLPOPS2TIP
+			default = false
+		}
+	}
+}
 option = {
 	name = development
 	displayName = DEVELO

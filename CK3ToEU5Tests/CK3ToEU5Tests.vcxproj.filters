@@ -121,6 +121,12 @@
     <Filter Include="EU5WorldTests\RepublicSplitTests">
       <UniqueIdentifier>{c7aa4ebd-c9e1-4beb-9705-c806a65e68b6}</UniqueIdentifier>
     </Filter>
+    <Filter Include="MapperTests\UncolonizeMapperTests">
+      <UniqueIdentifier>{eb25f9f7-5cb2-4b85-802a-98ab6d43fdc6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EU5WorldTests\UncolonizeTests">
+      <UniqueIdentifier>{93adaf7b-2251-4e10-9a51-49401ae7f19d}</UniqueIdentifier>
+    </Filter>
     <Filter Include="MapperTests\PopulationWeightsMapperTests">
       <UniqueIdentifier>{28dbacdc-ecc9-42da-a244-65103fed5717}</UniqueIdentifier>
     </Filter>
@@ -380,6 +386,12 @@
     </ClCompile>
     <ClCompile Include="EU5WorldTests\RepublicSplitTests\RepublicSplitTests.cpp">
       <Filter>EU5WorldTests\RepublicSplitTests</Filter>
+    </ClCompile>
+    <ClCompile Include="MapperTests\UncolonizeMapperTests\UncolonizeMapperTests.cpp">
+      <Filter>MapperTests\UncolonizeMapperTests</Filter>
+    </ClCompile>
+    <ClCompile Include="EU5WorldTests\UncolonizeTests\UncolonizeTests.cpp">
+      <Filter>EU5WorldTests\UncolonizeTests</Filter>
     </ClCompile>
     <ClCompile Include="MapperTests\MegalopolisMapperTests\MegalopolisMapperTests.cpp">
       <Filter>MapperTests\MegalopolisMapperTests</Filter>

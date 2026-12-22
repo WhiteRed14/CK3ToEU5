@@ -1,0 +1,38 @@
+# Which converted land becomes nobody's, as vanilla leaves much of the 1337 world to pop countries and colonists.
+#
+# Read by the launcher option uncolonize (fork, plan 8), only when it is 2-5:
+#   1 None (default): this file isn't read. Every converted location keeps the owner CK3 gave it, as before.
+#   2 Outskirts: in a realm of the governments below, each location under outskirts_max_development outside the EU5 area of the
+#     realm's capital becomes unowned. The heartland (the capital's area) always stays.
+#   3 Whole small realms: a realm of those governments whose locations average under realm_max_development and that has at most
+#     realm_max_locations of them loses them all and is no country.
+#   4 Outskirts and whole realms: 3 first, then 2 for the realms that are left.
+#   5 Where vanilla has no owner: in a realm of those governments, each location no 1337 country owns (no own_ list; a vanilla pop
+#     country's add_pops_from_locations owns nothing) becomes unowned. With uncolonize_governments = 2 every realm's do, whatever its
+#     government; the thresholds below don't matter then.
+# uncolonize_pops says who the people left there belong to: 1 pop countries (one per culture and EU5 region, as vanilla's TAV), 2
+# nobody (the pops simply live in unowned locations).
+#
+# Development is CK3's weighed development of the location (dev_weights.txt), what the town ranks see before development_inputs and
+# development_balance change it. The capital is the CK3 capital barony's location; a realm that lost that one to a neighbour takes
+# the area it holds most locations in.
+#
+# Each key is a single number or a list; a list replaces the default list. Missing keys keep the defaults below.
+
+# EU5 government types, as government_map.txt makes them from CK3's, whose realms lose land. Vanilla's pop countries are tribes, and
+# CK3's tribes and nomads hold the steppe, the forests and the deserts vanilla leaves empty. Add monarchy to let every feudal realm's
+# outskirts go too (not advised: much of Europe's countryside is under 3).
+governments = { tribe steppe_horde }
+
+# Choices 2 and 4. Measured on the Leszek 1172 save: 169 realms of tribes (119, 698 locations, median development 0.3) and hordes
+# (50, 407 locations). Their locations outside the capital's area are nearly all thin: about 270 under 1, 280 under 3, 300 under 5.
+# 3 takes that thin land and spares places CK3 built up: 265 locations of 46 realms (Buryatia 35 of 82, Gobir 29 of 48, Takrur 19 of
+# 36, Songhay 17 of 45), 51 pop countries.
+outskirts_max_development = 3
+
+# Choices 3 and 4. On the same save, realms of tribes and hordes with at most 10 locations: 70 realms (167 locations) average under 3,
+# 117 (306 locations) under 5. 3 and 10 take the small tribes that have built nothing (the steppe's Kazakh, Bugurslan and Sighnaq
+# chiefs, the Gobi's) and leave chiefdoms of any size or worth: 830 countries are left of 900, 28 pop countries made. With choice 4,
+# 408 locations of 103 realms.
+realm_max_development = 3
+realm_max_locations = 10

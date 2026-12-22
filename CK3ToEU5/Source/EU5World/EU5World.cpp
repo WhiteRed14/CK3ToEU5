@@ -7,6 +7,8 @@
 #include "PopulationWeightsMapper/PopulationWeightsMapper.h"
 #include "RepublicSplit/RepublicSplit.h"
 #include "RepublicsTheocraciesMapper/RepublicsTheocraciesMapper.h"
+#include "Uncolonize/Uncolonize.h"
+#include "UncolonizeMapper/UncolonizeMapper.h"
 #include "CountyManager/CountyDetail.h"
 #include "ProvinceManager/CK3Province.h"
 #include "Log.h"
@@ -276,6 +278,7 @@ void EU5::World::convertCK3World(const CK3::World& sourceWorld, const Configurat
 		localizations[key] = texts;
 	for (const auto& [key, texts]: cultureManager.getLocalizations())
 		localizations[key] = texts;
+	namePopCountries(); // fork (plan 8): after the cultures' names, which it borrows
 
 	convertArt(sourceWorld);
 	convertHolySites(sourceWorld, config);
@@ -296,6 +299,9 @@ void EU5::World::convertCountries(const CK3::World& sourceWorld, const Configura
 	locationManager.assignLocations(countryManager.getCountries(), provinceMapper, regionManager, defaultMapParser);
 	countryManager.dropLandless();
 	locationManager.importPops(vanillaSetup.getPops(), cultureManager, regionManager, config.cultures == Configuration::CULTURES::Vanilla);
+	// Fork (plan 8): after the pops, whose cultures were matched for the old owner; before the countries pick capitals and cultures.
+	if (config.uncolonize != Configuration::UNCOLONIZE::None)
+		uncolonize(config);
 	countryManager.convertCountries(locationManager,
 		 countryRankMapper,
 		 governmentMapper,
@@ -315,6 +321,8 @@ void EU5::World::convertCountries(const CK3::World& sourceWorld, const Configura
 	countryManager.applyTemplates(templateMapper, religionGroups, regionManager, defaultMapParser);
 	countryManager.applyLaws(setupTemplateLoader, heirSelectionLoader, religionGroups);
 	countryManager.undoubleDynasticNames(religionGroups);
+	if (!uncolonizedLocations.empty() && config.uncolonizePops == Configuration::UNCOLONIZEPOPS::PopCountries)
+		makePopCountries(templateMapper, religionGroups); // fork (plan 8)
 
 	std::map<std::string, std::string> vanillaReligions;
 	for (const auto& [tag, definition]: countrySetupLoader.getCountrySetups())
@@ -458,6 +466,158 @@ void EU5::World::resizePopulation(const Configuration::ConfigBlock& config)
 			}
 	Log(LogLevel::Info) << "<> Converted population " << totalBefore << " thousand before, " << totalAfter << " after; the biggest " << biggest << " at "
 							  << biggestSize << "; burghers " << (townPeople > 0.0 ? 100.0 * townBurghers / townPeople : 0.0) << "% of towns and cities.";
+}
+
+void EU5::World::uncolonize(const Configuration::ConfigBlock& config)
+{
+	using enum Configuration::UNCOLONIZE;
+	Log(LogLevel::Info) << "-> Leaving thinly settled land to its own people.";
+	mappers::UncolonizeMapper rules;
+	rules.loadMappingRules("configurables/uncolonize.txt");
+
+	// Choice 5: what vanilla's 1337 countries own (the own_ lists; a pop country's add_pops_from_locations owns nothing). Read before
+	// filterSetup cuts CK3's land out of vanilla's setup.
+	std::set<std::string> vanillaOwned;
+	if (config.uncolonize == VanillaEmpty)
+		for (const auto& vanillaCountry: vanillaSetup.getCountries() | std::views::values)
+			for (const auto& location: vanillaCountry.getOwnedLocations())
+				vanillaOwned.insert(location);
+	// uncolonize_governments = 2 lets any government's realm lose vanilla's empty land; elsewhere only the governments listed in
+	// uncolonize.txt (tribes and hordes) lose land.
+	const bool anyGovernment = config.uncolonize == VanillaEmpty && config.uncolonizeGovernments == Configuration::UNCOLONIZEGOVERNMENTS::AnyForVanillaEmpty;
+
+	std::vector<Uncolonize::RealmLand> realms;
+	for (const auto& [tag, country]: countryManager.getCountries())
+	{
+		const auto& title = country->getSourceTitle();
+		if (!title || country->isVanilla() || country->getLocations().empty())
+			continue;
+		Uncolonize::RealmLand realm{tag};
+		const auto& government = governmentMapper.getEU5GovernmentType(title->getHolderGovernment(), title->getName());
+		realm.eligible = anyGovernment || (government && rules.getGovernments().contains(*government));
+		if (!realm.eligible)
+			continue;
+		std::map<std::string, int> areaSizes;
+		for (const auto& name: country->getLocations())
+		{
+			// Development as the town ranks see it before development_inputs and the balance (prepareDevelopment comes later).
+			Uncolonize::LandLocation location{name,
+				 regionManager.getParentAreaName(name).value_or(""),
+				 locationManager.weighDevelopment(name, devWeightsMapper),
+				 config.uncolonize != VanillaEmpty || vanillaOwned.contains(name)};
+			++areaSizes[location.area];
+			realm.locations.emplace_back(location);
+		}
+		// The capital's area is the heartland that stays. The CK3 capital's location if the realm holds it, else the area it holds most of.
+		if (const auto& capital = CountryManager::getCapitalLocation(*title, provinceMapper); capital && country->getLocations().contains(*capital))
+			realm.capitalArea = regionManager.getParentAreaName(*capital).value_or("");
+		else if (!areaSizes.empty())
+			realm.capitalArea = std::ranges::max_element(areaSizes, {}, [](const auto& area) {
+				return area.second;
+			})->first;
+		realms.emplace_back(realm);
+	}
+
+	const Uncolonize::Rules thresholds{rules.getOutskirtsMaxDevelopment(), rules.getRealmMaxDevelopment(), rules.getRealmMaxLocations()};
+	uncolonizedLocations = Uncolonize::pickUncolonized(realms, config.uncolonize, thresholds);
+	auto losers = 0;
+	for (const auto& realm: realms)
+	{
+		const auto& country = countryManager.getCountries().at(realm.tag);
+		auto kept = country->getLocations();
+		const auto lost = std::erase_if(kept, [this](const std::string& name) {
+			return uncolonizedLocations.contains(name);
+		});
+		if (lost == 0)
+			continue;
+		++losers;
+		Log(LogLevel::Debug) << realm.tag << " (" << country->getSourceTitle()->getName() << ") leaves " << lost << " of " << realm.locations.size()
+									<< " locations unowned.";
+		country->setLocations(kept);
+	}
+	for (const auto& name: uncolonizedLocations)
+		if (const auto& location = locationManager.getLocations().find(name); location != locationManager.getLocations().end())
+			location->second->setOwner("");
+	locationManager.setUncolonized(uncolonizedLocations);
+	Log(LogLevel::Info) << "<> " << uncolonizedLocations.size() << " locations of " << losers << " of " << realms.size()
+							  << " eligible realms are nobody's now.";
+	countryManager.dropLandless(); // realms that lost everything
+}
+
+void EU5::World::makePopCountries(const mappers::CountryTemplateMapper& templateMapper, const std::map<std::string, std::string>& religionGroups)
+{
+	// Group the locations by the culture most of their people belong to and by EU5 region, so that one culture spread over two
+	// corners of the world makes two countries.
+	struct Group
+	{
+		std::string culture;
+		std::vector<std::string> locations;
+		std::map<std::string, double> religions; // religion -> people of the culture following it
+	};
+	std::map<std::string, Group> groups; // "culture region" -> group
+	auto peopleless = 0;
+	for (const auto& name: uncolonizedLocations)
+	{
+		const auto& location = locationManager.getLocations().at(name);
+		std::map<std::string, double> cultures;
+		for (const auto& pop: location->getPops())
+			cultures[pop.culture] += pop.size;
+		const auto& culture = Uncolonize::dominant(cultures);
+		if (culture.empty())
+		{
+			++peopleless; // nobody lives there: no pop country needed
+			continue;
+		}
+		auto& group = groups[culture + " " + regionManager.getParentRegionName(name).value_or("")];
+		group.culture = culture;
+		group.locations.emplace_back(name);
+		for (const auto& pop: location->getPops())
+			if (pop.culture == culture)
+				group.religions[pop.religion] += pop.size;
+	}
+
+	for (const auto& [key, group]: groups)
+	{
+		// A generated tag (Z.., as for CK3 titles without a vanilla tag); the key is never a CK3 title, so it maps to nothing else.
+		const auto& tag = titleTagMapper.getTagForTitle("pop_" + key);
+		if (!tag)
+			continue;
+		const auto country = std::make_shared<Country>(*tag);
+		country->setLocations({group.locations.begin(), group.locations.end()});
+		auto& details = country->getDetails();
+		details.isNewTag = true;
+		details.culture = group.culture;
+		details.religion = Uncolonize::dominant(group.religions);
+		details.governmentType = "tribe"; // as vanilla's pop countries: a tribe under its oldest man, ruler = random
+		details.heirSelection = "tribal_oldest_male";
+		details.startingTechnologyLevel = 0;
+		details.color = commonItems::Color(Uncolonize::pickColor(*tag + group.culture));
+		details.capital = group.locations.front(); // only for the template's geography; a pop country writes no capital
+		if (const auto& countryTemplate = templateMapper.getTemplate(CountryManager::getTemplateProfile(*country, religionGroups, regionManager, defaultMapParser)))
+			details.includes = {*countryTemplate};
+		// It knows its own areas, as vanilla's pop countries know their surroundings.
+		for (const auto& location: group.locations)
+			if (const auto& area = regionManager.getParentAreaName(location))
+				details.discovery.lists["discovered_areas"].insert(*area);
+		popCountries.emplace(*tag, country);
+	}
+	Log(LogLevel::Info) << "<> " << popCountries.size() << " pop countries hold the people of unowned land; " << peopleless
+							  << " unowned locations have nobody living there.";
+}
+
+void EU5::World::namePopCountries()
+{
+	for (const auto& [tag, country]: popCountries)
+	{
+		const auto& culture = country->getDetails().culture;
+		std::map<std::string, std::string> texts{{"english", culture}};
+		if (const auto& ours = localizations.find(culture); ours != localizations.end()) // a culture CK3ToEU5 made
+			texts = ours->second;
+		else if (const auto& eu5Texts = localizationLoader.getTextInEachLanguage(culture))
+			texts = *eu5Texts;
+		localizations[tag] = texts;
+		localizations[tag + "_ADJ"] = texts;
+	}
 }
 
 std::map<std::string, std::shared_ptr<CK3::Title>> EU5::World::splitRepublicsTheocracies(const CK3::World& sourceWorld, const Configuration::ConfigBlock& config)

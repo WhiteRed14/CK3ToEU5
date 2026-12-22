@@ -8,7 +8,7 @@ for anyone who knows the original converter. For the converter in general, see [
 
 - **Based on upstream commit:** `e072223` ("Crystal ball-ing the eu5 version.")
 - **Fork changes:** listed in the [changelog](#changelog) below.
-- **Tests:** 677 unit tests, all passing (upstream had 532 at the base commit).
+- **Tests:** 688 unit tests, all passing (upstream had 532 at the base commit).
 
 ## Contents
 - [Principles](#principles)
@@ -32,6 +32,7 @@ for anyone who knows the original converter. For the converter in general, see [
   - [Megalopolises (`megalopolises`)](#megalopolises-megalopolises)
   - [Population (`population`, `population_factors`, `pop_types`)](#population-population-population_factors-pop_types)
   - [Republics and theocracies (`republics_theocracies` and four more)](#republics-and-theocracies-republics_theocracies-and-four-more)
+  - [Unowned land (`uncolonize`, `uncolonize_governments`, `uncolonize_pops`)](#unowned-land-uncolonize-uncolonize_governments-uncolonize_pops)
 - [New and changed files](#new-and-changed-files)
 - [Building and testing](#building-and-testing)
 - [Changelog](#changelog)
@@ -81,6 +82,8 @@ for anyone who knows the original converter. For the converter in general, see [
 | Pop types of a place whose rank changed | Option | `pop_types` = 1-3 | 1, vanilla's (as upstream) |
 | Republics and theocracies under a liege become countries | Option | `republics_theocracies` = 1-4 | 1, none (as upstream) |
 | Which kinds, where, with what ties, limits on baronies | Options | `republics_theocracies_kinds` (tick boxes), `_scope` = 1-4, `_ties` = 1-3, `republic_baronies_limits` (tick boxes) | both kinds, CK3's HRE, HRE members else subjects, both limits (only read with `republics_theocracies` 2-4) |
+| Thinly settled land left unowned | Option | `uncolonize` = 1-5 | 1, none (as upstream) |
+| Whose land, and who its people belong to | Options | `uncolonize_governments` = 1-2, `uncolonize_pops` = 1-2 | tribes and hordes, pop countries (only read with `uncolonize` 2-5) |
 
 ---
 
@@ -1042,6 +1045,80 @@ republics and theocracies are those the converter writes; vanilla's 1337 Europe 
 
 ---
 
+### Unowned land (`uncolonize`, `uncolonize_governments`, `uncolonize_pops`)
+*Commit "Unowned land" (2026-12-22).*
+
+**Upstream.** Every converted location belongs to the CK3 realm that held most of its baronies. CK3 has no empty land, so
+neither has the converted part of the map. Vanilla's 1337 setup leaves about half its peopled locations unowned (14,980 of
+28,560): the Siberian forest, the steppe's edges, the Sahel, the north of Scandinavia, Ezo. Their people belong to pop countries
+such as the Tavastians (`TAV`, `type = pop`, `add_pops_from_locations`), and the land is there to be colonized. On the 1172 save
+the converted tribes (119 realms, 698 locations) have a median development of 0.3, and the steppe hordes hold another 407
+locations.
+
+**Fork.** Three new options. After the pops are in (their cultures matched for the old owner) and before the countries pick
+their capitals, cultures and religions, the chosen land loses its owner. Realms left with nothing are no countries. An unowned
+location is never made a town (it still counts toward vanilla's quota, so the owned land gets the same number of towns and
+cities) and is nobody's de jure core.
+
+`uncolonize`:
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| **1** (default) | No | As upstream. |
+| 2 | Outskirts | In an eligible realm, each location under `outskirts_max_development` (3) outside the EU5 area of the realm's capital becomes unowned. The capital is the CK3 capital barony's location, else the area the realm holds most of. |
+| 3 | Whole small realms | An eligible realm with at most `realm_max_locations` (10) locations averaging under `realm_max_development` (3) loses them all. |
+| 4 | Outskirts and whole small realms | 3, then 2 for the realms left. |
+| 5 | Where vanilla has no owner | In an eligible realm, each location none of vanilla's 1337 countries owns (no `own_` list; a pop country's `add_pops_from_locations` owns nothing). |
+
+`uncolonize_governments` (only choice 5 looks at it): **1** (default) tribes and hordes: only realms whose EU5 government
+(`government_map.txt`) is in the `governments` list (`tribe`, `steppe_horde`); 2 any government: every realm loses vanilla's
+empty land. Choices 2-4 always use the list.
+
+`uncolonize_pops`: **1** (default) pop countries: the uncolonized locations are grouped by the culture most of their people
+belong to and by EU5 region, and each group becomes a pop country like vanilla's: `type = pop`, `add_pops_from_locations`, the
+template `country_template_map.txt` gives a tribe of its religion there, `discovered_areas` its own areas,
+`starting_technology_level = 0`, a tribal government with `ruler = random`. Its religion is the one most of its people follow,
+its tag a generated one, its name and adjective its culture's name, its colour muted and fixed by tag. 2 nobody: the pops live
+in unowned locations with no country.
+
+Development is CK3's weighed development (`dev_weights.txt`), what the town ranks see before `development_inputs` and
+`development_balance`. All thresholds and the government list are in `configurables/uncolonize.txt`.
+
+**Log.** Info: `N locations of M of K eligible realms are nobody's now.`, the realms left with no location, `N pop countries
+hold the people of unowned land`. Debug: a line per realm that loses land.
+
+**Result on the 1172 test save** (the user's other settings). 169 realms are tribes or hordes.
+
+| Run | Unowned locations | Realms losing land | Countries | Pop countries (largest) |
+|---|---|---|---|---|
+| 1 (default) | none; output byte-identical to upstream | | 900 | 0 |
+| 2, outskirts | 265 | 46 (Buryatia 35 of 82, Gobir 29 of 48, Takrur 19 of 36, Songhay 17 of 45) | 900 | 51 (19 locations: Kyrgyz, Soninke, Wolof) |
+| 3, whole small realms | 167 | 70, all gone (the steppe's Kazakh, Bugurslan, Sighnaq and Gobi chiefs) | 830 | 28 (34) |
+| 4, both | 408 | 103 | 830 | 63 (47: Kyrgyz in Siberia; Mongolian 32, Tuvan 27) |
+| 5, where vanilla has no owner | 197 | 37 (Aynumosir 27 of 38, Buryatia 32, the Sami's Aarjetje 16 of 19, Yugra 9 of 11) | 881 | 26 (33) |
+| 5, any government | 867 | 120 of 640 realms | 862 | 102 (66: Ainu; Sami 52, Temne 27, Formosan 23) |
+| 2, nobody | 265 | 46 | 900 | 0 |
+
+- With every default the output is byte-identical to upstream. No new warnings in any run.
+- No unowned location is a town or anyone's core in any run; every unowned location with people went to a pop country (25
+  peopleless ones in the any-government run need none).
+- Pop countries' templates: `eurasian_tribe`, `subsaharan_tribe`, `eurasian_orthodox_tribe`, `eurasian_muslim_tribe`,
+  `asia_advanced_tribe` and their kin.
+- **Unverified in game:** whether EU5 lets these locations be colonized as it does vanilla's empty land, and whether a pop
+  country with a new tag and no coat of arms shows well (EU5 should make up a coat of arms).
+
+**Code.**
+- `Configuration::UNCOLONIZE`, `UNCOLONIZEGOVERNMENTS`, `UNCOLONIZEPOPS`.
+- `mappers::UncolonizeMapper` (new) for `uncolonize.txt`.
+- `EU5::Uncolonize` (new, pure): `pickUncolonized()`, `dominant()`, `pickColor()`.
+- `EU5World::uncolonize()` in `convertCountries` after `importPops`; `makePopCountries()` at the end of `convertCountries`;
+  `namePopCountries()` once the cultures are named; `getPopCountries()`.
+- `LocationManager::setUncolonized()`: `importTowns` and `assignDeJureCores` skip those locations.
+- `OUT::outPopCountrySetup()`; `exportCountries` writes pop countries' setups and definitions.
+- Tests in `UncolonizeTests.cpp`, `UncolonizeMapperTests.cpp` and `ConfigurationTests.cpp`.
+
+---
+
 ## New and changed files
 
 **Configuration keys** (in `configuration.txt`, written by the launcher; defaults as in `configuration-example.txt`):
@@ -1071,6 +1148,9 @@ republics_theocracies_kinds = { "republics" "theocracies" }   # tick boxes
 republics_theocracies_scope = "1"
 republics_theocracies_ties = "1"
 republic_baronies_limits = { "per_liege" "own_location" }   # tick boxes
+uncolonize = "1"
+uncolonize_governments = "1"
+uncolonize_pops = "1"
 ```
 
 **New data files** (`configurables/`):
@@ -1085,6 +1165,7 @@ republic_baronies_limits = { "per_liege" "own_location" }   # tick boxes
 | `dev_balance.txt` | `development_balance` = 2-5 | `own_share`, `deviation_factor`, `floor`, `cap`. |
 | `megalopolis.txt` | `megalopolises = 5` | `min_development`, `min_locations`, `max_count`. |
 | `republics_theocracies.txt` | `republics_theocracies` = 2-4 | Which CK3 governments are republics and theocracies, `min_barony_development`, `min_barony_buildings`, `per_liege_max`, the scope's `italy` region and `europe` continent. |
+| `uncolonize.txt` | `uncolonize` = 2-5 | `governments` whose land goes, `outskirts_max_development`, `realm_max_development`, `realm_max_locations`. |
 | `population_weights.txt` | `population` = 2-5 | `dev_base`, rank factors, vegetation/climate/topography values, `coastal`, `river`, `river_widths`, `share_min/max`, `rescale_min/max`, `empty_location_share`. |
 
 **Changed data files:**
@@ -1109,6 +1190,7 @@ Newest first. Every change was tested with the unit tests and a full conversion 
 
 | Commit | Change | Kind |
 |---|---|---|
+| (2026-12-22) "Unowned land" | Thinly settled land left unowned, with pop countries: `uncolonize`, `uncolonize_governments`, `uncolonize_pops` | Options |
 | `7e0012d` | Republics and theocracies under a liege become countries: `republics_theocracies` and four more | Options |
 | `59b731d` | How many people live where, and their pop types: `population`, `population_factors`, `pop_types` | Options |
 | `5b68c8d` | `dev_terrain.txt`: hills, plateau and wetlands only slow growth in EU5 (smaller values) | Data fix |

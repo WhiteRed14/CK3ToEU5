@@ -144,6 +144,10 @@ class LocationManager
 		thresholdDevelopments = thresholds;
 	}
 	[[nodiscard]] const auto& getSourceProvinces() const { return sourceProvinces; } // location -> its CK3 baronies
+	// Fork (plan 8, uncolonize): the converted locations EU5World::uncolonize left without an owner. importTowns makes no town of
+	// them (they still count toward vanilla's quota of towns and cities), assignDeJureCores claims none of them. Call before both.
+	void setUncolonized(const std::set<std::string>& names) { uncolonized = names; }
+	[[nodiscard]] const auto& getUncolonized() const { return uncolonized; }
 
 	[[nodiscard]] const auto& getLocations() const { return locations; }
 	[[nodiscard]] std::set<std::string> getLocationNames() const;
@@ -206,6 +210,9 @@ class LocationManager
 	std::map<std::string, double> countyHoldingMeans;	  // CK3 county -> mean development of its baronies with a holding
 	std::map<std::string, double> writtenDevelopments;	  // location -> geographic development importDevelopment writes
 	std::map<std::string, double> thresholdDevelopments; // location -> development town ranks and holy cities look at
+
+	// Fork (plan 8): locations with no owner after uncolonize; empty with uncolonize = 1, so nothing changes then.
+	std::set<std::string> uncolonized;
 };
 } // namespace EU5
 

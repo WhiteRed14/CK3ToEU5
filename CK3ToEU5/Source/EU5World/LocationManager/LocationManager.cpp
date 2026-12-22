@@ -100,7 +100,7 @@ void EU5::LocationManager::assignDeJureCores(const std::map<std::string, std::sh
 {
 	std::map<std::string, HeldLocation> heldLocations;
 	for (const auto& [locationName, county]: sourceCounties)
-		if (county)
+		if (county && !uncolonized.contains(locationName)) // fork (plan 8): nobody holds uncolonized land, so nobody claims it back
 			heldLocations.emplace(locationName, HeldLocation{county->getName(), locations.at(locationName)->getOwner()});
 
 	auto cores = 0;
@@ -334,6 +334,10 @@ void EU5::LocationManager::importTowns(const std::map<std::string, VanillaBlock>
 			vanillaCities += vanillaRank == 2;
 			vanillaTowns += vanillaRank == 1;
 		}
+		// Fork (plan 8, uncolonize): land nobody owns stays countryside. It still counted toward vanilla's quota above, so the
+		// owned land shares out the same number of towns and cities.
+		if (uncolonized.contains(name))
+			continue;
 
 		TownCandidate candidate{name, 0, 0, capitals.contains(name), getProsperity(name)};
 		for (const auto& province: sourceProvinces.at(name))

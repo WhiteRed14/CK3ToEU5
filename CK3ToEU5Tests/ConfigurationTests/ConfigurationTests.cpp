@@ -530,6 +530,44 @@ TEST(ConfigurationTests, PopulationOptionsCanBeSet)
 	EXPECT_TRUE(Configuration(none, converterVersion).configBlock.populationFactors.empty());
 }
 
+TEST(ConfigurationTests, UncolonizeOptionsDefaultToNoneTribesAndPopCountries)
+{
+	const commonItems::ConverterVersion converterVersion;
+	std::stringstream input;
+	input << "CK3directory = \"TestFiles/ck3installation\"\n";
+	input << "EU5directory = \"TestFiles/eu5installation\"\n";
+	const auto configuration = Configuration(input, converterVersion);
+
+	EXPECT_EQ(Configuration::UNCOLONIZE::None, configuration.configBlock.uncolonize);
+	EXPECT_EQ(Configuration::UNCOLONIZEGOVERNMENTS::TribesAndHordes, configuration.configBlock.uncolonizeGovernments);
+	EXPECT_EQ(Configuration::UNCOLONIZEPOPS::PopCountries, configuration.configBlock.uncolonizePops);
+}
+
+TEST(ConfigurationTests, UncolonizeOptionsCanBeSet)
+{
+	const commonItems::ConverterVersion converterVersion;
+	const std::vector<std::tuple<std::string, Configuration::UNCOLONIZE, Configuration::UNCOLONIZEGOVERNMENTS, Configuration::UNCOLONIZEPOPS>> choices = {
+		 {"1", Configuration::UNCOLONIZE::None, Configuration::UNCOLONIZEGOVERNMENTS::TribesAndHordes, Configuration::UNCOLONIZEPOPS::PopCountries},
+		 {"2", Configuration::UNCOLONIZE::Outskirts, Configuration::UNCOLONIZEGOVERNMENTS::AnyForVanillaEmpty, Configuration::UNCOLONIZEPOPS::Unowned},
+		 {"3", Configuration::UNCOLONIZE::WholeRealms, Configuration::UNCOLONIZEGOVERNMENTS::TribesAndHordes, Configuration::UNCOLONIZEPOPS::PopCountries},
+		 {"4", Configuration::UNCOLONIZE::OutskirtsAndRealms, Configuration::UNCOLONIZEGOVERNMENTS::TribesAndHordes, Configuration::UNCOLONIZEPOPS::PopCountries},
+		 {"5", Configuration::UNCOLONIZE::VanillaEmpty, Configuration::UNCOLONIZEGOVERNMENTS::TribesAndHordes, Configuration::UNCOLONIZEPOPS::PopCountries},
+		 {"6", Configuration::UNCOLONIZE::None, Configuration::UNCOLONIZEGOVERNMENTS::TribesAndHordes, Configuration::UNCOLONIZEPOPS::PopCountries}};
+	for (const auto& [value, uncolonize, governments, pops]: choices)
+	{
+		std::stringstream input;
+		input << "CK3directory = \"TestFiles/ck3installation\"\n";
+		input << "EU5directory = \"TestFiles/eu5installation\"\n";
+		input << "uncolonize = \"" << value << "\"\n";
+		input << "uncolonize_governments = \"" << value << "\"\n";
+		input << "uncolonize_pops = \"" << value << "\"\n";
+		const auto configuration = Configuration(input, converterVersion);
+		EXPECT_EQ(uncolonize, configuration.configBlock.uncolonize) << value;
+		EXPECT_EQ(governments, configuration.configBlock.uncolonizeGovernments) << value;
+		EXPECT_EQ(pops, configuration.configBlock.uncolonizePops) << value;
+	}
+}
+
 TEST(ConfigurationTests, RepublicsOptionsDefaultToNoneWithEveryBoxTicked)
 {
 	const commonItems::ConverterVersion converterVersion;

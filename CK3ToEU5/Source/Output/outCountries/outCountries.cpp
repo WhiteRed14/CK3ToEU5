@@ -127,10 +127,32 @@ void OUT::outCountrySetup(std::ostream& output, const EU5::Country& country)
 	output << "\t\t}\n";
 }
 
+void OUT::outPopCountrySetup(std::ostream& output, const EU5::Country& country)
+{
+	// The shape of vanilla's own pop countries (TAV, the Tavastians): no land of its own, the pops of its locations, a tribe whose
+	// ruler EU5 rolls.
+	const auto& details = country.getDetails();
+	output << "\t\t" << country.getTag() << " = {\n";
+	output << "\t\t\ttype = pop\n";
+	outList(output, "add_pops_from_locations", country.getLocations(), "\t\t\t");
+	for (const auto& include: details.includes)
+		output << "\t\t\tinclude = \"" << include << "\"\n";
+	for (const auto& [key, names]: details.discovery.lists)
+		outList(output, key, names, "\t\t\t");
+	output << "\t\t\tstarting_technology_level = " << details.startingTechnologyLevel << "\n";
+	output << "\t\t\tgovernment = {\n";
+	output << "\t\t\t\ttype = " << details.governmentType << "\n";
+	output << "\t\t\t\their_selection = " << details.heirSelection << "\n";
+	output << "\t\t\t\truler = random\n";
+	output << "\t\t\t}\n";
+	output << "\t\t}\n";
+}
+
 void OUT::outCountriesSetup(std::ostream& output,
 	 const std::map<std::string, std::shared_ptr<EU5::Country>>& countries,
 	 const std::string& currentAge,
-	 const std::map<std::string, EU5::VanillaCountry>& absentCountries)
+	 const std::map<std::string, EU5::VanillaCountry>& absentCountries,
+	 const std::map<std::string, std::shared_ptr<EU5::Country>>& popCountries)
 {
 	output << "current_age = " << currentAge << "\n\n";
 	output << "countries = {\n";
@@ -138,6 +160,8 @@ void OUT::outCountriesSetup(std::ostream& output,
 	for (const auto& country: countries | std::views::values)
 		if (country->isVanilla() || !country->getLocations().empty()) // The landless have no business being on the map.
 			outCountrySetup(output, *country);
+	for (const auto& country: popCountries | std::views::values) // fork (plan 8); none unless uncolonize made some
+		outPopCountrySetup(output, *country);
 	for (const auto& [tag, absent]: absentCountries)
 	{
 		if (countries.contains(tag))
@@ -186,10 +210,11 @@ void OUT::exportCountries(const std::filesystem::path& outputName,
 	 const std::map<std::string, std::shared_ptr<EU5::Country>>& countries,
 	 const std::string& currentAge,
 	 const std::map<std::string, EU5::VanillaCountry>& absentCountries,
-	 const std::map<std::string, EU5::CountrySetup>& countryDefinitions)
+	 const std::map<std::string, EU5::CountrySetup>& countryDefinitions,
+	 const std::map<std::string, std::shared_ptr<EU5::Country>>& popCountries)
 {
 	auto setup = openOutputFile(outputName, std::filesystem::path("main_menu/setup") / setupFolderName / "10_countries.txt");
-	outCountriesSetup(setup, countries, currentAge, absentCountries);
+	outCountriesSetup(setup, countries, currentAge, absentCountries, popCountries);
 	setup.close();
 
 	auto definitions = openOutputFile(outputName, "in_game/setup/countries/zz_ck3toeu5_countries.txt");
@@ -197,6 +222,8 @@ void OUT::exportCountries(const std::filesystem::path& outputName,
 	for (const auto& country: countries | std::views::values)
 		if (!country->isVanilla())
 			outCountryDefinition(definitions, *country);
+	for (const auto& country: popCountries | std::views::values) // fork (plan 8): new tags, so they need a colour, culture and religion
+		outCountryDefinition(definitions, *country);
 	for (const auto& tag: absentCountries | std::views::keys)
 		if (const auto& definitionItr = countryDefinitions.find(tag); definitionItr != countryDefinitions.end() && !countries.contains(tag))
 			outHistoricDefinition(definitions, tag, definitionItr->second);
