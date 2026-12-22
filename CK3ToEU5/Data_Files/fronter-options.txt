@@ -531,6 +531,49 @@ option = { #Which locations become towns and cities
 		}
 	}
 }
+option = { #Fork: which capitals become megalopolises (megalopolis.txt)
+	name = megalopolises
+	displayName = MEGALOPOLIS
+	tooltip = MEGALOPOLISTIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = MEGALOPOLIS1
+			tooltip = MEGALOPOLIS1TIP
+			default = true
+		}
+		radioOption = {
+			name = 2
+			displayName = MEGALOPOLIS2
+			tooltip = MEGALOPOLIS2TIP
+			default = false
+		}
+		radioOption = {
+			name = 3
+			displayName = MEGALOPOLIS3
+			tooltip = MEGALOPOLIS3TIP
+			default = false
+		}
+		radioOption = {
+			name = 4
+			displayName = MEGALOPOLIS4
+			tooltip = MEGALOPOLIS4TIP
+			default = false
+		}
+		radioOption = {
+			name = 5
+			displayName = MEGALOPOLIS5
+			tooltip = MEGALOPOLIS5TIP
+			default = false
+		}
+		radioOption = {
+			name = 6
+			displayName = MEGALOPOLIS6
+			tooltip = MEGALOPOLIS6TIP
+			default = false
+		}
+	}
+}
 option = { #Who has discovered the lands CK3 knew
 	name = discoveredBy
 	displayName = DISCOVEREDBY

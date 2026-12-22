@@ -460,3 +460,29 @@ TEST(ConfigurationTests, DevelopmentChoicesAreReadAndUnknownOnesFallBack)
 		EXPECT_EQ(thresholds, configuration.configBlock.developmentThresholds) << value;
 	}
 }
+
+TEST(ConfigurationTests, MegalopolisChoicesAreRead)
+{
+	const commonItems::ConverterVersion converterVersion;
+	const std::vector<std::pair<std::string, Configuration::MEGALOPOLIS>> choices = {{"1", Configuration::MEGALOPOLIS::None},
+		 {"2", Configuration::MEGALOPOLIS::VanillaCapitals},
+		 {"3", Configuration::MEGALOPOLIS::VanillaAlways},
+		 {"4", Configuration::MEGALOPOLIS::MostDeveloped},
+		 {"5", Configuration::MEGALOPOLIS::Thresholds},
+		 {"6", Configuration::MEGALOPOLIS::ImperialSeats},
+		 {"7", Configuration::MEGALOPOLIS::None},
+		 {"many", Configuration::MEGALOPOLIS::None}};
+	for (const auto& [value, expected]: choices)
+	{
+		std::stringstream input;
+		input << "CK3directory = \"TestFiles/ck3installation\"\n";
+		input << "EU5directory = \"TestFiles/eu5installation\"\n";
+		input << "megalopolises = \"" << value << "\"\n";
+		const auto configuration = Configuration(input, converterVersion);
+		EXPECT_EQ(expected, configuration.configBlock.megalopolises) << "megalopolises = " << value;
+	}
+	std::stringstream input;
+	input << "CK3directory = \"TestFiles/ck3installation\"\n";
+	input << "EU5directory = \"TestFiles/eu5installation\"\n";
+	EXPECT_EQ(Configuration::MEGALOPOLIS::None, Configuration(input, converterVersion).configBlock.megalopolises);
+}

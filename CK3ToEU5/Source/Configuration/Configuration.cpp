@@ -345,6 +345,23 @@ void Configuration::registerKeys()
 			inputs += " " + input;
 		Log(LogLevel::Info) << "development_inputs:" << (inputs.empty() ? " none" : inputs);
 	});
+	// Fork (plan 5): megalopolises 1-6, see MEGALOPOLIS.
+	registerKeyword("megalopolises", [this](std::istream& theStream) {
+		const auto valueString = commonItems::getString(theStream);
+		try
+		{
+			const auto value = std::stoi(valueString);
+			if (value >= static_cast<int>(MEGALOPOLIS::None) && value <= static_cast<int>(MEGALOPOLIS::ImperialSeats))
+				configBlock.megalopolises = static_cast<MEGALOPOLIS>(value);
+			else
+				Log(LogLevel::Warning) << "megalopolises option " << valueString << " is unknown, defaulting to none.";
+		}
+		catch (const std::exception&)
+		{
+			Log(LogLevel::Warning) << "megalopolises option " << valueString << " is garbage, defaulting to none.";
+		}
+		Log(LogLevel::Info) << "megalopolises: " << static_cast<int>(configBlock.megalopolises);
+	});
 	registerKeyword("town_ranks", [this](std::istream& theStream) {
 		const auto townRanksString = commonItems::getString(theStream);
 		try

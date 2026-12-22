@@ -1,0 +1,20 @@
+# Which capitals become megalopolises, EU5's rank above city (pop capacity +400 and +50%, four times the burghers and labourers
+# wanted, 200 free building levels, but also doom for the country and a bigger fort limit).
+#
+# Read by the launcher option megalopolises (fork, plan 5), only when it is 5 ("by thresholds"). A location qualifies when all hold:
+#   - the conversion made it a city (town_ranks decides that),
+#   - it is the capital of an independent country (no CK3 liege, no suzerain: EU5 lets only a country that isn't a subject
+#     raise one),
+#   - its development is at least min_development: the value town ranks look at, CK3's weighed development (dev_weights.txt), or
+#     the written one with development_thresholds = 2,
+#   - its country holds at least min_locations converted locations.
+# Of those, the most developed come first, up to max_count. Each key is a single number; missing keys keep the defaults below.
+#
+# Why these numbers (Leszek 1172 save, upstream's development): EU5 has 4 megalopolises in 1337. 35 converted cities are at 60
+# or more; at 75 and 20 locations six independent capitals qualify (Angkor 98, Krakow 91, Baghdad 91,
+# Prague 83, Pagan 78, Kanauj 77). min_locations keeps out rich city states such as Caserta (77, 3 locations). max_count 8 = twice
+# vanilla's number, so a much more developed world doesn't fill up with them.
+
+min_development = 75
+min_locations = 20
+max_count = 8

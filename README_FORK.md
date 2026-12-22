@@ -8,7 +8,7 @@ for anyone who knows the original converter. For the converter in general, see [
 
 - **Based on upstream commit:** `e072223` ("Crystal ball-ing the eu5 version.")
 - **Fork changes:** listed in the [changelog](#changelog) below.
-- **Tests:** 647 unit tests, all passing (upstream had 532 at the base commit).
+- **Tests:** 653 unit tests, all passing (upstream had 532 at the base commit).
 
 ## Contents
 - [Principles](#principles)
@@ -29,6 +29,7 @@ for anyone who knows the original converter. For the converter in general, see [
   - [Discovery (`discoveredBy`)](#discovery-discoveredby)
   - [The Mandate of Heaven and the Middle Kingdom (`celestial_emperor`, `middle_kingdom_members`)](#the-mandate-of-heaven-and-the-middle-kingdom-celestial_emperor-middle_kingdom_members)
   - [Development (`terrain_development`, `development_balance`, `development_inputs`, `development_thresholds`)](#development-terrain_development-development_balance-development_inputs-development_thresholds)
+  - [Megalopolises (`megalopolises`)](#megalopolises-megalopolises)
 - [New and changed files](#new-and-changed-files)
 - [Building and testing](#building-and-testing)
 - [Changelog](#changelog)
@@ -72,6 +73,7 @@ for anyone who knows the original converter. For the converter in general, see [
 | Evening out patchwork development | Option | `development_balance` = 1-5 | 1, as now (as upstream) |
 | How CK3's development is weighed | Option (tick boxes) | `development_inputs` = { size empty_baronies buildings } | none ticked (as upstream) |
 | Which development picks towns and holy cities | Option | `development_thresholds` = 1-2 | 1, CK3's own (as upstream) |
+| Which places become megalopolises | Option | `megalopolises` = 1-6 | 1, none (as upstream) |
 
 ---
 
@@ -797,6 +799,65 @@ whose rank differs from the defaults' run.
   `DevelopmentManagerTests.cpp`, `LocationMapLoaderTests.cpp` (a rivers picture, the row reader, a PNG cut into 1-byte chunks)
   and `ConfigurationTests.cpp`.
 
+### Megalopolises (`megalopolises`)
+*Commit "Megalopolises" (2026-12-22).*
+
+**Upstream.** EU5's rank above city is the megalopolis (`common/location_ranks`):
+- pop capacity +400 and +50%, four times the burghers and labourers wanted;
+- 200 free building levels;
+- doom for the country, and a bigger fort limit.
+
+Vanilla's 1337 setup has four: Constantinople, Cairo, Dadu and Hangzhou. The converter counts them toward EU5's city quota,
+but only ever hands out towns and cities, so the converted land never has a megalopolis. On the 1172 save only Dadu even
+stays a city and a capital (of Y23). Constantinople, Cairo and Hangzhou are villages of countries that rule from elsewhere.
+
+**Fork.** A new option, applied after the towns and cities are chosen (`town_ranks` decides which places are cities). The
+choices that look at development use the value the town ranks used (`development_thresholds`). "Independent" means no CK3
+liege and no suzerain: in game only a country that isn't a subject may raise a megalopolis.
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| **1** (default) | None | As upstream. |
+| 2 | Vanilla's, where they are still capitals | A vanilla megalopolis stays one if the conversion makes it a city and an independent country's capital. |
+| 3 | Vanilla's four, always | Constantinople, Cairo, Dadu and Hangzhou, whoever holds them and whatever CK3 made of them. Up to four places more than EU5's city quota. |
+| 4 | The most developed capitals, as many as vanilla had | As many as vanilla had in the converted land (4), for the most developed independent city capitals. |
+| 5 | Capitals above the thresholds | Independent city capitals with development of at least `min_development` (75) and a country of at least `min_locations` (20) locations, up to `max_count` (8), the most developed first (`configurables/megalopolis.txt`). |
+| 6 | Imperial seats | The capital of every independent empire-rank country, if it is a city. |
+
+Details:
+- A vanilla megalopolis keeps vanilla's town setup (`greek_city_port`, `cairo_city`, `chinese_city`, `hangzhou_city`).
+  Another keeps what the town ranks gave it.
+- Buildings now know the megalopolis rank. `megalopolis = yes/no` in `building_types` is read. A building that doesn't
+  mention it goes by what it says about cities, so no farm stands in a megalopolis. This changes nothing unless a megalopolis
+  is made.
+- **Not checked in game:**
+  - EU5 asks for a market centre, a population of 400 and a capital to upgrade a location. Setup ignores that: vanilla's
+    Constantinople has 120 pops. Whether a converted megalopolis that isn't a market centre keeps its rank at the start
+    still needs checking.
+  - Populations aren't raised (that's for the population plan).
+
+**Log.** Info `Megalopolises: <locations>.`, and a Debug line per megalopolis saying what it was before.
+
+**Result on the 1172 test save** (the user's other settings, `town_ranks = 3`):
+
+| Choice | Megalopolises |
+|---|---|
+| 1 (default) | none; output byte-identical to upstream |
+| 2, vanilla's where still capitals | Dadu (Y23) |
+| 3, vanilla's four | Cairo, Constantinople, Dadu, Hangzhou (three of them were villages); Constantinople, now above city rank, also becomes an importance 3 holy city (`holy_site_cities`) |
+| 4, most developed, vanilla's count | Angkor (98), Kraków (91), Baghdad (91), Prague (83) |
+| 5, thresholds | the same four, plus Pagan (78) and Kanauj (77) |
+| 6, imperial seats | Angkor, Córdoba, Kaesong, Kanauj, Kyoto, London |
+
+Only the ranks of those places change (and the holy city with choice 3). No new warnings.
+
+**Code.**
+- `Configuration::MEGALOPOLIS`; `mappers::MegalopolisMapper` (new) for `megalopolis.txt`.
+- `LocationManager::pickMegalopolises()` (pure), `raiseMegalopolises()` (after `importTowns`); `CapitalSeat`, `MegalopolisCandidate`.
+- `EU5World::surveyCapitalSeats()`.
+- `BuildingType` reads `megalopolis`.
+- Tests in `LocationManagerTests.cpp`, `MegalopolisMapperTests.cpp`, `BuildingTypeLoaderTests.cpp` and `ConfigurationTests.cpp`.
+
 ---
 
 ## New and changed files
@@ -819,6 +880,7 @@ terrain_development = "1"
 development_balance = "1"
 development_inputs = { }   # tick boxes: any of "size" "empty_baronies" "buildings"
 development_thresholds = "1"
+megalopolises = "1"
 ```
 
 **New data files** (`configurables/`):
@@ -831,6 +893,7 @@ development_thresholds = "1"
 | `discovery_range.txt` | `discoveredBy` = 5 or 6 | How many area steps a country sees around its own, by rank (county 1, duchy 2, kingdom 3, empire 4). |
 | `dev_terrain.txt` | `terrain_development` = 2 or 3 | Development values for vegetation, climate, topography, coast, river sizes and lake shores; the rivers.png width to river size mapping. |
 | `dev_balance.txt` | `development_balance` = 2-5 | `own_share`, `deviation_factor`, `floor`, `cap`. |
+| `megalopolis.txt` | `megalopolises = 5` | `min_development`, `min_locations`, `max_count`. |
 
 **Changed data files:**
 - `vassal_splitoff.txt` has a new key, `count_min_counties = 2`, read only by `split_vassals = 6`.
@@ -854,6 +917,7 @@ Newest first. Every change was tested with the unit tests and a full conversion 
 
 | Commit | Change | Kind |
 |---|---|---|
+| (2026-12-22) "Megalopolises" | Which places become megalopolises: `megalopolises` | Option |
 | `253a0b9` | Development: `terrain_development`, `development_balance`, `development_inputs`, `development_thresholds` | Options |
 | `cbac99b` | Who takes the Mandate of Heaven and who is in the Middle Kingdom: `celestial_emperor` 5-7, `middle_kingdom_members` | Options |
 | `a54e88f` | What countries know of the world: `discoveredBy` 3-6 | Option (new choices) |

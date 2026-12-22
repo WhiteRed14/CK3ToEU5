@@ -9,6 +9,7 @@
 #include "DevelopmentManager/DevelopmentManager.h"
 #include "EU5Location.h"
 #include "LocationRankMapper/LocationRankMapper.h"
+#include "MegalopolisMapper/MegalopolisMapper.h"
 #include "LocationTemplateLoader/LocationTemplateLoader.h"
 #include "ProvinceMapper/ProvinceMapper.h"
 #include "RegionManager/RegionManager.h"
@@ -51,6 +52,27 @@ struct TownCandidate
 	double development = 0; // as importDevelopment weighs it
 };
 
+// Fork (plan 5, megalopolises): a country's capital, as the megalopolis choices see it. Keyed by the capital's location.
+struct CapitalSeat
+{
+	std::string tag;
+	bool independent = false; // no CK3 liege and no suzerain: EU5 lets only a country that isn't a subject raise a megalopolis
+	std::string rank;			  // rank_county ... rank_empire
+	int locations = 0;		  // its converted locations
+};
+
+// Fork (plan 5): one converted location, as LocationManager::pickMegalopolises weighs it.
+struct MegalopolisCandidate
+{
+	std::string location;
+	std::string rank;						 // what importTowns made of it: "", town or city
+	bool vanillaMegalopolis = false;	 // vanilla's 1337 setup has it as a megalopolis
+	bool independentCapital = false;	 // the capital of an independent country
+	bool empireCapital = false;		 // ... of empire rank
+	int countryLocations = 0;			 // that country's converted locations (0 if it isn't a capital)
+	double development = 0.0;			 // what the town ranks looked at (development_thresholds)
+};
+
 class LocationManager
 {
   public:
@@ -68,6 +90,16 @@ class LocationManager
 		 const mappers::DevWeightsMapper& devWeightsMapper,
 		 const std::set<std::string>& capitals,
 		 Configuration::TOWNRANKS townRanks = Configuration::TOWNRANKS::Rules);
+	// Fork (plan 5, megalopolises 2-6). After importTowns, before importBuildings (so that buildings are checked against the new rank)
+	// and fillEmptyTowns: picks the megalopolises (pickMegalopolises) and raises them. A vanilla megalopolis keeps vanilla's town
+	// setup (greek_city_port for Constantinople...); any other keeps the look importTowns gave it. Choice 3 may raise villages and
+	// towns, adding up to vanilla's count to EU5's city quota; the others only raise cities. megalopolisMapper (megalopolis.txt)
+	// is read by choice 5 only. capitals: capital location -> its country (from EU5World, which knows the CK3 lieges).
+	void raiseMegalopolises(const std::map<std::string, VanillaBlock>& vanillaLocationSetups,
+		 const std::map<std::string, CapitalSeat>& capitals,
+		 const mappers::DevWeightsMapper& devWeightsMapper,
+		 Configuration::MEGALOPOLIS megalopolises,
+		 const mappers::MegalopolisMapper& megalopolisMapper);
 	// A country gets cores on its title's de jure land that others hold: where the county that took the location is de jure its.
 	void assignDeJureCores(const std::map<std::string, std::shared_ptr<Country>>& countries) const;
 	void importBuildings(const mappers::BuildingMapper& buildingMapper,
@@ -113,6 +145,13 @@ class LocationManager
 	// The same quotas, filled by development: the most developed who want a city take the cities; then capitals, and the most
 	// developed of the rest who want a town or a city, take the towns. Being a capital makes a town, not a city.
 	[[nodiscard]] static std::map<std::string, std::string> allotRanksByDevelopment(std::vector<TownCandidate> candidates, int cities, int towns);
+	// Fork (plan 5): which candidates become megalopolises, sorted. 2: vanilla's, if a city and an independent capital. 3: vanilla's,
+	// all of them. 4: the most developed independent city capitals, as many as vanilla's among the candidates. 5: independent city
+	// capitals with min_development and min_locations, the most developed first, up to max_count. 6: independent city capitals of
+	// empire rank. Ties in development go to the alphabetically first. 1: nobody.
+	[[nodiscard]] static std::vector<std::string> pickMegalopolises(std::vector<MegalopolisCandidate> candidates,
+		 Configuration::MEGALOPOLIS megalopolises,
+		 const mappers::MegalopolisMapper& megalopolisMapper);
 	// Each EU5 building CK3 built here, with the highest CK3 level behind it. One-of-a-kind buildings beat any level.
 	[[nodiscard]] static std::map<std::string, int> tallyBuildings(const std::vector<std::shared_ptr<CK3::Province>>& provinces,
 		 const mappers::BuildingMapper& buildingMapper);

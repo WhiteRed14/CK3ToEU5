@@ -324,3 +324,51 @@ TEST(EU5World_LocationManagerTests, anEmptyTownLooksLikeVanillasNearestTownOfIts
 	EXPECT_EQ("scandinavian_city", EU5::LocationManager::pickTownSetup("sala", "city", vanillaTowns, regions, ports));
 	EXPECT_FALSE(EU5::LocationManager::pickTownSetup("atlantis", "town", vanillaTowns, regions, ports));
 }
+
+namespace
+{
+// Like the 1172 test save: vanilla's Constantinople is a village of a country ruling from elsewhere, Dadu a city and a capital,
+// Krakow and Angkor rich capitals, Caserta a rich city state, Kyoto a poorer empire's seat, Pavia a subject's capital.
+std::vector<EU5::MegalopolisCandidate> megalopolisCandidates()
+{
+	std::vector<EU5::MegalopolisCandidate> candidates;
+	candidates.push_back({"constantinople", "", true, false, false, 0, 50.7});
+	candidates.push_back({"dadu", "city", true, true, false, 68, 52.6});
+	candidates.push_back({"krakow", "city", false, true, false, 162, 91.0});
+	candidates.push_back({"angkor", "city", false, true, true, 54, 98.3});
+	candidates.push_back({"caserta", "city", false, true, false, 3, 77.2});
+	candidates.push_back({"kyoto", "city", false, true, true, 281, 62.0});
+	candidates.push_back({"pavia", "city", false, false, false, 0, 95.0});
+	candidates.push_back({"tver", "town", false, true, true, 40, 80.0});
+	return candidates;
+}
+} // namespace
+
+TEST(EU5World_LocationManagerTests, megalopolisChoicesPickTheirOwn)
+{
+	using enum Configuration::MEGALOPOLIS;
+	using testing::ElementsAre;
+	const mappers::MegalopolisMapper settings;
+	const auto candidates = megalopolisCandidates();
+
+	EXPECT_TRUE(EU5::LocationManager::pickMegalopolises(candidates, None, settings).empty());
+	EXPECT_THAT(EU5::LocationManager::pickMegalopolises(candidates, VanillaCapitals, settings), ElementsAre("dadu"));
+	EXPECT_THAT(EU5::LocationManager::pickMegalopolises(candidates, VanillaAlways, settings), ElementsAre("constantinople", "dadu"));
+	// Two vanilla megalopolises among the candidates: the two most developed independent city capitals (not Pavia, a subject's).
+	EXPECT_THAT(EU5::LocationManager::pickMegalopolises(candidates, MostDeveloped, settings), ElementsAre("angkor", "krakow"));
+	// 75+ and 20+ locations: not Caserta (3 locations), not Tver (a town).
+	EXPECT_THAT(EU5::LocationManager::pickMegalopolises(candidates, Thresholds, settings), ElementsAre("angkor", "krakow"));
+	EXPECT_THAT(EU5::LocationManager::pickMegalopolises(candidates, ImperialSeats, settings), ElementsAre("angkor", "kyoto"));
+}
+
+TEST(EU5World_LocationManagerTests, megalopolisThresholdsCapTheCountMostDevelopedFirst)
+{
+	std::stringstream input;
+	input << "min_development = 60 min_locations = 0 max_count = 3\n";
+	mappers::MegalopolisMapper settings;
+	settings.loadMappingRules(input);
+
+	// Above 60: Angkor 98.3, Krakow 91, Caserta 77.2, Kyoto 62. The cap of 3 leaves out Kyoto.
+	EXPECT_THAT(EU5::LocationManager::pickMegalopolises(megalopolisCandidates(), Configuration::MEGALOPOLIS::Thresholds, settings),
+		 testing::ElementsAre("angkor", "caserta", "krakow"));
+}

@@ -115,6 +115,9 @@
     <Filter Include="MapperTests\DevWeightsMapperTests">
       <UniqueIdentifier>{1d3ae86b-8bd2-681f-4a58-69f026bc77f4}</UniqueIdentifier>
     </Filter>
+    <Filter Include="MapperTests\MegalopolisMapperTests">
+      <UniqueIdentifier>{0e2b7e7d-179b-4006-9220-b879ff95d460}</UniqueIdentifier>
+    </Filter>
     <Filter Include="MapperTests\DevBalanceMapperTests">
       <UniqueIdentifier>{3dc5b156-aeb8-4e5a-87b0-b0af606b3243}</UniqueIdentifier>
     </Filter>
@@ -356,6 +359,9 @@
     </ClCompile>
     <ClCompile Include="MapperTests\DevWeightsMapperTests\DevWeightsMapperTests.cpp">
       <Filter>MapperTests\DevWeightsMapperTests</Filter>
+    </ClCompile>
+    <ClCompile Include="MapperTests\MegalopolisMapperTests\MegalopolisMapperTests.cpp">
+      <Filter>MapperTests\MegalopolisMapperTests</Filter>
     </ClCompile>
     <ClCompile Include="MapperTests\DevBalanceMapperTests\DevBalanceMapperTests.cpp">
       <Filter>MapperTests\DevBalanceMapperTests</Filter>

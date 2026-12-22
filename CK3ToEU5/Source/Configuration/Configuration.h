@@ -159,6 +159,18 @@ class Configuration: commonItems::parser
 		Written = 2	 // The location's own development as the converter writes it: balanced, with terrain choice 3's difference.
 	};
 
+	// Fork (plan 5): which locations become megalopolises, EU5's rank above city (LocationManager::pickMegalopolises). Vanilla has four:
+	// Constantinople, Cairo, Dadu, Hangzhou. Only towns' and cities' ranks are handed out first (importTowns); this comes after.
+	enum class MEGALOPOLIS
+	{
+		None = 1,			  // None, as before: vanilla's four become cities at most.
+		VanillaCapitals = 2, // Vanilla's, where the conversion made them a city and an independent country's capital.
+		VanillaAlways = 3,	  // Vanilla's four, whatever the conversion made of them and whoever holds them.
+		MostDeveloped = 4,	  // As many as vanilla had in the converted land, for the most developed independent city capitals.
+		Thresholds = 5,		  // Independent city capitals with enough development and land (configurables/megalopolis.txt).
+		ImperialSeats = 6	  // The capital of every independent empire-rank country, if it is a city.
+	};
+
 	// Which locations become EU5's towns and cities. EU5's own count of them in the converted land is the cap in every case, and a
 	// realm's capital is at least a town.
 	enum class TOWNRANKS
@@ -251,6 +263,7 @@ class Configuration: commonItems::parser
 		SPLITVASSALS splitVassals = SPLITVASSALS::Mapper;
 		DEVELOPMENT development = DEVELOPMENT::Import;
 		TOWNRANKS townRanks = TOWNRANKS::Rules;
+		MEGALOPOLIS megalopolises = MEGALOPOLIS::None;
 		TERRAINDEV terrainDevelopment = TERRAINDEV::Vanilla;
 		DEVBALANCE developmentBalance = DEVBALANCE::AsNow;
 		DEVTHRESHOLDS developmentThresholds = DEVTHRESHOLDS::Weighed;

@@ -1,8 +1,10 @@
 #include "EU5World.h"
+#include "CharacterManager/CK3Character.h"
 #include "DevBalanceMapper/DevBalanceMapper.h"
 #include "DevTerrainMapper/DevTerrainMapper.h"
 #include "DevelopmentManager/DevelopmentBalance.h"
 #include "Log.h"
+#include "TitleManager/Title.h"
 #include <algorithm>
 #include <ranges>
 #include <sstream>
@@ -323,12 +325,37 @@ void EU5::World::convertLocations(const Configuration::ConfigBlock& config)
 	if (config.development == Configuration::DEVELOPMENT::Import)
 		prepareDevelopment(config); // fork (plan 10): before the towns, which may look at the balanced development
 	locationManager.importTowns(vanillaSetup.getLocationSetups(), locationRankMapper, devWeightsMapper, countryManager.getCapitals(), config.townRanks);
+	if (config.megalopolises != Configuration::MEGALOPOLIS::None) // fork (plan 5): after the towns, before the buildings check the rank
+	{
+		mappers::MegalopolisMapper megalopolisMapper;
+		if (config.megalopolises == Configuration::MEGALOPOLIS::Thresholds)
+			megalopolisMapper.loadMappingRules("configurables/megalopolis.txt");
+		locationManager.raiseMegalopolises(vanillaSetup.getLocationSetups(), surveyCapitalSeats(), devWeightsMapper, config.megalopolises, megalopolisMapper);
+	}
 	locationManager.importBuildings(buildingMapper, buildingTypeLoader, locationTemplateLoader, defaultMapParser);
 	locationManager.fillEmptyTowns(vanillaSetup.getLocationSetups(), regionManager, defaultMapParser);
 	if (config.development == Configuration::DEVELOPMENT::Import)
 		locationManager.importDevelopment(devWeightsMapper, developmentManager, regionManager);
 	else
 		Log(LogLevel::Info) << "<> Development stays as EU5 has it, per configuration.";
+}
+
+std::map<std::string, EU5::CapitalSeat> EU5::World::surveyCapitalSeats() const
+{
+	// Subjects aren't converted yet (convertDiplomacy comes later), so independence comes from CK3 as importSubjects reads it: a
+	// CK3 liege makes a vassal, a holder's suzerain a tributary.
+	std::map<std::string, CapitalSeat> seats;
+	for (const auto& [tag, country]: countryManager.getCountries())
+	{
+		const auto& details = country->getDetails();
+		if (country->isVanilla() || details.capital.empty())
+			continue;
+		CapitalSeat seat{tag, true, details.rank, static_cast<int>(country->getLocations().size())};
+		if (const auto& title = country->getSourceTitle())
+			seat.independent = !title->getGeneratedLiege() && !(title->getHolder() && title->getHolder()->getSuzerain());
+		seats.emplace(details.capital, seat);
+	}
+	return seats;
 }
 
 const EU5::LocationMapLoader& EU5::World::loadLocationMap(const bool withRivers)

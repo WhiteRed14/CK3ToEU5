@@ -184,6 +184,9 @@
     <Filter Include="Mappers\DevWeightsMapper">
       <UniqueIdentifier>{bd02c7c4-2c06-91f6-fa70-52f5ff7ad74a}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Mappers\MegalopolisMapper">
+      <UniqueIdentifier>{f91bcbea-9759-4891-921d-5af0868f3f1d}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Mappers\DevBalanceMapper">
       <UniqueIdentifier>{54d634c6-0f20-46ba-9baa-08d7720f2fa8}</UniqueIdentifier>
     </Filter>
@@ -633,6 +636,9 @@
     </ClCompile>
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\DevWeightsMapper\DevWeightsMapper.cpp">
       <Filter>Mappers\DevWeightsMapper</Filter>
+    </ClCompile>
+    <ClCompile Include="..\CK3ToEU5\Source\Mappers\MegalopolisMapper\MegalopolisMapper.cpp">
+      <Filter>Mappers\MegalopolisMapper</Filter>
     </ClCompile>
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\DevBalanceMapper\DevBalanceMapper.cpp">
       <Filter>Mappers\DevBalanceMapper</Filter>
@@ -1140,6 +1146,9 @@
     </ClInclude>
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\DevWeightsMapper\DevWeightsMapper.h">
       <Filter>Mappers\DevWeightsMapper</Filter>
+    </ClInclude>
+    <ClInclude Include="..\CK3ToEU5\Source\Mappers\MegalopolisMapper\MegalopolisMapper.h">
+      <Filter>Mappers\MegalopolisMapper</Filter>
     </ClInclude>
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\DevBalanceMapper\DevBalanceMapper.h">
       <Filter>Mappers\DevBalanceMapper</Filter>

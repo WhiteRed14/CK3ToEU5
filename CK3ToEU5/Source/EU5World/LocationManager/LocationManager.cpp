@@ -12,6 +12,7 @@
 #include <numeric>
 #include <ranges>
 #include <tuple>
+#include <utility>
 
 void EU5::LocationManager::assignLocations(const std::map<std::string, std::shared_ptr<Country>>& countries,
 	 const mappers::ProvinceMapper& provinceMapper,
@@ -347,6 +348,100 @@ void EU5::LocationManager::importTowns(const std::map<std::string, VanillaBlock>
 				location->setTownSetup(*townSetup);
 	}
 	Log(LogLevel::Info) << "<> " << ranks.size() << " towns and cities, where vanilla had " << vanillaTowns << " towns and " << vanillaCities << " cities.";
+}
+
+std::vector<std::string> EU5::LocationManager::pickMegalopolises(std::vector<MegalopolisCandidate> candidates,
+	 const Configuration::MEGALOPOLIS megalopolises,
+	 const mappers::MegalopolisMapper& megalopolisMapper)
+{
+	using enum Configuration::MEGALOPOLIS;
+	// The most developed first; ties alphabetically, so that two runs agree.
+	std::ranges::sort(candidates, [](const MegalopolisCandidate& lhs, const MegalopolisCandidate& rhs) {
+		return std::tie(rhs.development, lhs.location) < std::tie(lhs.development, rhs.location);
+	});
+	const auto vanillaCount = std::ranges::count_if(candidates, &MegalopolisCandidate::vanillaMegalopolis);
+	const auto cityCapital = [](const MegalopolisCandidate& candidate) {
+		return candidate.rank == "city" && candidate.independentCapital;
+	};
+
+	std::vector<std::string> picked;
+	for (const auto& candidate: candidates)
+	{
+		switch (megalopolises)
+		{
+			case None:
+				break;
+			case VanillaCapitals:
+				if (candidate.vanillaMegalopolis && cityCapital(candidate))
+					picked.emplace_back(candidate.location);
+				break;
+			case VanillaAlways:
+				if (candidate.vanillaMegalopolis)
+					picked.emplace_back(candidate.location);
+				break;
+			case MostDeveloped:
+				if (cityCapital(candidate) && std::cmp_less(picked.size(), vanillaCount))
+					picked.emplace_back(candidate.location);
+				break;
+			case Thresholds:
+				if (cityCapital(candidate) && candidate.development >= megalopolisMapper.getMinDevelopment() &&
+					 candidate.countryLocations >= megalopolisMapper.getMinLocations() && std::cmp_less(picked.size(), megalopolisMapper.getMaxCount()))
+					picked.emplace_back(candidate.location);
+				break;
+			case ImperialSeats:
+				if (cityCapital(candidate) && candidate.empireCapital)
+					picked.emplace_back(candidate.location);
+				break;
+		}
+	}
+	std::ranges::sort(picked);
+	return picked;
+}
+
+void EU5::LocationManager::raiseMegalopolises(const std::map<std::string, VanillaBlock>& vanillaLocationSetups,
+	 const std::map<std::string, CapitalSeat>& capitals,
+	 const mappers::DevWeightsMapper& devWeightsMapper,
+	 const Configuration::MEGALOPOLIS megalopolises,
+	 const mappers::MegalopolisMapper& megalopolisMapper)
+{
+	if (megalopolises == Configuration::MEGALOPOLIS::None)
+		return;
+	Log(LogLevel::Info) << "-> Raising megalopolises.";
+	std::vector<MegalopolisCandidate> candidates;
+	for (const auto& [name, location]: locations)
+	{
+		MegalopolisCandidate candidate;
+		candidate.location = name;
+		candidate.rank = location->getRank();
+		const auto& setup = vanillaLocationSetups.find(name);
+		candidate.vanillaMegalopolis = setup != vanillaLocationSetups.end() && setup->second.getValue("rank") == "megalopolis";
+		if (const auto& seat = capitals.find(name); seat != capitals.end())
+		{
+			candidate.independentCapital = seat->second.independent;
+			candidate.empireCapital = seat->second.rank == "rank_empire";
+			candidate.countryLocations = seat->second.locations;
+		}
+		// The same value importTowns ranked by: CK3's weighed development, or development_thresholds' written one.
+		const auto& threshold = thresholdDevelopments.find(name);
+		candidate.development = threshold != thresholdDevelopments.end() ? threshold->second : weighDevelopment(name, devWeightsMapper);
+		candidates.emplace_back(candidate);
+	}
+
+	std::string raised;
+	for (const auto& name: pickMegalopolises(candidates, megalopolises, megalopolisMapper))
+	{
+		const auto& location = locations.at(name);
+		const auto wasRank = location->getRank().empty() ? std::string("village") : location->getRank();
+		location->setRank("megalopolis");
+		// Vanilla's megalopolis keeps vanilla's look; another keeps what importTowns gave it (vanilla's city setup, if any), and an
+		// empty one is filled by fillEmptyTowns from the nearest vanilla town.
+		if (const auto& setup = vanillaLocationSetups.find(name); setup != vanillaLocationSetups.end() && setup->second.getValue("rank") == "megalopolis")
+			if (const auto& townSetup = setup->second.getValue("town_setup"))
+				location->setTownSetup(*townSetup);
+		Log(LogLevel::Debug) << name << " (" << wasRank << ") becomes a megalopolis.";
+		raised += " " + name;
+	}
+	Log(LogLevel::Info) << "<> Megalopolises:" << (raised.empty() ? " none" : raised) << ".";
 }
 
 void EU5::LocationManager::importBuildings(const mappers::BuildingMapper& buildingMapper,

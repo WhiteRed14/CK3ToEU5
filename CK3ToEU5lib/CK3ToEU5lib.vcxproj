@@ -127,6 +127,7 @@
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\CultureMapper\CultureMapper.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\CultureMapper\CultureMappingRule.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\DevWeightsMapper\DevWeightsMapper.cpp" />
+    <ClCompile Include="..\CK3ToEU5\Source\Mappers\MegalopolisMapper\MegalopolisMapper.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\DevBalanceMapper\DevBalanceMapper.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\DevTerrainMapper\DevTerrainMapper.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\GovernmentMapper\GovernmentMapper.cpp" />
@@ -298,6 +299,7 @@
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\CultureMapper\CultureMapper.h" />
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\CultureMapper\CultureMappingRule.h" />
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\DevWeightsMapper\DevWeightsMapper.h" />
+    <ClInclude Include="..\CK3ToEU5\Source\Mappers\MegalopolisMapper\MegalopolisMapper.h" />
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\DevBalanceMapper\DevBalanceMapper.h" />
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\DevTerrainMapper\DevTerrainMapper.h" />
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\GovernmentMapper\GovernmentMapper.h" />

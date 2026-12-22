@@ -18,6 +18,7 @@ middle_kingdom_members = "1"
 split_vassals = "1"
 development = "1"
 town_ranks = "1"
+megalopolises = "1"
 terrain_development = "1"
 development_balance = "1"
 development_inputs = { }

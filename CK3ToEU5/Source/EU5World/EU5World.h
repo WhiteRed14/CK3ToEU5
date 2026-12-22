@@ -108,6 +108,9 @@ class World
 	// balances (dev_balance.txt, DevelopmentBalance) and hands the written and threshold values to LocationManager, which
 	// importDevelopment writes. With every choice at its default it does nothing at all, so the output stays as before.
 	void prepareDevelopment(const Configuration::ConfigBlock& config);
+	// Fork (plan 5, megalopolises): every converted country's capital, with whether it is independent (from CK3's lieges and
+	// suzerains), its rank and its number of locations.
+	[[nodiscard]] std::map<std::string, CapitalSeat> surveyCapitalSeats() const;
 	// Fork: EU5's map read once (LocationMapLoader), with rivers.png if withRivers; later calls reuse it.
 	const LocationMapLoader& loadLocationMap(bool withRivers);
 	LocationMapLoader locationMapLoader;

@@ -21,7 +21,7 @@ class BuildingType: commonItems::parser
   private:
 	void registerKeys();
 
-	std::map<std::string, std::string> rankAnswers; // rural_settlement, town, city -> yes, no, setup_only
+	std::map<std::string, std::string> rankAnswers; // rural_settlement, town, city, megalopolis (fork) -> yes, no, setup_only
 	std::string locationPotential;						// the block, verbatim
 };
 } // namespace EU5

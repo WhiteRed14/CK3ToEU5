@@ -47,3 +47,23 @@ TEST(EU5World_BuildingTypeLoaderTests, aRuralBuildingThatSaysNothingOfTownsIsRur
 	EXPECT_FALSE(buildingTypes.isAllowed("farming_village", "town"));
 	EXPECT_FALSE(buildingTypes.isAllowed("farming_village", "city"));
 }
+
+TEST(EU5World_BuildingTypeLoaderTests, megalopolisesFollowCitiesUnlessTheyAreNamed)
+{
+	std::stringstream input;
+	input << "village_granary = { rural_settlement = yes town = no city = no }\n";
+	input << "farming_village = { rural_settlement = yes }\n";
+	input << "farm_too = { rural_settlement = yes megalopolis = no }\n"; // still a countryside building
+	input << "banking_office = { rural_settlement = no town = yes city = yes }\n";
+	input << "great_hall = { city = no megalopolis = yes }\n";
+	EU5::BuildingTypeLoader buildingTypes;
+	buildingTypes.loadBuildingTypes(input);
+
+	EXPECT_FALSE(buildingTypes.isAllowed("village_granary", "megalopolis"));
+	EXPECT_FALSE(buildingTypes.isAllowed("farming_village", "megalopolis"));
+	EXPECT_FALSE(buildingTypes.isAllowed("farm_too", "megalopolis"));
+	EXPECT_FALSE(buildingTypes.isAllowed("farm_too", "town"));
+	EXPECT_TRUE(buildingTypes.isAllowed("banking_office", "megalopolis"));
+	EXPECT_TRUE(buildingTypes.isAllowed("great_hall", "megalopolis"));
+	EXPECT_FALSE(buildingTypes.isAllowed("great_hall", "city"));
+}
