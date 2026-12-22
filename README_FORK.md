@@ -455,7 +455,7 @@ agreements written.
 - Tests in `CK3TitleProcessingTests.cpp`, `ConfigurationTests.cpp` and `CK3SourceMapperTests.cpp`.
 
 ### Guelphs and Ghibellines (`guelphs_ghibellines`, `guelphs_ghibellines_situation`)
-*Commit "Guelphs and Ghibellines" (2026-12-22).*
+*Commit `458a693`.*
 
 **Upstream.** EU5's two Italian factions are international organizations from vanilla's setup: `guelphs_io` (25 members, led by
 Naples) and `ghibellines_io` (19, led by Milan). A vanilla organization survives conversion only if all its members do. In a
@@ -565,7 +565,7 @@ Newest first. Every change was tested with the unit tests and a full conversion 
 
 | Commit | Change | Kind |
 |---|---|---|
-| (2026-12-22) "Guelphs and Ghibellines" | Who joins the Guelphs and Ghibellines: `guelphs_ghibellines`, `guelphs_ghibellines_situation` | Options |
+| `458a693` | Who joins the Guelphs and Ghibellines: `guelphs_ghibellines`, `guelphs_ghibellines_situation` | Options |
 | `7bd0d1a` | Down to counties: `shatter_hre_level` and `shatter_level` 3-4, `split_vassals` 4-6 | Options (new choices) |
 | `d83e032` | Which subjects of HRE members join the Empire: `hre_subjects` | Option |
 | `db847d1` | Holy site conversion: `holy_sites`, `holy_site_cities`, `holy_site_buildings` | Options |
