@@ -115,6 +115,9 @@
     <Filter Include="MapperTests\DevWeightsMapperTests">
       <UniqueIdentifier>{1d3ae86b-8bd2-681f-4a58-69f026bc77f4}</UniqueIdentifier>
     </Filter>
+    <Filter Include="MapperTests\PopulationWeightsMapperTests">
+      <UniqueIdentifier>{28dbacdc-ecc9-42da-a244-65103fed5717}</UniqueIdentifier>
+    </Filter>
     <Filter Include="MapperTests\MegalopolisMapperTests">
       <UniqueIdentifier>{0e2b7e7d-179b-4006-9220-b879ff95d460}</UniqueIdentifier>
     </Filter>
@@ -321,6 +324,9 @@
     <ClCompile Include="EU5WorldTests\LocationManagerTests\LocationManagerTests.cpp">
       <Filter>EU5WorldTests\LocationManagerTests</Filter>
     </ClCompile>
+    <ClCompile Include="EU5WorldTests\LocationManagerTests\PopulationBalanceTests.cpp">
+      <Filter>EU5WorldTests\LocationManagerTests</Filter>
+    </ClCompile>
     <ClCompile Include="EU5WorldTests\RegionManagerTests\AreaTests.cpp">
       <Filter>EU5WorldTests\RegionManagerTests</Filter>
     </ClCompile>
@@ -359,6 +365,9 @@
     </ClCompile>
     <ClCompile Include="MapperTests\DevWeightsMapperTests\DevWeightsMapperTests.cpp">
       <Filter>MapperTests\DevWeightsMapperTests</Filter>
+    </ClCompile>
+    <ClCompile Include="MapperTests\PopulationWeightsMapperTests\PopulationWeightsMapperTests.cpp">
+      <Filter>MapperTests\PopulationWeightsMapperTests</Filter>
     </ClCompile>
     <ClCompile Include="MapperTests\MegalopolisMapperTests\MegalopolisMapperTests.cpp">
       <Filter>MapperTests\MegalopolisMapperTests</Filter>

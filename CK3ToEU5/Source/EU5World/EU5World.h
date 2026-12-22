@@ -108,6 +108,12 @@ class World
 	// balances (dev_balance.txt, DevelopmentBalance) and hands the written and threshold values to LocationManager, which
 	// importDevelopment writes. With every choice at its default it does nothing at all, so the output stays as before.
 	void prepareDevelopment(const Configuration::ConfigBlock& config);
+	// Fork (plan 1, population, pop_types, population_factors). Called at the end of convertLocations (ranks, megalopolises and
+	// development are set). With population 2-5 it fills empty converted locations from their neighbours, weighs every converted
+	// location (population_weights.txt: development, rank, traits from location_templates.txt, port from ports.csv, river from
+	// rivers.png), resizes the pops with EU5::PopulationBalance; with pop_types 2-3 it remixes the pop types of locations whose
+	// rank changed (vanilla's 1337 pops by rank and region). Logs totals before and after.
+	void resizePopulation(const Configuration::ConfigBlock& config);
 	// Fork (plan 5, megalopolises): every converted country's capital, with whether it is independent (from CK3's lieges and
 	// suzerains), its rank and its number of locations.
 	[[nodiscard]] std::map<std::string, CapitalSeat> surveyCapitalSeats() const;

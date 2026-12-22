@@ -444,6 +444,165 @@ void EU5::LocationManager::raiseMegalopolises(const std::map<std::string, Vanill
 	Log(LogLevel::Info) << "<> Megalopolises:" << (raised.empty() ? " none" : raised) << ".";
 }
 
+std::string EU5::LocationManager::rankName(const std::string& rank)
+{
+	return rank.empty() || rank == "rural_settlement" ? "village" : rank;
+}
+
+int EU5::LocationManager::fillEmptyLocations(const RegionManager& regionManager, const double share)
+{
+	// Each peopled location's pops (converted or not: a neighbour across a border is as good a model), by its province and area.
+	std::map<std::string, std::vector<const std::vector<Pop>*>> peopled; // province or area -> pops of its peopled locations
+	for (const auto& [name, location]: locations)
+		if (!location->getPops().empty())
+			for (const auto& parent: {regionManager.getParentProvinceName(name), regionManager.getParentAreaName(name)})
+				if (parent)
+					peopled[*parent].emplace_back(&location->getPops());
+
+	auto filled = 0;
+	for (const auto& [name, location]: locations)
+	{
+		if (!location->getPops().empty() || sourceProvinces.at(name).empty())
+			continue;
+		// The nearest group with people: its province, else its area.
+		const std::vector<const std::vector<Pop>*>* models = nullptr;
+		for (const auto& parent: {regionManager.getParentProvinceName(name), regionManager.getParentAreaName(name)})
+			if (parent && peopled.contains(*parent))
+			{
+				models = &peopled.at(*parent);
+				break;
+			}
+		if (!models)
+			continue;
+		// Their mean, pop by pop (same type, culture and religion add up), times share.
+		std::vector<Pop> pops;
+		for (const auto* modelPops: *models)
+			for (const auto& pop: *modelPops)
+			{
+				const auto& same = std::ranges::find_if(pops, [&pop](const Pop& existing) {
+					return existing.type == pop.type && existing.culture == pop.culture && existing.religion == pop.religion;
+				});
+				if (same != pops.end())
+					same->size += pop.size;
+				else
+					pops.emplace_back(pop);
+			}
+		for (auto& pop: pops)
+			pop.size *= share / static_cast<double>(models->size());
+		std::erase_if(pops, [](const Pop& pop) {
+			return pop.size < 0.001;
+		});
+		if (pops.empty())
+			continue;
+		location->setPops(pops);
+		++filled;
+	}
+	return filled;
+}
+
+std::map<std::string, double> EU5::LocationManager::getPopSizes() const
+{
+	std::map<std::string, double> sizes;
+	for (const auto& [name, location]: locations)
+	{
+		double size = 0.0;
+		for (const auto& pop: location->getPops())
+			size += pop.size;
+		if (size > 0.0)
+			sizes.emplace(name, size);
+	}
+	return sizes;
+}
+
+void EU5::LocationManager::resizePops(const std::map<std::string, double>& sizes)
+{
+	for (const auto& [name, size]: sizes)
+	{
+		const auto& location = locations.find(name);
+		if (location == locations.end())
+			continue;
+		auto pops = location->second->getPops();
+		double oldSize = 0.0;
+		for (const auto& pop: pops)
+			oldSize += pop.size;
+		if (oldSize <= 0.0)
+			continue;
+		for (auto& pop: pops)
+			pop.size *= size / oldSize;
+		location->second->setPops(pops);
+	}
+}
+
+std::vector<EU5::Pop> EU5::LocationManager::applyTypeMix(const std::vector<Pop>& pops, const std::map<std::string, double>& shares)
+{
+	// Each culture and religion's people, in the order they first appear.
+	std::vector<std::pair<std::pair<std::string, std::string>, double>> groups;
+	for (const auto& pop: pops)
+	{
+		const auto key = std::pair{pop.culture, pop.religion};
+		if (const auto& group = std::ranges::find(groups, key, &std::pair<std::pair<std::string, std::string>, double>::first); group != groups.end())
+			group->second += pop.size;
+		else
+			groups.emplace_back(key, pop.size);
+	}
+	std::vector<Pop> mixed;
+	for (const auto& [cultureReligion, size]: groups)
+		for (const auto& [type, share]: shares)
+			if (size * share >= 0.001)
+				mixed.emplace_back(Pop{type, size * share, cultureReligion.first, cultureReligion.second});
+	return mixed;
+}
+
+int EU5::LocationManager::mixPopTypes(const std::map<std::string, VanillaBlock>& vanillaLocationSetups,
+	 const std::map<std::string, VanillaBlock>& vanillaPops,
+	 const RegionManager& regionManager)
+{
+	const auto vanillaRank = [&vanillaLocationSetups](const std::string& name) {
+		const auto& setup = vanillaLocationSetups.find(name);
+		return rankName(setup == vanillaLocationSetups.end() ? "" : setup->second.getValue("rank").value_or(""));
+	};
+
+	// Vanilla's people by rank and place: (rank, region / super-region / "world") -> type -> size.
+	std::map<std::pair<std::string, std::string>, std::map<std::string, double>> typeSizes;
+	for (const auto& [name, block]: vanillaPops)
+	{
+		const auto rank = vanillaRank(name);
+		for (const auto& pop: convertPops(block, "", ""))
+			for (const auto& place: {regionManager.getParentRegionName(name), regionManager.getParentSuperRegionName(name), std::optional<std::string>("world")})
+				if (place)
+					typeSizes[{rank, *place}][pop.type] += pop.size;
+	}
+
+	auto mixed = 0;
+	for (const auto& [name, location]: locations)
+	{
+		const auto rank = rankName(location->getRank());
+		if (location->getPops().empty() || rank == vanillaRank(name))
+			continue; // vanilla's mix already fits its rank
+		// The nearest place where vanilla has people of this rank.
+		const std::map<std::string, double>* sizes = nullptr;
+		for (const auto& place: {regionManager.getParentRegionName(name), regionManager.getParentSuperRegionName(name), std::optional<std::string>("world")})
+			if (place && typeSizes.contains({rank, *place}))
+			{
+				sizes = &typeSizes.at({rank, *place});
+				break;
+			}
+		if (!sizes)
+			continue;
+		double total = 0.0;
+		for (const auto& size: *sizes | std::views::values)
+			total += size;
+		if (total <= 0.0)
+			continue;
+		std::map<std::string, double> shares;
+		for (const auto& [type, size]: *sizes)
+			shares.emplace(type, size / total);
+		location->setPops(applyTypeMix(location->getPops(), shares));
+		++mixed;
+	}
+	return mixed;
+}
+
 void EU5::LocationManager::importBuildings(const mappers::BuildingMapper& buildingMapper,
 	 const BuildingTypeLoader& buildingTypes,
 	 const LocationTemplateLoader& locationTemplates,

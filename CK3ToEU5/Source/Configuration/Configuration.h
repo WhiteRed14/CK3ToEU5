@@ -159,6 +159,25 @@ class Configuration: commonItems::parser
 		Written = 2	 // The location's own development as the converter writes it: balanced, with terrain choice 3's difference.
 	};
 
+	// Fork (plan 1): the converted locations' population sizes (EU5::PopulationBalance, configurables/population_weights.txt).
+	// Weights: CK3 development x rank x terrain x water, as population_factors ticks them.
+	enum class POPULATION
+	{
+		Vanilla = 1,		// Vanilla's 1337 sizes, as before; only culture and faith change.
+		AreaShares = 2,	// Each EU5 area keeps vanilla's total; people move toward the heavier locations.
+		RegionShares = 3, // The same per EU5 region: people also move between areas.
+		Rescale = 4,		// Vanilla's size x the weight against its region's mean, clamped. Totals change.
+		Model = 5			// The converted land's total shared out by weight alone.
+	};
+
+	// Fork (plan 1): pop types of a converted location whose rank differs from vanilla's (LocationManager::mixPopTypes).
+	enum class POPTYPES
+	{
+		Keep = 1,				  // Vanilla's types, as before.
+		RankMixWithSizes = 2, // The rank's mix, only when population isn't Vanilla.
+		RankMix = 3			  // The rank's mix, always.
+	};
+
 	// Fork (plan 5): which locations become megalopolises, EU5's rank above city (LocationManager::pickMegalopolises). Vanilla has four:
 	// Constantinople, Cairo, Dadu, Hangzhou. Only towns' and cities' ranks are handed out first (importTowns); this comes after.
 	enum class MEGALOPOLIS
@@ -264,6 +283,11 @@ class Configuration: commonItems::parser
 		DEVELOPMENT development = DEVELOPMENT::Import;
 		TOWNRANKS townRanks = TOWNRANKS::Rules;
 		MEGALOPOLIS megalopolises = MEGALOPOLIS::None;
+		POPULATION population = POPULATION::Vanilla;
+		POPTYPES popTypes = POPTYPES::Keep;
+		// Fork (plan 1), population_factors: ticked boxes, any of "development", "rank", "terrain", "water". All four unless the
+		// key says otherwise, as the launcher ticks them; read only by population 2-5.
+		std::set<std::string> populationFactors = {"development", "rank", "terrain", "water"};
 		TERRAINDEV terrainDevelopment = TERRAINDEV::Vanilla;
 		DEVBALANCE developmentBalance = DEVBALANCE::AsNow;
 		DEVTHRESHOLDS developmentThresholds = DEVTHRESHOLDS::Weighed;

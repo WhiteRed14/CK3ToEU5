@@ -372,3 +372,23 @@ TEST(EU5World_LocationManagerTests, megalopolisThresholdsCapTheCountMostDevelope
 	EXPECT_THAT(EU5::LocationManager::pickMegalopolises(megalopolisCandidates(), Configuration::MEGALOPOLIS::Thresholds, settings),
 		 testing::ElementsAre("angkor", "caserta", "krakow"));
 }
+
+TEST(EU5World_LocationManagerTests, aTypeMixKeepsEachCultureAndFaithsShare)
+{
+	const std::vector<EU5::Pop> pops = {{"peasants", 8.0, "polish", "catholic"}, {"nobles", 0.5, "polish", "catholic"}, {"peasants", 1.5, "german", "catholic"}};
+	const auto& mixed = EU5::LocationManager::applyTypeMix(pops, {{"peasants", 0.7}, {"burghers", 0.3}, {"slaves", 0.00001}});
+
+	// Polish 8.5, German 1.5; the slaves' share would be less than a person and is dropped.
+	EXPECT_THAT(mixed,
+		 testing::UnorderedElementsAre(EU5::Pop{"peasants", 8.5 * 0.7, "polish", "catholic"},
+			  EU5::Pop{"burghers", 8.5 * 0.3, "polish", "catholic"},
+			  EU5::Pop{"peasants", 1.5 * 0.7, "german", "catholic"},
+			  EU5::Pop{"burghers", 1.5 * 0.3, "german", "catholic"}));
+}
+
+TEST(EU5World_LocationManagerTests, ranksAreNamedForThePopMixes)
+{
+	EXPECT_EQ("village", EU5::LocationManager::rankName(""));
+	EXPECT_EQ("village", EU5::LocationManager::rankName("rural_settlement"));
+	EXPECT_EQ("megalopolis", EU5::LocationManager::rankName("megalopolis"));
+}

@@ -8,7 +8,7 @@ for anyone who knows the original converter. For the converter in general, see [
 
 - **Based on upstream commit:** `e072223` ("Crystal ball-ing the eu5 version.")
 - **Fork changes:** listed in the [changelog](#changelog) below.
-- **Tests:** 653 unit tests, all passing (upstream had 532 at the base commit).
+- **Tests:** 666 unit tests, all passing (upstream had 532 at the base commit).
 
 ## Contents
 - [Principles](#principles)
@@ -30,6 +30,7 @@ for anyone who knows the original converter. For the converter in general, see [
   - [The Mandate of Heaven and the Middle Kingdom (`celestial_emperor`, `middle_kingdom_members`)](#the-mandate-of-heaven-and-the-middle-kingdom-celestial_emperor-middle_kingdom_members)
   - [Development (`terrain_development`, `development_balance`, `development_inputs`, `development_thresholds`)](#development-terrain_development-development_balance-development_inputs-development_thresholds)
   - [Megalopolises (`megalopolises`)](#megalopolises-megalopolises)
+  - [Population (`population`, `population_factors`, `pop_types`)](#population-population-population_factors-pop_types)
 - [New and changed files](#new-and-changed-files)
 - [Building and testing](#building-and-testing)
 - [Changelog](#changelog)
@@ -74,6 +75,9 @@ for anyone who knows the original converter. For the converter in general, see [
 | How CK3's development is weighed | Option (tick boxes) | `development_inputs` = { size empty_baronies buildings } | none ticked (as upstream) |
 | Which development picks towns and holy cities | Option | `development_thresholds` = 1-2 | 1, CK3's own (as upstream) |
 | Which places become megalopolises | Option | `megalopolises` = 1-6 | 1, none (as upstream) |
+| How many people live where | Option | `population` = 1-5 | 1, vanilla's (as upstream) |
+| What draws people to a place | Option (tick boxes) | `population_factors` = { development rank terrain water } | all ticked (only read with `population` 2-5) |
+| Pop types of a place whose rank changed | Option | `pop_types` = 1-3 | 1, vanilla's (as upstream) |
 
 ---
 
@@ -834,7 +838,7 @@ Details:
   - EU5 asks for a market centre, a population of 400 and a capital to upgrade a location. Setup ignores that: vanilla's
     Constantinople has 120 pops. Whether a converted megalopolis that isn't a market centre keeps its rank at the start
     still needs checking.
-  - Populations aren't raised (that's for the population plan).
+  - This option doesn't raise populations. `population` 2-5 weigh a megalopolis 4 times a village (`rank_megalopolis`).
 
 **Log.** Info `Megalopolises: <locations>.`, and a Debug line per megalopolis saying what it was before.
 
@@ -857,6 +861,89 @@ Only the ranks of those places change (and the holy city with choice 3). No new 
 - `EU5World::surveyCapitalSeats()`.
 - `BuildingType` reads `megalopolis`.
 - Tests in `LocationManagerTests.cpp`, `MegalopolisMapperTests.cpp`, `BuildingTypeLoaderTests.cpp` and `ConfigurationTests.cpp`.
+
+### Population (`population`, `population_factors`, `pop_types`)
+*Commit "Population" (2026-12-22).*
+
+**Upstream.** Every converted location keeps vanilla's 1337 pops: their sizes and types (peasants, burghers, nobles...) stay
+as EU5 has them, and only their culture and faith change to the converted ones. So a place CK3 built up keeps vanilla's
+people. On the 1172 save, Kraków (CK3 development 91, a city) has 33 thousand people, Camerino (a village, development 2)
+38 thousand. The ranks don't change the people either. 646 of the 717 converted towns and 164 of the 255 converted cities
+have no burghers at all, because vanilla had villages there.
+
+**Fork.** Three new options, applied last among the locations (after ranks, megalopolises, buildings and development).
+Country culture and religion (`country_culture`, `country_religion`) were already chosen on vanilla's numbers.
+
+`population`: how many people live where.
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| **1** (default) | Vanilla's | As upstream. |
+| 2 | Shared out within each area | Each EU5 area keeps vanilla's total. A location's factor is its weight divided by the area's mean weight, kept between `share_min` (0.25) and `share_max` (4); vanilla's size times the factor, then the area is scaled back to its old total. |
+| 3 | Shared out within each region | The same per EU5 region, so people also move between the region's areas. |
+| 4 | Rescaled | Vanilla's size times (weight / the region's mean weight), kept between `rescale_min` (0.5) and `rescale_max` (2). Totals change. |
+| 5 | Modelled from the weights | The converted land keeps vanilla's total, shared out by weight alone; vanilla's map only gives the total. |
+
+With 2-5, a converted location vanilla left empty first gets `empty_location_share` (0.5) times the mean pops of the
+peopled locations of its EU5 province (else its area), converted or not, with the same types, cultures and faiths.
+
+`population_factors` (tick boxes, all ticked by default): what makes up a location's weight. An unticked factor counts as 1.
+
+| Box | Factor |
+|---|---|
+| `development` | `dev_base` (10) + the development the town ranks looked at (CK3's weighed value, or the written one with `development_thresholds = 2`). |
+| `rank` | `rank_village` 1, `rank_town` 1.5, `rank_city` 2.5, `rank_megalopolis` 4. |
+| `terrain` | (1 + vegetation) × (1 + climate) × (1 + topography): EU5's own pop capacity modifiers, e.g. farmland 1, mediterranean 1.5, mountains -0.5, arctic -0.33. |
+| `water` | 1 + `coastal` (0.25, a location with a port) + `river` (0.1) × the river's size (1-5, from `rivers.png`, the same unchecked width mapping as `dev_terrain.txt`). |
+
+`pop_types`: who lives in a place whose rank the conversion changed.
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| **1** (default) | Vanilla's | As upstream: every location keeps vanilla's pop types. |
+| 2 | Its rank's mix, with new population sizes | As 3, but only when `population` isn't 1. |
+| 3 | Its rank's mix, always | Where the converted rank differs from vanilla's, the location takes the type mix of vanilla's locations of its new rank in its EU5 region (else super-region, else the world). Each culture-and-faith group keeps its total; only the split by type changes. |
+
+All numbers are in `configurables/population_weights.txt`.
+
+**Log.** Info `Settling the people.`, the count of empty locations filled, the count that took their rank's mix, and
+`Converted population X thousand before, Y after; the biggest ... at ...; burghers Z% of towns and cities.`
+
+**Result on the 1172 test save** (the user's other settings, `town_ranks = 3`; all factors ticked unless said). Population in
+thousands over the 13634 converted locations. "Fits development" is the rank correlation between a location's people and
+its development; "spread" is the mean, over areas, of the coefficient of variation of location populations.
+
+| Run | Total | Biggest | Fits development | Spread | Kraków / Prague / Paris / Rome / London | Spoleto / Camerino / Herat / Karokh |
+|---|---|---|---|---|---|---|
+| 1 (default) | 345,344 | Jiaxing 913 | 0.33 | 0.55 | 33 / 66 / 254 / 65 / 42 | 43 / 38 / 7 / 2 |
+| 2, within areas | 345,593 | Jiaxing 1212 | 0.53 | 1.02 | 114 / 256 / 559 / 121 / 153 | 69 / 10 / 23 / 1 |
+| 2, development only | 345,528 | Jiaxing 1091 | 0.56 | 0.79 | 67 / 144 / 380 / 92 / 64 | 89 / 15 / 18 / 1 |
+| 3, within regions | 345,675 | Kunshan 1662 | 0.54 | 1.00 | 117 / 231 / 931 / 200 / 155 | 51 / 7 / 20 / 1 |
+| 4, rescaled | 367,163 | Jiaxing 1599 | 0.50 | 0.84 | 67 / 132 / 509 / 131 / 84 | 67 / 19 / 13 / 1 |
+| 5, modelled | 344,640 | Minxian 454 | 0.81 | 0.64 | 272 / 273 / 293 / 449 / 250 | 101 / 16 / 74 / 7 |
+
+- With every default the output is byte-identical to upstream. No new warnings in any run.
+- 24 of the 35 converted locations vanilla left empty took in people; the other 11 have no peopled location in their province
+  or area. The totals of 2, 3 and 5 grow by those (about 250 thousand); 5 then shares out the same total as before.
+- 2 and 3 keep vanilla's map and sharpen it: Paris more than doubles. 3 also moves people between areas, so a rich area
+  gains at its poorer neighbours' cost (Kunshan, beside Jiaxing, 1.7 million). 4 adds 6% people overall. 5 follows CK3 most
+  closely and forgets vanilla's big Chinese cities (Jiaxing 913 → 68): EU5 placed them where CK3's China is less developed.
+- A place may get more people than EU5's pop capacity there allows (with 2-4 the biggest grow to 1.2-1.7 million). Food and
+  capacity in game aren't checked.
+- `pop_types` 3 alone: 1691 converted locations take their new rank's mix. Towns without burghers fall from 646 to 220, cities
+  from 164 to 0; burghers are 3.0% of towns' people (was 1.6%) and 7.1% of cities' (was 2.6%). It works both ways. Of the places whose burghers changed, the 649 promoted
+  from village or town gain them (91 → 892 thousand), and the 542 demoted ones lose most of theirs (1708 → 97 thousand),
+  so the converted land has fewer burghers overall (0.7% → 0.4% of its people). Many vanilla towns have no burghers
+  either, hence the 220.
+- `pop_types` 2 with `population` 2: the same, on the new sizes (1697 locations, the filled ones included).
+
+**Code.**
+- `Configuration::POPULATION`, `Configuration::POPTYPES`, `populationFactors`.
+- `mappers::PopulationWeightsMapper` (new) for `population_weights.txt`: `getWeight()`, `getRiverSize()`.
+- `EU5::PopulationBalance` (new, pure): `share`, `rescale`, `model`.
+- `LocationManager`: `fillEmptyLocations()`, `getPopSizes()`, `resizePops()`, `mixPopTypes()`, `applyTypeMix()` (pure), `rankName()`.
+- `EU5World::resizePopulation()`, called at the end of `convertLocations`.
+- Tests in `PopulationWeightsMapperTests.cpp`, `PopulationBalanceTests.cpp`, `LocationManagerTests.cpp` and `ConfigurationTests.cpp`.
 
 ---
 
@@ -881,6 +968,9 @@ development_balance = "1"
 development_inputs = { }   # tick boxes: any of "size" "empty_baronies" "buildings"
 development_thresholds = "1"
 megalopolises = "1"
+population = "1"
+population_factors = { "development" "rank" "terrain" "water" }   # tick boxes
+pop_types = "1"
 ```
 
 **New data files** (`configurables/`):
@@ -894,6 +984,7 @@ megalopolises = "1"
 | `dev_terrain.txt` | `terrain_development` = 2 or 3 | Development values for vegetation, climate, topography, coast, river sizes and lake shores; the rivers.png width to river size mapping. |
 | `dev_balance.txt` | `development_balance` = 2-5 | `own_share`, `deviation_factor`, `floor`, `cap`. |
 | `megalopolis.txt` | `megalopolises = 5` | `min_development`, `min_locations`, `max_count`. |
+| `population_weights.txt` | `population` = 2-5 | `dev_base`, rank factors, vegetation/climate/topography values, `coastal`, `river`, `river_widths`, `share_min/max`, `rescale_min/max`, `empty_location_share`. |
 
 **Changed data files:**
 - `vassal_splitoff.txt` has a new key, `count_min_counties = 2`, read only by `split_vassals = 6`.
@@ -917,6 +1008,8 @@ Newest first. Every change was tested with the unit tests and a full conversion 
 
 | Commit | Change | Kind |
 |---|---|---|
+| (2026-12-22) "Population" | How many people live where, and their pop types: `population`, `population_factors`, `pop_types` | Options |
+| `5b68c8d` | `dev_terrain.txt`: hills, plateau and wetlands only slow growth in EU5 (smaller values) | Data fix |
 | `49f38b1` | Which places become megalopolises: `megalopolises` | Option |
 | `253a0b9` | Development: `terrain_development`, `development_balance`, `development_inputs`, `development_thresholds` | Options |
 | `cbac99b` | Who takes the Mandate of Heaven and who is in the Middle Kingdom: `celestial_emperor` 5-7, `middle_kingdom_members` | Options |

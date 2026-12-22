@@ -486,3 +486,46 @@ TEST(ConfigurationTests, MegalopolisChoicesAreRead)
 	input << "EU5directory = \"TestFiles/eu5installation\"\n";
 	EXPECT_EQ(Configuration::MEGALOPOLIS::None, Configuration(input, converterVersion).configBlock.megalopolises);
 }
+
+TEST(ConfigurationTests, PopulationOptionsDefaultToVanillaWithEveryFactor)
+{
+	const commonItems::ConverterVersion converterVersion;
+	std::stringstream input;
+	input << "CK3directory = \"TestFiles/ck3installation\"\n";
+	input << "EU5directory = \"TestFiles/eu5installation\"\n";
+	const auto configuration = Configuration(input, converterVersion);
+
+	EXPECT_EQ(Configuration::POPULATION::Vanilla, configuration.configBlock.population);
+	EXPECT_EQ(Configuration::POPTYPES::Keep, configuration.configBlock.popTypes);
+	EXPECT_THAT(configuration.configBlock.populationFactors, testing::ElementsAre("development", "rank", "terrain", "water"));
+}
+
+TEST(ConfigurationTests, PopulationOptionsCanBeSet)
+{
+	const commonItems::ConverterVersion converterVersion;
+	const std::vector<std::tuple<std::string, Configuration::POPULATION, Configuration::POPTYPES>> choices = {
+		 {"2", Configuration::POPULATION::AreaShares, Configuration::POPTYPES::RankMixWithSizes},
+		 {"3", Configuration::POPULATION::RegionShares, Configuration::POPTYPES::RankMix},
+		 {"4", Configuration::POPULATION::Rescale, Configuration::POPTYPES::Keep},
+		 {"5", Configuration::POPULATION::Model, Configuration::POPTYPES::Keep},
+		 {"6", Configuration::POPULATION::Vanilla, Configuration::POPTYPES::Keep}};
+	for (const auto& [value, population, popTypes]: choices)
+	{
+		std::stringstream input;
+		input << "CK3directory = \"TestFiles/ck3installation\"\n";
+		input << "EU5directory = \"TestFiles/eu5installation\"\n";
+		input << "population = \"" << value << "\"\n";
+		input << "pop_types = \"" << value << "\"\n";
+		input << "population_factors = { \"rank\" \"water\" \"luck\" }\n";
+		const auto configuration = Configuration(input, converterVersion);
+		EXPECT_EQ(population, configuration.configBlock.population) << value;
+		EXPECT_EQ(popTypes, configuration.configBlock.popTypes) << value;
+		EXPECT_THAT(configuration.configBlock.populationFactors, testing::ElementsAre("rank", "water"));
+	}
+
+	std::stringstream none;
+	none << "CK3directory = \"TestFiles/ck3installation\"\n";
+	none << "EU5directory = \"TestFiles/eu5installation\"\n";
+	none << "population_factors = { }\n"; // every box unticked
+	EXPECT_TRUE(Configuration(none, converterVersion).configBlock.populationFactors.empty());
+}

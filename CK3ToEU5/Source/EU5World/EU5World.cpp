@@ -3,6 +3,8 @@
 #include "DevBalanceMapper/DevBalanceMapper.h"
 #include "DevTerrainMapper/DevTerrainMapper.h"
 #include "DevelopmentManager/DevelopmentBalance.h"
+#include "LocationManager/PopulationBalance.h"
+#include "PopulationWeightsMapper/PopulationWeightsMapper.h"
 #include "Log.h"
 #include "TitleManager/Title.h"
 #include <algorithm>
@@ -338,6 +340,119 @@ void EU5::World::convertLocations(const Configuration::ConfigBlock& config)
 		locationManager.importDevelopment(devWeightsMapper, developmentManager, regionManager);
 	else
 		Log(LogLevel::Info) << "<> Development stays as EU5 has it, per configuration.";
+	// Fork (plan 1): last, as it looks at the ranks and the development.
+	if (config.population != Configuration::POPULATION::Vanilla || config.popTypes == Configuration::POPTYPES::RankMix)
+		resizePopulation(config);
+}
+
+void EU5::World::resizePopulation(const Configuration::ConfigBlock& config)
+{
+	Log(LogLevel::Info) << "-> Settling the people.";
+	using enum Configuration::POPULATION;
+	const auto before = locationManager.getPopSizes();
+	double totalBefore = 0.0;
+	for (const auto& size: before | std::views::values)
+		totalBefore += size;
+
+	if (config.population != Vanilla)
+	{
+		mappers::PopulationWeightsMapper weightsMapper;
+		weightsMapper.loadMappingRules("configurables/population_weights.txt");
+		mappers::PopulationFactors factors;
+		factors.development = config.populationFactors.contains("development");
+		factors.rank = config.populationFactors.contains("rank");
+		factors.terrain = config.populationFactors.contains("terrain");
+		factors.water = config.populationFactors.contains("water");
+
+		const auto filled = locationManager.fillEmptyLocations(regionManager, weightsMapper.getEmptyLocationShare());
+		const auto sizes = locationManager.getPopSizes();
+		const LocationMapLoader* map = factors.water ? &loadLocationMap(true) : nullptr; // rivers, only if water counts
+
+		// Each converted location's weight, and its area and region.
+		PopulationBalance::Values weights;
+		PopulationBalance::Groups areas;
+		PopulationBalance::Groups regions;
+		const auto& locationParents = regionManager.getLocationParents();
+		for (const auto& name: sizes | std::views::keys)
+		{
+			const auto& location = locationManager.getLocations().at(name);
+			// What the town ranks looked at (development_thresholds), or CK3's weighed value if development isn't imported.
+			const auto development = location->getDevelopment().value_or(locationManager.weighDevelopment(name, devWeightsMapper));
+			auto riverSize = 0;
+			if (map)
+				if (const auto& index = map->getRiverIndices().find(name); index != map->getRiverIndices().end())
+					riverSize = weightsMapper.getRiverSize(index->second);
+			weights.emplace(name,
+				 weightsMapper.getWeight(development,
+					  location->getRank(),
+					  locationTemplateLoader.getTraits(name).value_or(std::map<std::string, std::string>{}),
+					  defaultMapParser.isCoastal(name),
+					  riverSize,
+					  factors));
+			if (const auto& parents = locationParents.find(name); parents != locationParents.end())
+			{
+				if (!parents->second.area.empty())
+					areas.emplace(name, parents->second.area);
+				if (!parents->second.region.empty())
+					regions.emplace(name, parents->second.region);
+			}
+		}
+
+		PopulationBalance::Values resized;
+		switch (config.population)
+		{
+			case Vanilla:
+				break;
+			case AreaShares:
+				resized = PopulationBalance::share(sizes, weights, areas, weightsMapper.getShareMin(), weightsMapper.getShareMax());
+				break;
+			case RegionShares:
+				resized = PopulationBalance::share(sizes, weights, regions, weightsMapper.getShareMin(), weightsMapper.getShareMax());
+				break;
+			case Rescale:
+				resized = PopulationBalance::rescale(sizes, weights, regions, weightsMapper.getRescaleMin(), weightsMapper.getRescaleMax());
+				break;
+			case Model:
+				resized = PopulationBalance::model(sizes, weights);
+				break;
+		}
+		locationManager.resizePops(resized);
+		Log(LogLevel::Info) << "<> " << filled << " converted locations vanilla left empty took in people from their neighbours.";
+	}
+
+	// pop_types: the rank's mix where the rank changed.
+	if (config.popTypes == Configuration::POPTYPES::RankMix ||
+		 (config.popTypes == Configuration::POPTYPES::RankMixWithSizes && config.population != Vanilla))
+	{
+		const auto mixed = locationManager.mixPopTypes(vanillaSetup.getLocationSetups(), vanillaSetup.getPops(), regionManager);
+		Log(LogLevel::Info) << "<> " << mixed << " converted locations took the pop types of their new rank.";
+	}
+
+	// For the log: totals, the biggest, and how many burghers the towns and cities have.
+	const auto after = locationManager.getPopSizes();
+	double totalAfter = 0.0;
+	std::string biggest;
+	double biggestSize = 0.0;
+	for (const auto& [name, size]: after)
+	{
+		totalAfter += size;
+		if (size > biggestSize)
+		{
+			biggestSize = size;
+			biggest = name;
+		}
+	}
+	double townPeople = 0.0;
+	double townBurghers = 0.0;
+	for (const auto& location: locationManager.getLocations() | std::views::values)
+		if (const auto rank = LocationManager::rankName(location->getRank()); rank != "village")
+			for (const auto& pop: location->getPops())
+			{
+				townPeople += pop.size;
+				townBurghers += pop.type == "burghers" ? pop.size : 0.0;
+			}
+	Log(LogLevel::Info) << "<> Converted population " << totalBefore << " thousand before, " << totalAfter << " after; the biggest " << biggest << " at "
+							  << biggestSize << "; burghers " << (townPeople > 0.0 ? 100.0 * townBurghers / townPeople : 0.0) << "% of towns and cities.";
 }
 
 std::map<std::string, EU5::CapitalSeat> EU5::World::surveyCapitalSeats() const

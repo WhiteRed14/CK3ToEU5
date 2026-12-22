@@ -1,0 +1,78 @@
+# How many people a converted location gets: its population weight.
+#
+# Read by the launcher option population (fork, plan 1), only when it is 2-5:
+#   1 Vanilla (default): this file isn't read. Every converted location keeps vanilla's 1337 pops; only culture and faith change.
+#   2 Shared within areas: each EU5 area keeps vanilla's total. A location's factor is its weight / its area's mean weight, kept
+#     between share_min and share_max; vanilla's size x factor, then the area is scaled back to its old total.
+#   3 Shared within regions: the same per EU5 region, so people also move between the region's areas.
+#   4 Rescaled: vanilla's size x (weight / its region's mean weight), kept between rescale_min and rescale_max. Totals change.
+#   5 Modelled: the converted land's total, shared out by weight alone (vanilla's sizes only give the total).
+# With 2-5, a converted location vanilla left empty first gets empty_location_share x the mean pops of the peopled locations
+# of its EU5 province (else area), converted or not: same types, cultures and faiths.
+#
+# The weight is the product of four factors. population_factors in the launcher ticks which count (all four by default); an
+# unticked one is 1.
+#   development   dev_base + the location's development: what the town ranks look at (CK3's weighed value, dev_weights.txt, or
+#                 the written one with development_thresholds = 2). dev_base keeps a location without development in the game:
+#                 10 + 0 against 10 + 90 for Krakow is 1 : 10.
+#   rank          rank_village / rank_town / rank_city / rank_megalopolis, the rank the conversion gave it.
+#   terrain       (1 + vegetation) x (1 + climate) x (1 + topography), by its traits in in_game/map_data/location_templates.txt.
+#   water         1 + coastal (with a port, ports.csv) + river x its river size (1-5, from rivers.png by river_widths).
+# A trait value not named here counts as 0 (factor 1).
+#
+# Where the numbers come from: EU5's own pop capacity modifiers (in_game/common/climates, vegetation, topography;
+# main_menu/common/static_modifiers/location.txt). Climate and topography are percentages there (mediterranean +150% -> 1.5).
+# Vegetation is a flat capacity there (farmland +100); here it is counted as that many percent (+100 -> 1.0), as in
+# dev_terrain.txt. Only mountains change pop capacity among the topographies. Coast +25%, rivers +10% per size. Ranks: EU5 gives
+# a town and a city far more capacity (a megalopolis +400 and +50%); the factors here are milder, as vanilla's sizes already have
+# their towns and cities in them.
+
+dev_base = 10
+
+rank_village = 1
+rank_town = 1.5
+rank_city = 2.5
+rank_megalopolis = 4
+
+vegetation = {
+	farmland = 1
+	grasslands = 0.5
+	woods = 0.5
+	jungle = 0.5
+	sparse = 0.25
+	forest = 0.25
+	desert = 0.1
+}
+
+climate = {
+	mediterranean = 1.5
+	subtropical = 1
+	oceanic = 1
+	tropical = 0.5
+	continental = 0.5
+	hot_semi_arid = 0.15
+	cold_semi_arid = 0.15
+	subpolar = -0.05
+	arctic = -0.33
+}
+
+topography = {
+	mountains = -0.5
+}
+
+coastal = 0.25
+river = 0.1
+
+# rivers.png palette index -> river size, as in dev_terrain.txt (a guess, not checked in game; EU5 1.4 uses 4, 5, 11 and 15).
+river_widths = { 3 = 1 4 = 1 5 = 2 6 = 2 7 = 3 8 = 3 9 = 3 10 = 4 11 = 4 12 = 4 13 = 5 14 = 5 15 = 5 }
+
+# Limits. share_min/share_max (choices 2 and 3): a location keeps at least a quarter and at most four times its vanilla share
+# before the group is scaled back. rescale_min/rescale_max (choice 4): half to twice vanilla's size; on the Leszek 1172 save
+# these gave +6% people in the converted land (345 -> 367 million).
+share_min = 0.25
+share_max = 4
+rescale_min = 0.5
+rescale_max = 2
+
+# A converted location vanilla left empty (35 on the Leszek 1172 save) gets this share of its neighbours' mean pops.
+empty_location_share = 0.5

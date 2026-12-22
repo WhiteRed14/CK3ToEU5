@@ -103,6 +103,7 @@
     <ClCompile Include="EU5WorldTests\LoaderTests\VanillaSetupLoaderTests\VanillaCountryTests.cpp" />
     <ClCompile Include="EU5WorldTests\LoaderTests\VanillaSetupLoaderTests\VanillaSetupLoaderTests.cpp" />
     <ClCompile Include="EU5WorldTests\LocationManagerTests\LocationManagerTests.cpp" />
+    <ClCompile Include="EU5WorldTests\LocationManagerTests\PopulationBalanceTests.cpp" />
     <ClCompile Include="EU5WorldTests\RegionManagerTests\AreaTests.cpp" />
     <ClCompile Include="EU5WorldTests\RegionManagerTests\ContinentTests.cpp" />
     <ClCompile Include="EU5WorldTests\RegionManagerTests\ProvinceTests.cpp" />
@@ -116,6 +117,7 @@
     <ClCompile Include="MapperTests\CountryTemplateMapperTests\CountryTemplateMapperTests.cpp" />
     <ClCompile Include="MapperTests\CultureMapperTests\CultureMapperTests.cpp" />
     <ClCompile Include="MapperTests\DevWeightsMapperTests\DevWeightsMapperTests.cpp" />
+    <ClCompile Include="MapperTests\PopulationWeightsMapperTests\PopulationWeightsMapperTests.cpp" />
     <ClCompile Include="MapperTests\MegalopolisMapperTests\MegalopolisMapperTests.cpp" />
     <ClCompile Include="MapperTests\DevBalanceMapperTests\DevBalanceMapperTests.cpp" />
     <ClCompile Include="MapperTests\DevTerrainMapperTests\DevTerrainMapperTests.cpp" />

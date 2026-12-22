@@ -100,6 +100,21 @@ class LocationManager
 		 const mappers::DevWeightsMapper& devWeightsMapper,
 		 Configuration::MEGALOPOLIS megalopolises,
 		 const mappers::MegalopolisMapper& megalopolisMapper);
+	// Fork (plan 1, population and pop_types). These run at the end of convertLocations, once ranks and development are known
+	// (EU5World::resizePopulation). Country culture and religion were picked earlier, on vanilla's sizes.
+	// population 2-5: a converted location vanilla left without people gets share x the mean pops of the peopled locations
+	// of its EU5 province (else its area), converted or not, as they stand after the conversion: same types, cultures and religions. Returns how many were filled.
+	int fillEmptyLocations(const RegionManager& regionManager, double share);
+	// location -> the sum of its pops' sizes (thousands), for every converted location with pops.
+	[[nodiscard]] std::map<std::string, double> getPopSizes() const;
+	// Every pop of a listed location is scaled alike to reach the new size.
+	void resizePops(const std::map<std::string, double>& sizes);
+	// pop_types 2-3: a converted location whose rank differs from vanilla's (a vanilla village made a town, say) takes the type
+	// mix of vanilla's locations of its new rank in its region (else super-region, else the world), from vanilla's 1337 pops.
+	// Each culture and religion keeps its share of the people. Returns how many locations were remixed.
+	int mixPopTypes(const std::map<std::string, VanillaBlock>& vanillaLocationSetups,
+		 const std::map<std::string, VanillaBlock>& vanillaPops,
+		 const RegionManager& regionManager);
 	// A country gets cores on its title's de jure land that others hold: where the county that took the location is de jure its.
 	void assignDeJureCores(const std::map<std::string, std::shared_ptr<Country>>& countries) const;
 	void importBuildings(const mappers::BuildingMapper& buildingMapper,
@@ -152,6 +167,11 @@ class LocationManager
 	[[nodiscard]] static std::vector<std::string> pickMegalopolises(std::vector<MegalopolisCandidate> candidates,
 		 Configuration::MEGALOPOLIS megalopolises,
 		 const mappers::MegalopolisMapper& megalopolisMapper);
+	// Fork (plan 1): pops with each culture-and-religion group's people spread over the types by shares (type -> share, summing
+	// to 1). Pops smaller than 0.001 (one person) are dropped.
+	[[nodiscard]] static std::vector<Pop> applyTypeMix(const std::vector<Pop>& pops, const std::map<std::string, double>& shares);
+	// "", rural_settlement -> village; the rest as they are.
+	[[nodiscard]] static std::string rankName(const std::string& rank);
 	// Each EU5 building CK3 built here, with the highest CK3 level behind it. One-of-a-kind buildings beat any level.
 	[[nodiscard]] static std::map<std::string, int> tallyBuildings(const std::vector<std::shared_ptr<CK3::Province>>& provinces,
 		 const mappers::BuildingMapper& buildingMapper);

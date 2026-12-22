@@ -345,6 +345,52 @@ void Configuration::registerKeys()
 			inputs += " " + input;
 		Log(LogLevel::Info) << "development_inputs:" << (inputs.empty() ? " none" : inputs);
 	});
+	// Fork (plan 1): population 1-5, pop_types 1-3, population_factors { ... }.
+	registerKeyword("population", [this](std::istream& theStream) {
+		const auto valueString = commonItems::getString(theStream);
+		try
+		{
+			const auto value = std::stoi(valueString);
+			if (value >= static_cast<int>(POPULATION::Vanilla) && value <= static_cast<int>(POPULATION::Model))
+				configBlock.population = static_cast<POPULATION>(value);
+			else
+				Log(LogLevel::Warning) << "population option " << valueString << " is unknown, defaulting to vanilla's.";
+		}
+		catch (const std::exception&)
+		{
+			Log(LogLevel::Warning) << "population option " << valueString << " is garbage, defaulting to vanilla's.";
+		}
+		Log(LogLevel::Info) << "population: " << static_cast<int>(configBlock.population);
+	});
+	registerKeyword("pop_types", [this](std::istream& theStream) {
+		const auto valueString = commonItems::getString(theStream);
+		try
+		{
+			const auto value = std::stoi(valueString);
+			if (value >= static_cast<int>(POPTYPES::Keep) && value <= static_cast<int>(POPTYPES::RankMix))
+				configBlock.popTypes = static_cast<POPTYPES>(value);
+			else
+				Log(LogLevel::Warning) << "pop_types option " << valueString << " is unknown, defaulting to vanilla's types.";
+		}
+		catch (const std::exception&)
+		{
+			Log(LogLevel::Warning) << "pop_types option " << valueString << " is garbage, defaulting to vanilla's types.";
+		}
+		Log(LogLevel::Info) << "pop_types: " << static_cast<int>(configBlock.popTypes);
+	});
+	registerKeyword("population_factors", [this](std::istream& theStream) {
+		static const std::set<std::string> known = {"development", "rank", "terrain", "water"};
+		configBlock.populationFactors.clear(); // the key lists every ticked box; an empty list means none
+		for (const auto& factor: commonItems::getStrings(theStream))
+			if (known.contains(factor))
+				configBlock.populationFactors.emplace(factor);
+			else
+				Log(LogLevel::Warning) << "population_factors has an unknown factor " << factor << ". Ignoring it.";
+		std::string factors;
+		for (const auto& factor: configBlock.populationFactors)
+			factors += " " + factor;
+		Log(LogLevel::Info) << "population_factors:" << (factors.empty() ? " none" : factors);
+	});
 	// Fork (plan 5): megalopolises 1-6, see MEGALOPOLIS.
 	registerKeyword("megalopolises", [this](std::istream& theStream) {
 		const auto valueString = commonItems::getString(theStream);

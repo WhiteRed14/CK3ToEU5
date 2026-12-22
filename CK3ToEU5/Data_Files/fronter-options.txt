@@ -574,6 +574,99 @@ option = { #Fork: which capitals become megalopolises (megalopolis.txt)
 		}
 	}
 }
+option = { #Fork: population sizes of converted locations (population_weights.txt)
+	name = population
+	displayName = POPULATION
+	tooltip = POPULATIONTIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = POPULATION1
+			tooltip = POPULATION1TIP
+			default = true
+		}
+		radioOption = {
+			name = 2
+			displayName = POPULATION2
+			tooltip = POPULATION2TIP
+			default = false
+		}
+		radioOption = {
+			name = 3
+			displayName = POPULATION3
+			tooltip = POPULATION3TIP
+			default = false
+		}
+		radioOption = {
+			name = 4
+			displayName = POPULATION4
+			tooltip = POPULATION4TIP
+			default = false
+		}
+		radioOption = {
+			name = 5
+			displayName = POPULATION5
+			tooltip = POPULATION5TIP
+			default = false
+		}
+	}
+}
+option = { #Fork: what weighs in population choices 2-5
+	name = population_factors
+	displayName = POPFACTORS
+	tooltip = POPFACTORSTIP
+	checkBoxSelector = {
+		checkBoxOption = {
+			name = development
+			displayName = POPFACTORSDEV
+			tooltip = POPFACTORSDEVTIP
+			default = true
+		}
+		checkBoxOption = {
+			name = rank
+			displayName = POPFACTORSRANK
+			tooltip = POPFACTORSRANKTIP
+			default = true
+		}
+		checkBoxOption = {
+			name = terrain
+			displayName = POPFACTORSTERRAIN
+			tooltip = POPFACTORSTERRAINTIP
+			default = true
+		}
+		checkBoxOption = {
+			name = water
+			displayName = POPFACTORSWATER
+			tooltip = POPFACTORSWATERTIP
+			default = true
+		}
+	}
+}
+option = { #Fork: pop types where the rank changed
+	name = pop_types
+	displayName = POPTYPES
+	tooltip = POPTYPESTIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = POPTYPES1
+			tooltip = POPTYPES1TIP
+			default = true
+		}
+		radioOption = {
+			name = 2
+			displayName = POPTYPES2
+			tooltip = POPTYPES2TIP
+			default = false
+		}
+		radioOption = {
+			name = 3
+			displayName = POPTYPES3
+			tooltip = POPTYPES3TIP
+			default = false
+		}
+	}
+}
 option = { #Who has discovered the lands CK3 knew
 	name = discoveredBy
 	displayName = DISCOVEREDBY

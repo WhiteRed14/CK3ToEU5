@@ -184,6 +184,9 @@
     <Filter Include="Mappers\DevWeightsMapper">
       <UniqueIdentifier>{bd02c7c4-2c06-91f6-fa70-52f5ff7ad74a}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Mappers\PopulationWeightsMapper">
+      <UniqueIdentifier>{d4b43322-509b-4ff1-8627-326994a1e517}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Mappers\MegalopolisMapper">
       <UniqueIdentifier>{f91bcbea-9759-4891-921d-5af0868f3f1d}</UniqueIdentifier>
     </Filter>
@@ -586,6 +589,9 @@
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\LocationManager\LocationManager.cpp">
       <Filter>EU5World\LocationManager</Filter>
     </ClCompile>
+    <ClCompile Include="..\CK3ToEU5\Source\EU5World\LocationManager\PopulationBalance.cpp">
+      <Filter>EU5World\LocationManager</Filter>
+    </ClCompile>
     <ClCompile Include="..\CK3ToEU5\Source\EU5World\RegionManager\Area.cpp">
       <Filter>EU5World\RegionManager</Filter>
     </ClCompile>
@@ -636,6 +642,9 @@
     </ClCompile>
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\DevWeightsMapper\DevWeightsMapper.cpp">
       <Filter>Mappers\DevWeightsMapper</Filter>
+    </ClCompile>
+    <ClCompile Include="..\CK3ToEU5\Source\Mappers\PopulationWeightsMapper\PopulationWeightsMapper.cpp">
+      <Filter>Mappers\PopulationWeightsMapper</Filter>
     </ClCompile>
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\MegalopolisMapper\MegalopolisMapper.cpp">
       <Filter>Mappers\MegalopolisMapper</Filter>
@@ -1093,6 +1102,9 @@
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\LocationManager\LocationManager.h">
       <Filter>EU5World\LocationManager</Filter>
     </ClInclude>
+    <ClInclude Include="..\CK3ToEU5\Source\EU5World\LocationManager\PopulationBalance.h">
+      <Filter>EU5World\LocationManager</Filter>
+    </ClInclude>
     <ClInclude Include="..\CK3ToEU5\Source\EU5World\RegionManager\Area.h">
       <Filter>EU5World\RegionManager</Filter>
     </ClInclude>
@@ -1146,6 +1158,9 @@
     </ClInclude>
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\DevWeightsMapper\DevWeightsMapper.h">
       <Filter>Mappers\DevWeightsMapper</Filter>
+    </ClInclude>
+    <ClInclude Include="..\CK3ToEU5\Source\Mappers\PopulationWeightsMapper\PopulationWeightsMapper.h">
+      <Filter>Mappers\PopulationWeightsMapper</Filter>
     </ClInclude>
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\MegalopolisMapper\MegalopolisMapper.h">
       <Filter>Mappers\MegalopolisMapper</Filter>
