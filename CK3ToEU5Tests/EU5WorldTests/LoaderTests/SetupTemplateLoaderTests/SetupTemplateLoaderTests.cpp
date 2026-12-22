@@ -54,3 +54,15 @@ TEST(EU5World_SetupTemplateLoaderTests, aCentralizationThatIsNoNumberIsIgnored)
 	EXPECT_FALSE(loader.getSetupTemplate("broken")->centralization);
 	EXPECT_THAT(log.str(), testing::HasSubstr("[WARNING] A setup template's centralization_vs_decentralization of lots is not a number."));
 }
+
+TEST(EU5World_SetupTemplateLoaderTests, aTemplateTellsItsGovernmentType)
+{
+	std::stringstream freeCity("government = { type = republic heir_selection = oligarchic_elective }");
+	std::stringstream plain("government = { centralization_vs_decentralization = 10 }");
+	EU5::SetupTemplateLoader loader;
+	loader.loadSetupTemplate("catholic_free_city", freeCity);
+	loader.loadSetupTemplate("plain", plain);
+
+	EXPECT_EQ("republic", loader.getSetupTemplate("catholic_free_city")->governmentType);
+	EXPECT_FALSE(loader.getSetupTemplate("plain")->governmentType);
+}

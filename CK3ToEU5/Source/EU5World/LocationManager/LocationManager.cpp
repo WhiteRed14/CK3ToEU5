@@ -1,5 +1,6 @@
 #include "LocationManager.h"
 #include "CommonFunctions.h"
+#include "CountryManager/CountryManager.h"
 #include "CountryManager/EU5Country.h"
 #include "CountyManager/CountyDetail.h"
 #include "CultureManager/CK3Culture.h"
@@ -27,12 +28,24 @@ void EU5::LocationManager::assignLocations(const std::map<std::string, std::shar
 	std::map<std::string, std::shared_ptr<CK3::Title>> counties;
 	auto unmappedProvinces = 0;
 
+	// Fork (plan 9, republics_theocracies 3-4): a barony that is a realm of its own (a free city or bishopric) votes for itself, and
+	// its county's holder no longer counts it. Its county is still the location's source county (culture, prosperity, HRE land).
+	std::map<std::string, std::string> baronyRealms; // barony title -> tag
+	for (const auto& [tag, country]: countries)
+		if (const auto& title = country->getSourceTitle(); title && CountryManager::isBaronyRealm(*title))
+			baronyRealms.emplace(title->getName(), tag);
+
 	for (const auto& [tag, country]: countries)
 	{
 		const auto& title = country->getSourceTitle();
 		if (!title)
 			continue;
-		for (const auto& [countyName, county]: title->getOwnedDFCounties())
+		// A barony realm's only "county" is the one its barony lies in, and of that only its own barony votes.
+		auto ownedCounties = title->getOwnedDFCounties();
+		const auto baronyRealm = CountryManager::isBaronyRealm(*title);
+		if (baronyRealm && title->getDJLiege())
+			ownedCounties = {{title->getDJLiege()->getName(), title->getDJLiege()}};
+		for (const auto& [countyName, county]: ownedCounties)
 		{
 			if (!county)
 				continue;
@@ -40,6 +53,8 @@ void EU5::LocationManager::assignLocations(const std::map<std::string, std::shar
 			for (const auto& barony: county->getDJVassals() | std::views::values)
 			{
 				if (!barony || !barony->getProvince())
+					continue;
+				if (baronyRealm ? barony->getName() != title->getName() : baronyRealms.contains(barony->getName()))
 					continue;
 				const auto& province = barony->getProvince();
 				const auto& eu5Locations = provinceMapper.getEU5Locations(province->getID());

@@ -375,6 +375,131 @@ option = {
 	}
 }
 
+option = { #Fork: republics and theocracies under a liege become countries (plan 9)
+	name = republics_theocracies
+	displayName = REPUBTHEO
+	tooltip = REPUBTHEOTIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = REPUBTHEO1
+			tooltip = REPUBTHEO1TIP
+			default = true
+		}
+		radioOption = {
+			name = 2
+			displayName = REPUBTHEO2
+			tooltip = REPUBTHEO2TIP
+			default = false
+		}
+		radioOption = {
+			name = 3
+			displayName = REPUBTHEO3
+			tooltip = REPUBTHEO3TIP
+			default = false
+		}
+		radioOption = {
+			name = 4
+			displayName = REPUBTHEO4
+			tooltip = REPUBTHEO4TIP
+			default = false
+		}
+	}
+}
+option = { #Fork: which kinds split off
+	name = republics_theocracies_kinds
+	displayName = REPUBKINDS
+	tooltip = REPUBKINDSTIP
+	checkBoxSelector = {
+		checkBoxOption = {
+			name = republics
+			displayName = REPUBKINDSREP
+			tooltip = REPUBKINDSREPTIP
+			default = true
+		}
+		checkBoxOption = {
+			name = theocracies
+			displayName = REPUBKINDSTHEO
+			tooltip = REPUBKINDSTHEOTIP
+			default = true
+		}
+	}
+}
+option = { #Fork: where they split off
+	name = republics_theocracies_scope
+	displayName = REPUBSCOPE
+	tooltip = REPUBSCOPETIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = REPUBSCOPE1
+			tooltip = REPUBSCOPE1TIP
+			default = true
+		}
+		radioOption = {
+			name = 2
+			displayName = REPUBSCOPE2
+			tooltip = REPUBSCOPE2TIP
+			default = false
+		}
+		radioOption = {
+			name = 3
+			displayName = REPUBSCOPE3
+			tooltip = REPUBSCOPE3TIP
+			default = false
+		}
+		radioOption = {
+			name = 4
+			displayName = REPUBSCOPE4
+			tooltip = REPUBSCOPE4TIP
+			default = false
+		}
+	}
+}
+option = { #Fork: what they are to their old realm
+	name = republics_theocracies_ties
+	displayName = REPUBTIES
+	tooltip = REPUBTIESTIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = REPUBTIES1
+			tooltip = REPUBTIES1TIP
+			default = true
+		}
+		radioOption = {
+			name = 2
+			displayName = REPUBTIES2
+			tooltip = REPUBTIES2TIP
+			default = false
+		}
+		radioOption = {
+			name = 3
+			displayName = REPUBTIES3
+			tooltip = REPUBTIES3TIP
+			default = false
+		}
+	}
+}
+option = { #Fork: limits on baronies (choices 3-4)
+	name = republic_baronies_limits
+	displayName = REPUBLIMITS
+	tooltip = REPUBLIMITSTIP
+	checkBoxSelector = {
+		checkBoxOption = {
+			name = per_liege
+			displayName = REPUBLIMITSLIEGE
+			tooltip = REPUBLIMITSLIEGETIP
+			default = true
+		}
+		checkBoxOption = {
+			name = own_location
+			displayName = REPUBLIMITSOWN
+			tooltip = REPUBLIMITSOWNTIP
+			default = true
+		}
+	}
+}
 option = {
 	name = development
 	displayName = DEVELO

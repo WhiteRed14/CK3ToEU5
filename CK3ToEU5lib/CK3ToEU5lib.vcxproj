@@ -129,6 +129,8 @@
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\CultureMapper\CultureMappingRule.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\DevWeightsMapper\DevWeightsMapper.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\PopulationWeightsMapper\PopulationWeightsMapper.cpp" />
+    <ClCompile Include="..\CK3ToEU5\Source\Mappers\RepublicsTheocraciesMapper\RepublicsTheocraciesMapper.cpp" />
+    <ClCompile Include="..\CK3ToEU5\Source\EU5World\RepublicSplit\RepublicSplit.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\MegalopolisMapper\MegalopolisMapper.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\DevBalanceMapper\DevBalanceMapper.cpp" />
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\DevTerrainMapper\DevTerrainMapper.cpp" />
@@ -303,6 +305,8 @@
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\CultureMapper\CultureMappingRule.h" />
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\DevWeightsMapper\DevWeightsMapper.h" />
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\PopulationWeightsMapper\PopulationWeightsMapper.h" />
+    <ClInclude Include="..\CK3ToEU5\Source\Mappers\RepublicsTheocraciesMapper\RepublicsTheocraciesMapper.h" />
+    <ClInclude Include="..\CK3ToEU5\Source\EU5World\RepublicSplit\RepublicSplit.h" />
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\MegalopolisMapper\MegalopolisMapper.h" />
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\DevBalanceMapper\DevBalanceMapper.h" />
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\DevTerrainMapper\DevTerrainMapper.h" />

@@ -529,3 +529,51 @@ TEST(ConfigurationTests, PopulationOptionsCanBeSet)
 	none << "population_factors = { }\n"; // every box unticked
 	EXPECT_TRUE(Configuration(none, converterVersion).configBlock.populationFactors.empty());
 }
+
+TEST(ConfigurationTests, RepublicsOptionsDefaultToNoneWithEveryBoxTicked)
+{
+	const commonItems::ConverterVersion converterVersion;
+	std::stringstream input;
+	input << "CK3directory = \"TestFiles/ck3installation\"\n";
+	input << "EU5directory = \"TestFiles/eu5installation\"\n";
+	const auto configuration = Configuration(input, converterVersion);
+
+	EXPECT_EQ(Configuration::REPUBLICS::None, configuration.configBlock.republicsTheocracies);
+	EXPECT_EQ(Configuration::REPUBLICSCOPE::CK3HRE, configuration.configBlock.republicsScope);
+	EXPECT_EQ(Configuration::REPUBLICTIES::HREMembers, configuration.configBlock.republicsTies);
+	EXPECT_THAT(configuration.configBlock.republicsKinds, testing::ElementsAre("republics", "theocracies"));
+	EXPECT_THAT(configuration.configBlock.republicBaronyLimits, testing::ElementsAre("own_location", "per_liege"));
+}
+
+TEST(ConfigurationTests, RepublicsOptionsCanBeSet)
+{
+	const commonItems::ConverterVersion converterVersion;
+	const std::vector<std::tuple<std::string, Configuration::REPUBLICS, Configuration::REPUBLICSCOPE, Configuration::REPUBLICTIES>> choices = {
+		 {"2", Configuration::REPUBLICS::CountsAndUp, Configuration::REPUBLICSCOPE::VanillaHREItaly, Configuration::REPUBLICTIES::Subjects},
+		 {"3", Configuration::REPUBLICS::LeadingBaronies, Configuration::REPUBLICSCOPE::Europe, Configuration::REPUBLICTIES::Independent},
+		 {"4", Configuration::REPUBLICS::VanillaCount, Configuration::REPUBLICSCOPE::Everywhere, Configuration::REPUBLICTIES::HREMembers},
+		 {"5", Configuration::REPUBLICS::None, Configuration::REPUBLICSCOPE::CK3HRE, Configuration::REPUBLICTIES::HREMembers}};
+	for (const auto& [value, republics, scope, ties]: choices)
+	{
+		std::stringstream input;
+		input << "CK3directory = \"TestFiles/ck3installation\"\n";
+		input << "EU5directory = \"TestFiles/eu5installation\"\n";
+		input << "republics_theocracies = \"" << value << "\"\n";
+		input << "republics_theocracies_scope = \"" << value << "\"\n";
+		input << "republics_theocracies_ties = \"" << value << "\"\n";
+		input << "republics_theocracies_kinds = { \"theocracies\" \"monarchies\" }\n";
+		input << "republic_baronies_limits = { \"per_liege\" }\n";
+		const auto configuration = Configuration(input, converterVersion);
+		EXPECT_EQ(republics, configuration.configBlock.republicsTheocracies) << value;
+		EXPECT_EQ(scope, configuration.configBlock.republicsScope) << value;
+		EXPECT_EQ(ties, configuration.configBlock.republicsTies) << value;
+		EXPECT_THAT(configuration.configBlock.republicsKinds, testing::ElementsAre("theocracies"));
+		EXPECT_THAT(configuration.configBlock.republicBaronyLimits, testing::ElementsAre("per_liege"));
+	}
+
+	std::stringstream none;
+	none << "CK3directory = \"TestFiles/ck3installation\"\n";
+	none << "EU5directory = \"TestFiles/eu5installation\"\n";
+	none << "republic_baronies_limits = { }\n"; // every box unticked
+	EXPECT_TRUE(Configuration(none, converterVersion).configBlock.republicBaronyLimits.empty());
+}

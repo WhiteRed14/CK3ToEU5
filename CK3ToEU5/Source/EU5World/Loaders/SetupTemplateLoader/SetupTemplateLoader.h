@@ -17,6 +17,9 @@ struct SetupTemplate
 {
 	std::optional<int> centralization;		  // centralization_vs_decentralization, -100 (centralized) to 100
 	std::map<std::string, std::string> laws; // law -> policy
+	// Fork (plan 9): government = { type = republic }, the government type a country including the template gets unless it names
+	// its own. republics_theocracies = 4 counts vanilla's republics and theocracies with it.
+	std::optional<std::string> governmentType;
 
 	[[nodiscard]] std::optional<std::string> getLaw(const std::string& law) const;
 };

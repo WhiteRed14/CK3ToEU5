@@ -392,3 +392,37 @@ TEST(EU5World_LocationManagerTests, ranksAreNamedForThePopMixes)
 	EXPECT_EQ("village", EU5::LocationManager::rankName("rural_settlement"));
 	EXPECT_EQ("megalopolis", EU5::LocationManager::rankName("megalopolis"));
 }
+
+TEST(EU5World_LocationManagerTests, aBaronyRealmTakesItsOwnLocationFromItsCountysRealm)
+{
+	// Fork (plan 9): the barony on province 2 is a free city of its own. Its location votes for it alone; the county's other barony
+	// still goes to the county's realm, and the county stays the source county of both.
+	std::stringstream mappings;
+	mappings << "0.0.0 = {\n";
+	mappings << "	link = { ck3 = 1 eu5 = cologne }\n";
+	mappings << "	link = { ck3 = 2 eu5 = deutz }\n";
+	mappings << "}";
+	mappers::ProvinceMapper provinceMapper;
+	provinceMapper.loadProvinceMappings(mappings);
+	EU5::RegionManager regions;
+	std::stringstream regionInput("europe = { western_europe = { rhineland_region = { cologne_area = { cologne_province = { cologne deutz } } } } }");
+	regions.loadRegions(regionInput);
+	EU5::DefaultMapParser defaultMap;
+	std::stringstream defaultMapInput("");
+	defaultMap.loadDefaultMap(defaultMapInput);
+
+	const auto county = makeCounty("c_koln", {1, 2});
+	const auto& freeCity = county->getDJVassals().at(2);
+	freeCity->setDJLiege(county);
+	const auto lotharingia = makeRealm("LOT", {county});
+	const auto deutz = std::make_shared<EU5::Country>("DEU");
+	deutz->setSourceTitle(freeCity);
+	EU5::LocationManager manager;
+	manager.assignLocations({{"DEU", deutz}, {"LOT", lotharingia}}, provinceMapper, regions, defaultMap);
+
+	EXPECT_EQ("LOT", manager.getLocations().at("cologne")->getOwner());
+	EXPECT_EQ("DEU", manager.getLocations().at("deutz")->getOwner());
+	EXPECT_THAT(deutz->getLocations(), testing::ElementsAre("deutz"));
+	EXPECT_THAT(lotharingia->getLocations(), testing::ElementsAre("cologne"));
+	EXPECT_EQ("c_koln", manager.getSourceCounty("deutz")->getName());
+}

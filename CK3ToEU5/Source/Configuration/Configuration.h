@@ -190,6 +190,33 @@ class Configuration: commonItems::parser
 		ImperialSeats = 6	  // The capital of every independent empire-rank country, if it is a city.
 	};
 
+	// Fork (plan 9): CK3's republics (mayors, merchant republics) and theocracies (bishops, prince-bishops) under a liege become countries of
+	// their own (EU5World::splitRepublicsTheocracies, configurables/republics_theocracies.txt). Only the kinds, scope and ties below.
+	enum class REPUBLICS
+	{
+		None = 1,			  // None, as before: they stay in their liege's country.
+		CountsAndUp = 2,	  // Those who hold a county or more.
+		LeadingBaronies = 3, // Those, and baronies held by mayors or bishops above the configurable's development and building thresholds.
+		VanillaCount = 4	  // Those, and the best such baronies until the scope has as many republics and theocracies as vanilla's.
+	};
+
+	// Fork (plan 9): where republics and theocracies split off.
+	enum class REPUBLICSCOPE
+	{
+		CK3HRE = 1,				// Inside CK3's Holy Roman Empire: their realm (or its overlord) is an HRE member or the emperor.
+		VanillaHREItaly = 2, // On vanilla's 1337 HRE land or in italy_region, by their capital location.
+		Europe = 3,				// On EU5's Europe continent.
+		Everywhere = 4			// Anywhere.
+	};
+
+	// Fork (plan 9): what a split republic or theocracy is to its old liege.
+	enum class REPUBLICTIES
+	{
+		HREMembers = 1,  // In CK3's HRE a free member of the Empire (free city, prince-bishopric); elsewhere its liege's subject.
+		Subjects = 2,	  // Always its old liege's subject (a vassal); in the HRE it joins only through hre_subjects.
+		Independent = 3 // Free: in CK3's HRE a member of the Empire, elsewhere fully independent.
+	};
+
 	// Which locations become EU5's towns and cities. EU5's own count of them in the converted land is the cap in every case, and a
 	// realm's capital is at least a town.
 	enum class TOWNRANKS
@@ -285,6 +312,13 @@ class Configuration: commonItems::parser
 		MEGALOPOLIS megalopolises = MEGALOPOLIS::None;
 		POPULATION population = POPULATION::Vanilla;
 		POPTYPES popTypes = POPTYPES::Keep;
+		// Fork (plan 9): republics_theocracies, its scope and ties, and two sets of tick boxes. The boxes default to all ticked, as the
+		// launcher ticks them; they are read only when republics_theocracies isn't 1 (baronies_limits only with 3 and 4).
+		REPUBLICS republicsTheocracies = REPUBLICS::None;
+		REPUBLICSCOPE republicsScope = REPUBLICSCOPE::CK3HRE;
+		REPUBLICTIES republicsTies = REPUBLICTIES::HREMembers;
+		std::set<std::string> republicsKinds = {"republics", "theocracies"};		 // republics_theocracies_kinds
+		std::set<std::string> republicBaronyLimits = {"per_liege", "own_location"}; // republic_baronies_limits
 		// Fork (plan 1), population_factors: ticked boxes, any of "development", "rank", "terrain", "water". All four unless the
 		// key says otherwise, as the launcher ticks them; read only by population 2-5.
 		std::set<std::string> populationFactors = {"development", "rank", "terrain", "water"};

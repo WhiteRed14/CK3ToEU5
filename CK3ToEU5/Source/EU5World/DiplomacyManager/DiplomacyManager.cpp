@@ -850,6 +850,11 @@ std::set<std::string> vanillaMembers(const std::optional<EU5::VanillaBlock>& org
 }
 } // namespace
 
+std::set<std::string> EU5::DiplomacyManager::getVanillaMembers(const std::optional<VanillaBlock>& organization)
+{
+	return vanillaMembers(organization);
+}
+
 std::map<std::string, EU5::ItalianSide> EU5::DiplomacyManager::mapVanillaFactionLand(const std::optional<VanillaBlock>& vanillaGuelphs,
 	 const std::optional<VanillaBlock>& vanillaGhibellines,
 	 const std::map<std::string, std::set<std::string>>& vanillaOwnedLocations)

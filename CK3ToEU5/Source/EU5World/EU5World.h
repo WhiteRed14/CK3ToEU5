@@ -114,6 +114,14 @@ class World
 	// rivers.png), resizes the pops with EU5::PopulationBalance; with pop_types 2-3 it remixes the pop types of locations whose
 	// rank changed (vanilla's 1337 pops by rank and region). Logs totals before and after.
 	void resizePopulation(const Configuration::ConfigBlock& config);
+	// Fork (plan 9, republics_theocracies 2-4 with its scope, ties and tick boxes): CK3's independent titles, plus the republics
+	// (mayors, merchant republics) and theocracies (bishops) split off their lieges: those of county rank and up, and with 3-4 the
+	// best of their baronies (configurables/republics_theocracies.txt, EU5::RepublicSplit). A split title leaves its liege and takes its
+	// counties out of the realm's; a barony becomes a realm holding only its own location (LocationManager::assignLocations). Then it
+	// is a free member of the Empire (in CK3's HRE), its old realm's subject, or free, as the ties say. Returns the realms to make
+	// countries of; with choice 1 just CK3's independent titles.
+	[[nodiscard]] std::map<std::string, std::shared_ptr<CK3::Title>> splitRepublicsTheocracies(const CK3::World& sourceWorld,
+		 const Configuration::ConfigBlock& config);
 	// Fork (plan 5, megalopolises): every converted country's capital, with whether it is independent (from CK3's lieges and
 	// suzerains), its rank and its number of locations.
 	[[nodiscard]] std::map<std::string, CapitalSeat> surveyCapitalSeats() const;

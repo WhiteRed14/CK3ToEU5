@@ -391,6 +391,81 @@ void Configuration::registerKeys()
 			factors += " " + factor;
 		Log(LogLevel::Info) << "population_factors:" << (factors.empty() ? " none" : factors);
 	});
+	// Fork (plan 9): republics_theocracies 1-4, its scope 1-4 and ties 1-3, and the tick boxes for kinds and barony limits.
+	registerKeyword("republics_theocracies", [this](std::istream& theStream) {
+		const auto valueString = commonItems::getString(theStream);
+		try
+		{
+			const auto value = std::stoi(valueString);
+			if (value >= static_cast<int>(REPUBLICS::None) && value <= static_cast<int>(REPUBLICS::VanillaCount))
+				configBlock.republicsTheocracies = static_cast<REPUBLICS>(value);
+			else
+				Log(LogLevel::Warning) << "republics_theocracies option " << valueString << " is unknown, defaulting to none.";
+		}
+		catch (const std::exception&)
+		{
+			Log(LogLevel::Warning) << "republics_theocracies option " << valueString << " is garbage, defaulting to none.";
+		}
+		Log(LogLevel::Info) << "republics_theocracies: " << static_cast<int>(configBlock.republicsTheocracies);
+	});
+	registerKeyword("republics_theocracies_scope", [this](std::istream& theStream) {
+		const auto valueString = commonItems::getString(theStream);
+		try
+		{
+			const auto value = std::stoi(valueString);
+			if (value >= static_cast<int>(REPUBLICSCOPE::CK3HRE) && value <= static_cast<int>(REPUBLICSCOPE::Everywhere))
+				configBlock.republicsScope = static_cast<REPUBLICSCOPE>(value);
+			else
+				Log(LogLevel::Warning) << "republics_theocracies_scope option " << valueString << " is unknown, defaulting to CK3's HRE.";
+		}
+		catch (const std::exception&)
+		{
+			Log(LogLevel::Warning) << "republics_theocracies_scope option " << valueString << " is garbage, defaulting to CK3's HRE.";
+		}
+		Log(LogLevel::Info) << "republics_theocracies_scope: " << static_cast<int>(configBlock.republicsScope);
+	});
+	registerKeyword("republics_theocracies_ties", [this](std::istream& theStream) {
+		const auto valueString = commonItems::getString(theStream);
+		try
+		{
+			const auto value = std::stoi(valueString);
+			if (value >= static_cast<int>(REPUBLICTIES::HREMembers) && value <= static_cast<int>(REPUBLICTIES::Independent))
+				configBlock.republicsTies = static_cast<REPUBLICTIES>(value);
+			else
+				Log(LogLevel::Warning) << "republics_theocracies_ties option " << valueString << " is unknown, defaulting to HRE members, else subjects.";
+		}
+		catch (const std::exception&)
+		{
+			Log(LogLevel::Warning) << "republics_theocracies_ties option " << valueString << " is garbage, defaulting to HRE members, else subjects.";
+		}
+		Log(LogLevel::Info) << "republics_theocracies_ties: " << static_cast<int>(configBlock.republicsTies);
+	});
+	registerKeyword("republics_theocracies_kinds", [this](std::istream& theStream) {
+		static const std::set<std::string> known = {"republics", "theocracies"};
+		configBlock.republicsKinds.clear(); // the key lists every ticked box; an empty list means none
+		for (const auto& box: commonItems::getStrings(theStream))
+			if (known.contains(box))
+				configBlock.republicsKinds.emplace(box);
+			else
+				Log(LogLevel::Warning) << "republics_theocracies_kinds has an unknown kind " << box << ". Ignoring it.";
+		std::string boxes;
+		for (const auto& box: configBlock.republicsKinds)
+			boxes += " " + box;
+		Log(LogLevel::Info) << "republics_theocracies_kinds:" << (boxes.empty() ? " none" : boxes);
+	});
+	registerKeyword("republic_baronies_limits", [this](std::istream& theStream) {
+		static const std::set<std::string> known = {"per_liege", "own_location"};
+		configBlock.republicBaronyLimits.clear(); // the key lists every ticked box; an empty list means none
+		for (const auto& box: commonItems::getStrings(theStream))
+			if (known.contains(box))
+				configBlock.republicBaronyLimits.emplace(box);
+			else
+				Log(LogLevel::Warning) << "republic_baronies_limits has an unknown limit " << box << ". Ignoring it.";
+		std::string boxes;
+		for (const auto& box: configBlock.republicBaronyLimits)
+			boxes += " " + box;
+		Log(LogLevel::Info) << "republic_baronies_limits:" << (boxes.empty() ? " none" : boxes);
+	});
 	// Fork (plan 5): megalopolises 1-6, see MEGALOPOLIS.
 	registerKeyword("megalopolises", [this](std::istream& theStream) {
 		const auto valueString = commonItems::getString(theStream);

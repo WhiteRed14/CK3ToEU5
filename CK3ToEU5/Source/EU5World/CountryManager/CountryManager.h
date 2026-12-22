@@ -134,8 +134,14 @@ class CountryManager
 		 const RegionManager& regionManager,
 		 const DefaultMapParser& defaultMapParser);
 
-  private:
+	// The location a realm wants as its capital: its capital county's capital barony's. Public for the fork (plan 9), which also
+	// looks at it to place a split republic or theocracy in its scope.
 	[[nodiscard]] static std::optional<std::string> getCapitalLocation(const CK3::Title& title, const mappers::ProvinceMapper& provinceMapper);
+	// Fork (plan 9, republics_theocracies 3-4): a barony that is a realm of its own, a free city or bishopric split off its county by
+	// EU5World::splitRepublicsTheocracies. It holds no county: it takes its own barony's location (LocationManager::assignLocations).
+	[[nodiscard]] static bool isBaronyRealm(const CK3::Title& title);
+
+  private:
 	// Government type, reforms, laws and heir selection, from the title's government and succession law.
 	static void convertGovernment(const std::string& tag,
 		 const CK3::Title& title,

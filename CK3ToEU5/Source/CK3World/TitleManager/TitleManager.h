@@ -96,6 +96,10 @@ class TitleManager: commonItems::parser
 	// for tests and odd jobs
 	void addTitle(const std::shared_ptr<Title>& theTitle);
 
+	// Fork, for splitCountsAndUp and EU5World::splitRepublicsTheocracies (plan 9): which of the titles one person holds under a liege
+	// becomes the subject: the holder's primary title if it is among them, else the highest, the one with most counties, by name.
+	[[nodiscard]] static std::shared_ptr<Title> pickSubjectTitle(const std::vector<std::shared_ptr<Title>>& titles);
+
   private:
 	void registerKeys(const commonItems::Color::Factory& colorFactory);
 	void transcribeDynamicRanks() const;
@@ -104,8 +108,6 @@ class TitleManager: commonItems::parser
 	// it, free or as the duke's subjects (COUNTY_SHATTER). Returns them, so that the caller can count them (and flag them HRE).
 	[[nodiscard]] static std::vector<std::shared_ptr<Title>> breakDuchies(const std::map<long long, std::shared_ptr<Title>>& members,
 		 COUNTY_SHATTER counties);
-	// Fork, for splitCountsAndUp: which of the titles one person holds under a liege becomes the subject.
-	[[nodiscard]] static std::shared_ptr<Title> pickSubjectTitle(const std::vector<std::shared_ptr<Title>>& titles);
 	static void restoreDeJureTies(const std::map<long long, std::shared_ptr<Character>>& afflictedPeople);
 	void liberateVassals(const std::map<std::string, std::shared_ptr<Title>>& newIndeps);
 	void mergeIntoRealm(const std::shared_ptr<Title>& title, const std::shared_ptr<Title>& realm);

@@ -32,7 +32,7 @@ void EU5::CountryManager::importCK3Realms(const std::map<std::string, std::share
 	Log(LogLevel::Info) << "-> Making countries of CK3's realms.";
 	for (const auto& [name, title]: independentTitles)
 	{
-		if (!title || title->getOwnedDFCounties().empty())
+		if (!title || (title->getOwnedDFCounties().empty() && !isBaronyRealm(*title)))
 			continue; // Titular, or a landless adventurer. Neither has a place on EU5's map.
 
 		const auto& capital = getCapitalLocation(*title, provinceMapper);
@@ -59,8 +59,21 @@ void EU5::CountryManager::importCK3Realms(const std::map<std::string, std::share
 	Log(LogLevel::Info) << "<> " << countries.size() << " realms made countries.";
 }
 
+bool EU5::CountryManager::isBaronyRealm(const CK3::Title& title)
+{
+	return title.getLevel() == CK3::LEVEL::BARONY && title.getProvince() != nullptr;
+}
+
 std::optional<std::string> EU5::CountryManager::getCapitalLocation(const CK3::Title& title, const mappers::ProvinceMapper& provinceMapper)
 {
+	// Fork (plan 9): a barony realm (a split-off free city or bishopric) sits in its own barony.
+	if (isBaronyRealm(title))
+	{
+		const auto& locations = provinceMapper.getEU5Locations(title.getProvince()->getID());
+		if (locations.empty())
+			return std::nullopt;
+		return locations.front();
+	}
 	// The capital county's capital barony, or any barony of it that lands somewhere.
 	const auto& county = title.getCapital();
 	if (!county)

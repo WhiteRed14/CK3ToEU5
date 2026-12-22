@@ -5,6 +5,10 @@
 #include "DevelopmentManager/DevelopmentBalance.h"
 #include "LocationManager/PopulationBalance.h"
 #include "PopulationWeightsMapper/PopulationWeightsMapper.h"
+#include "RepublicSplit/RepublicSplit.h"
+#include "RepublicsTheocraciesMapper/RepublicsTheocraciesMapper.h"
+#include "CountyManager/CountyDetail.h"
+#include "ProvinceManager/CK3Province.h"
 #include "Log.h"
 #include "TitleManager/Title.h"
 #include <algorithm>
@@ -287,7 +291,8 @@ void EU5::World::convertCountries(const CK3::World& sourceWorld, const Configura
 {
 	// Countries need their locations and pops before they are dressed: the capital comes from them, and so do culture and religion
 	// where the ruler has none.
-	countryManager.importCK3Realms(sourceWorld.getIndependentTitles(), titleTagMapper, provinceMapper);
+	// Fork (plan 9): republics and theocracies split off first, so that they become countries with the realms.
+	countryManager.importCK3Realms(splitRepublicsTheocracies(sourceWorld, config), titleTagMapper, provinceMapper);
 	locationManager.assignLocations(countryManager.getCountries(), provinceMapper, regionManager, defaultMapParser);
 	countryManager.dropLandless();
 	locationManager.importPops(vanillaSetup.getPops(), cultureManager, regionManager, config.cultures == Configuration::CULTURES::Vanilla);
@@ -453,6 +458,279 @@ void EU5::World::resizePopulation(const Configuration::ConfigBlock& config)
 			}
 	Log(LogLevel::Info) << "<> Converted population " << totalBefore << " thousand before, " << totalAfter << " after; the biggest " << biggest << " at "
 							  << biggestSize << "; burghers " << (townPeople > 0.0 ? 100.0 * townBurghers / townPeople : 0.0) << "% of towns and cities.";
+}
+
+std::map<std::string, std::shared_ptr<CK3::Title>> EU5::World::splitRepublicsTheocracies(const CK3::World& sourceWorld, const Configuration::ConfigBlock& config)
+{
+	// The realms to make countries of: CK3's independent titles, and whatever this adds. CK3's own list stays as it was; the titles
+	// themselves change (a split title leaves its liege, its counties leave the realm's).
+	auto realms = sourceWorld.getIndependentTitles();
+	using enum Configuration::REPUBLICS;
+	using enum Configuration::REPUBLICSCOPE;
+	using enum Configuration::REPUBLICTIES;
+	if (config.republicsTheocracies == None)
+		return realms;
+	Log(LogLevel::Info) << "-> Splitting off republics and theocracies.";
+	mappers::RepublicsTheocraciesMapper rules;
+	rules.loadMappingRules("configurables/republics_theocracies.txt");
+
+	// "republic", "theocracy" or "": the holder's CK3 government, if its kind is ticked (republics_theocracies_kinds).
+	const auto kindOf = [&rules, &config](const CK3::Title& title) -> std::string {
+		const auto kind = rules.getKind(title.getHolderGovernment());
+		if ((kind == "republic" && config.republicsKinds.contains("republics")) || (kind == "theocracy" && config.republicsKinds.contains("theocracies")))
+			return kind;
+		return {};
+	};
+	// The realm a title lies in: up its de facto lieges to the first one that is a realm.
+	const auto realmOf = [&realms](const std::shared_ptr<CK3::Title>& title) -> std::shared_ptr<CK3::Title> {
+		std::set<long long> seen;
+		for (auto current = title->getDFLiege(); current && seen.emplace(current->getID()).second; current = current->getDFLiege())
+			if (const auto& realm = realms.find(current->getName()); realm != realms.end() && realm->second == current)
+				return current;
+		return nullptr;
+	};
+	// In CK3's HRE: the realm, or an overlord it was split off from, is a member, the emperor's, or the unshattered Empire itself.
+	const auto& hreTitle = sourceWorld.getHRETitle();
+	const auto inCK3HRE = [&hreTitle](std::shared_ptr<CK3::Title> realm) {
+		std::set<long long> seen;
+		for (; realm && seen.emplace(realm->getID()).second; realm = realm->getGeneratedLiege())
+			if (realm->isInHRE() || realm->isHREEmperor() || (hreTitle && realm->getID() == hreTitle->getID()))
+				return true;
+		return false;
+	};
+	// Scope 2: the locations vanilla's 1337 HRE members own (read before filterSetup cuts them), and the configured Italian region.
+	std::set<std::string> vanillaHRELand;
+	if (config.republicsScope == VanillaHREItaly)
+		for (const auto& tag: DiplomacyManager::getVanillaMembers(vanillaSetup.getOrganizationSetup("hre")))
+			if (const auto& country = vanillaSetup.getCountries().find(tag); country != vanillaSetup.getCountries().end())
+				for (const auto& location: country->second.getOwnedLocations())
+					vanillaHRELand.insert(location);
+	// republics_theocracies_scope: CK3's HRE by the realm left; the others by the new country's location (its capital).
+	const auto inScope = [&](const std::shared_ptr<CK3::Title>& realm, const std::optional<std::string>& location) {
+		switch (config.republicsScope)
+		{
+			case CK3HRE:
+				return inCK3HRE(realm);
+			case VanillaHREItaly:
+				return location && (vanillaHRELand.contains(*location) || regionManager.getParentRegionName(*location) == rules.getItaly());
+			case Europe:
+				return location && regionManager.getParentContinentName(*location) == rules.getEurope();
+			case Everywhere:
+				return true;
+		}
+		return false;
+	};
+
+	// Splitting one off: its counties (none for a barony) leave the realm's, it leaves its liege, and the ties make it a free member of
+	// the Empire, its old realm's subject or free.
+	std::map<std::string, int> made; // "republic county", "theocracy barony"...
+	auto members = 0;
+	auto subjects = 0;
+	const auto split = [&](const std::shared_ptr<CK3::Title>& title, const std::shared_ptr<CK3::Title>& realm, const std::string& kind) {
+		const auto counties = title->coalesceDFCounties();
+		if (!counties.empty())
+		{
+			auto left = realm->getOwnedDFCounties();
+			for (const auto& county: counties | std::views::keys)
+				left.erase(county);
+			realm->setOwnedDFCounties(left);
+		}
+		title->grantIndependence();
+		if (!counties.empty())
+		{
+			title->setOwnedDFCounties(counties);
+			for (const auto& county: counties | std::views::values)
+				if (county)
+					county->setHoldingTitle(title);
+		}
+		std::string tie = "free";
+		if (inCK3HRE(realm) && config.republicsTies != Subjects)
+		{
+			title->setInHRE(); // a free city or prince-bishopric of the Empire
+			tie = "a member of the Empire";
+			++members;
+		}
+		else if (config.republicsTies != Independent)
+		{
+			title->setGeneratedLiege(realm);
+			realm->addGeneratedVassal(title);
+			tie = "a subject";
+			++subjects;
+		}
+		realms.emplace(title->getName(), title);
+		++made[kind + " " + CountryManager::getTier(*title)];
+		Log(LogLevel::Debug) << title->getName() << " (" << kind << ") leaves " << realm->getName() << ", " << tie << ".";
+	};
+
+	// 1. Counts and up (every choice): each held title of county rank or more whose holder is a ticked kind, under someone else's
+	// realm. Landless titles (cardinals', archbishoprics) and family titles don't count.
+	std::set<long long> rulers; // a ruler of a realm gets no second country
+	for (const auto& realm: realms | std::views::values)
+		if (realm && realm->getHolder())
+			rulers.insert(realm->getHolder()->getID());
+	std::vector<std::shared_ptr<CK3::Title>> candidates;
+	for (const auto& [name, title]: sourceWorld.getTitleManager().getTitles())
+	{
+		if (!title || !title->getHolder() || title->getLevel() < CK3::LEVEL::COUNTY || realms.contains(name) || rulers.contains(title->getHolder()->getID()))
+			continue;
+		if (CK3::isVirtualCounty(name) || CK3::isCardinalTitle(name) || title->coalesceDFCounties().empty() || kindOf(*title).empty())
+			continue;
+		// Under another title of the same holder: it comes along with that one.
+		if (const auto& liege = title->getDFLiege(); liege && liege->getHolder() && liege->getHolder()->getID() == title->getHolder()->getID())
+			continue;
+		candidates.emplace_back(title);
+	}
+	// The highest first, so that a republic duke goes before a republic count under him (who then leaves the duke's new country).
+	std::ranges::sort(candidates, [](const std::shared_ptr<CK3::Title>& a, const std::shared_ptr<CK3::Title>& b) {
+		if (a->getLevel() != b->getLevel())
+			return a->getLevel() > b->getLevel();
+		return a->getName() < b->getName();
+	});
+	std::set<std::pair<long long, long long>> done; // holder, realm
+	for (const auto& title: candidates)
+	{
+		const auto holderID = title->getHolder()->getID();
+		const auto realm = realmOf(title);
+		if (!realm || !realm->getHolder() || realm->getHolder()->getID() == holderID || !done.emplace(holderID, realm->getID()).second)
+			continue;
+		// A republic's patricians and a theocracy's bishops stay: only those under a realm of another kind (a feudal king's) go.
+		if (rules.getKind(realm->getHolderGovernment()) == kindOf(*title))
+			continue;
+		// One person, one country: the holder's other titles in the same realm go under the one that becomes it.
+		std::vector<std::shared_ptr<CK3::Title>> own;
+		for (const auto& other: candidates)
+			if (other->getHolder()->getID() == holderID && realmOf(other) == realm)
+				own.emplace_back(other);
+		const auto subject = CK3::TitleManager::pickSubjectTitle(own);
+		if (!inScope(realm, CountryManager::getCapitalLocation(*subject, provinceMapper)))
+			continue;
+		for (const auto& other: own)
+		{
+			if (other == subject)
+				continue;
+			if (const auto& liege = other->getDFLiege())
+				liege->dropTitleFromDFVassals(other->getID());
+			other->setDFLiege(subject);
+			subject->addDFVassal(other);
+		}
+		split(subject, realm, kindOf(*subject));
+		rulers.insert(holderID);
+	}
+
+	// 2. Baronies (choices 3 and 4): one per mayor or bishop (the best developed he holds), in someone else's county.
+	if (config.republicsTheocracies == LeadingBaronies || config.republicsTheocracies == VanillaCount)
+	{
+		std::map<long long, RepublicSplit::BaronyCandidate> best; // holder -> his best barony
+		std::map<std::string, std::shared_ptr<CK3::Title>> baronyRealms; // barony -> the realm it would leave
+		for (const auto& [name, title]: sourceWorld.getTitleManager().getTitles())
+		{
+			if (!title || title->getLevel() != CK3::LEVEL::BARONY || !title->getHolder() || !title->getProvince())
+				continue;
+			const auto holderID = title->getHolder()->getID();
+			const auto kind = kindOf(*title);
+			if (kind.empty() || rulers.contains(holderID))
+				continue;
+			const auto& county = title->getDJLiege();
+			if (!county || !county->getHolder() || county->getHolder()->getID() == holderID)
+				continue;
+			const auto& realm = county->getHoldingTitle();
+			if (!realm || !realms.contains(realm->getName()) || (realm->getHolder() && realm->getHolder()->getID() == holderID))
+				continue;
+			if (rules.getKind(realm->getHolderGovernment()) == kind) // as for the counts: a republic keeps its mayors
+				continue;
+			// Its EU5 locations, land only (as assignLocations takes them).
+			const auto& province = title->getProvince();
+			std::vector<std::string> locations;
+			for (const auto& location: provinceMapper.getEU5Locations(static_cast<int>(province->getID())))
+				if (regionManager.locationIsValid(location) && !defaultMapParser.isSea(location) && !defaultMapParser.isLake(location) &&
+					 !defaultMapParser.isImpassable(location) && !defaultMapParser.isNonOwnable(location))
+					locations.emplace_back(location);
+			if (locations.empty() || !inScope(realm, locations.front()))
+				continue;
+			const auto ownLocation = std::ranges::all_of(locations, [this](const std::string& location) {
+				return provinceMapper.getCK3Provinces(location).size() == 1;
+			});
+			// Development as the town ranks weigh one barony (dev_weights.txt), with its county's prosperity.
+			auto development = devWeightsMapper.getBaronyDevelopment(province->getProvinceSize(), province->countBuildings());
+			if (province->getHoldingType().empty())
+				development -= devWeightsMapper.getDevFromHolding();
+			if (county->getCountyDetail())
+				development += std::clamp(county->getCountyDetail()->getProsperity(), 0, 100) * devWeightsMapper.getDevFromProsperity();
+			RepublicSplit::BaronyCandidate candidate{name, kind, realm->getName(), development, province->countBuildings(), ownLocation};
+			Log(LogLevel::Debug) << "Candidate " << name << " (" << kind << ", " << realm->getName() << "): development " << development << ", "
+										<< candidate.buildings << " building levels" << (ownLocation ? "" : ", shares its location") << ".";
+			if (auto& held = best[holderID]; held.barony.empty() || candidate.development > held.development ||
+														(candidate.development == held.development && candidate.barony < held.barony))
+				held = candidate;
+			baronyRealms.emplace(name, realm);
+		}
+
+		RepublicSplit::BaronyRules baronyRules;
+		if (config.republicBaronyLimits.contains("per_liege"))
+			baronyRules.perLiegeMax = rules.getPerLiegeMax();
+		baronyRules.ownLocationOnly = config.republicBaronyLimits.contains("own_location");
+		if (config.republicsTheocracies == LeadingBaronies)
+		{
+			baronyRules.minDevelopment = rules.getMinBaronyDevelopment();
+			baronyRules.minBuildings = rules.getMinBaronyBuildings();
+		}
+		else
+		{
+			// Choice 4: vanilla's republics and theocracies whose capital lies on land CK3's realms take, in the scope, less those the
+			// conversion has there already (the realms' and the counts' just split off).
+			std::map<std::string, std::shared_ptr<CK3::Title>> landRealms; // EU5 location -> a realm that takes it
+			for (const auto& realm: realms | std::views::values)
+				for (const auto& county: realm->getOwnedDFCounties() | std::views::values)
+					if (county)
+						for (const auto& barony: county->getDJVassals() | std::views::values)
+							if (barony && barony->getProvince())
+								for (const auto& location: provinceMapper.getEU5Locations(static_cast<int>(barony->getProvince()->getID())))
+									landRealms.emplace(location, realm);
+			std::map<std::string, int> vanillaCount;
+			for (const auto& country: vanillaSetup.getCountries() | std::views::values)
+			{
+				const auto& capital = country.getCapital();
+				const auto& landRealm = landRealms.find(capital);
+				if (landRealm == landRealms.end())
+					continue;
+				const auto& type = RepublicSplit::vanillaGovernmentType(country, setupTemplateLoader);
+				if (!type || (*type != "republic" && *type != "theocracy"))
+					continue;
+				if ((*type == "republic" && !config.republicsKinds.contains("republics")) || (*type == "theocracy" && !config.republicsKinds.contains("theocracies")))
+					continue;
+				if (inScope(landRealm->second, capital))
+					++vanillaCount[*type];
+			}
+			std::map<std::string, int> convertedCount;
+			for (const auto& realm: realms | std::views::values)
+				if (const auto kind = kindOf(*realm); !kind.empty() && inScope(realm, CountryManager::getCapitalLocation(*realm, provinceMapper)))
+					++convertedCount[kind];
+			std::map<std::string, int> quota;
+			for (const auto& kind: {std::string("republic"), std::string("theocracy")})
+				quota[kind] = std::max(0, vanillaCount[kind] - convertedCount[kind]);
+			Log(LogLevel::Info) << "<> In the scope vanilla has " << vanillaCount["republic"] << " republics and " << vanillaCount["theocracy"]
+									  << " theocracies, the conversion " << convertedCount["republic"] << " and " << convertedCount["theocracy"] << ": up to "
+									  << quota["republic"] << " and " << quota["theocracy"] << " baronies.";
+			baronyRules.quota = quota;
+		}
+		std::vector<RepublicSplit::BaronyCandidate> baronyCandidates;
+		for (const auto& candidate: best | std::views::values)
+			baronyCandidates.emplace_back(candidate);
+		Log(LogLevel::Info) << "<> " << baronyCandidates.size() << " baronies of mayors and bishops are candidates.";
+		for (const auto& barony: RepublicSplit::pickBaronies(baronyCandidates, baronyRules))
+		{
+			const auto& title = sourceWorld.getTitleManager().getTitles().at(barony);
+			split(title, baronyRealms.at(barony), kindOf(*title));
+		}
+	}
+
+	std::string summary;
+	for (const auto& [what, count]: made)
+		summary += " " + std::to_string(count) + " " + what + ",";
+	if (!summary.empty())
+		summary.pop_back();
+	Log(LogLevel::Info) << "<> Split off:" << (summary.empty() ? " none" : summary) << "; " << members << " join the Empire, " << subjects << " are subjects.";
+	return realms;
 }
 
 std::map<std::string, EU5::CapitalSeat> EU5::World::surveyCapitalSeats() const

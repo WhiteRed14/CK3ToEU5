@@ -184,6 +184,12 @@
     <Filter Include="Mappers\DevWeightsMapper">
       <UniqueIdentifier>{bd02c7c4-2c06-91f6-fa70-52f5ff7ad74a}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Mappers\RepublicsTheocraciesMapper">
+      <UniqueIdentifier>{1b01555a-3596-47e6-bc2b-311edd87f144}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="EU5World\RepublicSplit">
+      <UniqueIdentifier>{57b8f74d-6573-440f-9f84-ad4c444cfd5a}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Mappers\PopulationWeightsMapper">
       <UniqueIdentifier>{d4b43322-509b-4ff1-8627-326994a1e517}</UniqueIdentifier>
     </Filter>
@@ -645,6 +651,12 @@
     </ClCompile>
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\PopulationWeightsMapper\PopulationWeightsMapper.cpp">
       <Filter>Mappers\PopulationWeightsMapper</Filter>
+    </ClCompile>
+    <ClCompile Include="..\CK3ToEU5\Source\Mappers\RepublicsTheocraciesMapper\RepublicsTheocraciesMapper.cpp">
+      <Filter>Mappers\RepublicsTheocraciesMapper</Filter>
+    </ClCompile>
+    <ClCompile Include="..\CK3ToEU5\Source\EU5World\RepublicSplit\RepublicSplit.cpp">
+      <Filter>EU5World\RepublicSplit</Filter>
     </ClCompile>
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\MegalopolisMapper\MegalopolisMapper.cpp">
       <Filter>Mappers\MegalopolisMapper</Filter>
@@ -1161,6 +1173,12 @@
     </ClInclude>
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\PopulationWeightsMapper\PopulationWeightsMapper.h">
       <Filter>Mappers\PopulationWeightsMapper</Filter>
+    </ClInclude>
+    <ClInclude Include="..\CK3ToEU5\Source\Mappers\RepublicsTheocraciesMapper\RepublicsTheocraciesMapper.h">
+      <Filter>Mappers\RepublicsTheocraciesMapper</Filter>
+    </ClInclude>
+    <ClInclude Include="..\CK3ToEU5\Source\EU5World\RepublicSplit\RepublicSplit.h">
+      <Filter>EU5World\RepublicSplit</Filter>
     </ClInclude>
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\MegalopolisMapper\MegalopolisMapper.h">
       <Filter>Mappers\MegalopolisMapper</Filter>

@@ -1,0 +1,38 @@
+# Which CK3 republics and theocracies under a liege become countries of their own, and which of their baronies do.
+#
+# Read by the launcher option republics_theocracies (fork, plan 9), only when it is 2-4:
+#   1 None (default): this file isn't read. Mayors and bishops stay in their liege's country, as before.
+#   2 Counts and up: every holder of a county or more whose government is listed below (and ticked in republics_theocracies_kinds)
+#     and who lives under someone else's realm becomes a country with all he holds there (his highest title names it).
+#   3 Also leading baronies: then the baronies held by such mayors and bishops (one per holder, his best developed) with at least
+#     min_barony_development and min_barony_buildings, the best developed first.
+#   4 Also baronies, vanilla's count: no thresholds; the best developed baronies until the scope has as many republics and
+#     theocracies as vanilla's 1337 setup has there (counted per kind, by vanilla's capitals on land CK3's realms take).
+# republic_baronies_limits (tick boxes, choices 3-4): "per_liege" lets at most per_liege_max baronies leave one realm; "own_location"
+# skips a barony whose EU5 location also maps from other baronies (it could lose the vote for it and come to nothing).
+# republics_theocracies_scope picks where (CK3's HRE; vanilla's HRE land plus the region named by italy; the continent named by
+# europe; everywhere) and republics_theocracies_ties what they are to their old realm (HRE members, subjects, free).
+#
+# A barony's development is what the town ranks weigh for one barony (dev_weights.txt: holding + size + building levels) plus its
+# county's prosperity. Building levels count every building in the barony.
+#
+# Each key is a single number or a list; a list replaces the default list. Missing keys keep the defaults below.
+
+# CK3 governments that count as republics and as theocracies. Holy orders, mercenaries and landless adventurers are left out: they
+# are independent or landless anyway.
+republic_governments = { republic_government merchant_government city_state_government trade_city_state_government }
+theocracy_governments = { theocracy_government ecclesiastical_government }
+
+# Choice 3. Measured on the Leszek 1172 save in CK3's HRE (423 candidate baronies, one per mayor or bishop): development p10 15,
+# median 26, p90 33, max 58; building levels median 29 (districts count), so min_barony_buildings only keeps out the barest ones.
+# 30 is about the top fifth: 84 candidates, 72 with a location of their own, 53 after per_liege_max. With counts and up that makes
+# 299 HRE members against vanilla's 313 (226 without this option). Choice 4 asks for 94 republics there and takes them all.
+min_barony_development = 30
+min_barony_buildings = 8
+
+# "per_liege" box: at most this many baronies leave one realm.
+per_liege_max = 3
+
+# Scope 2 adds this EU5 region to vanilla's HRE land; scope 3 is this EU5 continent.
+italy = italy_region
+europe = europe

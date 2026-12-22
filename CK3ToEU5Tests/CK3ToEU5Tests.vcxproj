@@ -118,6 +118,8 @@
     <ClCompile Include="MapperTests\CultureMapperTests\CultureMapperTests.cpp" />
     <ClCompile Include="MapperTests\DevWeightsMapperTests\DevWeightsMapperTests.cpp" />
     <ClCompile Include="MapperTests\PopulationWeightsMapperTests\PopulationWeightsMapperTests.cpp" />
+    <ClCompile Include="MapperTests\RepublicsTheocraciesMapperTests\RepublicsTheocraciesMapperTests.cpp" />
+    <ClCompile Include="EU5WorldTests\RepublicSplitTests\RepublicSplitTests.cpp" />
     <ClCompile Include="MapperTests\MegalopolisMapperTests\MegalopolisMapperTests.cpp" />
     <ClCompile Include="MapperTests\DevBalanceMapperTests\DevBalanceMapperTests.cpp" />
     <ClCompile Include="MapperTests\DevTerrainMapperTests\DevTerrainMapperTests.cpp" />

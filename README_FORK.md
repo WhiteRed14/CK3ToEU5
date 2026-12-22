@@ -8,7 +8,7 @@ for anyone who knows the original converter. For the converter in general, see [
 
 - **Based on upstream commit:** `e072223` ("Crystal ball-ing the eu5 version.")
 - **Fork changes:** listed in the [changelog](#changelog) below.
-- **Tests:** 666 unit tests, all passing (upstream had 532 at the base commit).
+- **Tests:** 677 unit tests, all passing (upstream had 532 at the base commit).
 
 ## Contents
 - [Principles](#principles)
@@ -31,6 +31,7 @@ for anyone who knows the original converter. For the converter in general, see [
   - [Development (`terrain_development`, `development_balance`, `development_inputs`, `development_thresholds`)](#development-terrain_development-development_balance-development_inputs-development_thresholds)
   - [Megalopolises (`megalopolises`)](#megalopolises-megalopolises)
   - [Population (`population`, `population_factors`, `pop_types`)](#population-population-population_factors-pop_types)
+  - [Republics and theocracies (`republics_theocracies` and four more)](#republics-and-theocracies-republics_theocracies-and-four-more)
 - [New and changed files](#new-and-changed-files)
 - [Building and testing](#building-and-testing)
 - [Changelog](#changelog)
@@ -78,6 +79,8 @@ for anyone who knows the original converter. For the converter in general, see [
 | How many people live where | Option | `population` = 1-5 | 1, vanilla's (as upstream) |
 | What draws people to a place | Option (tick boxes) | `population_factors` = { development rank terrain water } | all ticked (only read with `population` 2-5) |
 | Pop types of a place whose rank changed | Option | `pop_types` = 1-3 | 1, vanilla's (as upstream) |
+| Republics and theocracies under a liege become countries | Option | `republics_theocracies` = 1-4 | 1, none (as upstream) |
+| Which kinds, where, with what ties, limits on baronies | Options | `republics_theocracies_kinds` (tick boxes), `_scope` = 1-4, `_ties` = 1-3, `republic_baronies_limits` (tick boxes) | both kinds, CK3's HRE, HRE members else subjects, both limits (only read with `republics_theocracies` 2-4) |
 
 ---
 
@@ -945,6 +948,98 @@ its development; "spread" is the mean, over areas, of the coefficient of variati
 - `EU5World::resizePopulation()`, called at the end of `convertLocations`.
 - Tests in `PopulationWeightsMapperTests.cpp`, `PopulationBalanceTests.cpp`, `LocationManagerTests.cpp` and `ConfigurationTests.cpp`.
 
+### Republics and theocracies (`republics_theocracies` and four more)
+*Commit "Republics" (2026-12-22).*
+
+**Upstream.** Only independent realms (and split vassals) become countries. CK3's mayors (republic and merchant governments)
+and bishops (theocracy, ecclesiastical) are almost always vassals of a feudal liege. They hold counties or single city and
+temple baronies, and they vanish into their liege's country. Vanilla's 1337 Europe has about 120 republics and 78
+theocracies, many of them the HRE's free cities and prince-bishoprics (Lübeck is a one-location `catholic_free_city`).
+On the 1172 save in CK3's HRE, 461 baronies, 57 counties and 2 duchies are held by mayors or bishops under someone else's
+realm (1,500 baronies on the whole map).
+
+**Fork.** Five new options. Republics and theocracies split off just before CK3's realms become countries (after the vassal
+split). A split title leaves its liege and takes its counties out of the realm's; a split barony becomes a realm holding only
+its own location (its county's holder no longer counts it). A republic keeps its own patricians and a theocracy its bishops:
+only those under a realm of another kind leave. A ruler of a realm gets no second country.
+
+`republics_theocracies`:
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| **1** (default) | None | As upstream. |
+| 2 | Counts and up | Every holder of a county or more whose government is a ticked kind, under someone else's realm, becomes a country with all he holds there. His primary title (else his highest) names it; his other titles there go under it. A republic duke goes before a republic count under him. |
+| 3 | Also the leading baronies | Those, and baronies held by mayors and bishops in someone else's county with at least `min_barony_development` and `min_barony_buildings`, best developed first. One barony per holder (his best). |
+| 4 | Also baronies, as many as vanilla has | Those, and the best developed such baronies, without thresholds, until the scope has as many republics and theocracies as vanilla's 1337 setup has there. Vanilla's are counted per kind, by capitals on land CK3's realms take; a country's government comes from its own `government = { type }` or its template's. |
+
+`republics_theocracies_kinds` (tick boxes, both ticked): `republics` (`republic_governments`), `theocracies`
+(`theocracy_governments`).
+
+`republics_theocracies_scope`:
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| **1** (default) | CK3's HRE | The realm they leave, or an overlord it was split off from, is an HRE member or the emperor's (or the unshattered Empire). In this save that includes England and Greece. |
+| 2 | Vanilla's HRE land and Italy | Their capital lies on land vanilla's 1337 HRE members own, or in `italy_region` (key `italy`). |
+| 3 | Europe | Their capital lies on EU5's Europe continent (key `europe`). |
+| 4 | Everywhere | Anywhere. |
+
+`republics_theocracies_ties`:
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| **1** (default) | HRE members, else subjects | In CK3's HRE a free member of the Empire, as vanilla's free cities; elsewhere a subject (vassal) of the realm it left. |
+| 2 | Subjects | Always a subject of the realm it left; in the HRE it joins only through `hre_subjects`. |
+| 3 | Independent | In CK3's HRE a member of the Empire, elsewhere fully independent. |
+
+`republic_baronies_limits` (tick boxes, both ticked, only for choices 3 and 4): `per_liege` lets at most `per_liege_max` (3)
+baronies leave one realm; `own_location` skips a barony whose EU5 location also maps from other baronies.
+
+All numbers and lists are in `configurables/republics_theocracies.txt`. A barony's development is what the town ranks weigh
+for one barony (`dev_weights.txt`) plus its county's prosperity.
+
+**Log.** Info: the candidates, vanilla's and the conversion's counts (choice 4), `Split off: N republic county, ...; M join
+the Empire, K are subjects.` Debug: a line per candidate barony and per split title.
+
+**Result on the 1172 test save** (the user's other settings: `shatter_hre_level = 2`, `split_vassals = 1`). Converted
+republics and theocracies are those the converter writes; vanilla's 1337 Europe has about 120 and 78, and its HRE 313 members.
+
+| Run | Split off | Countries | Republics (one-location) | Theocracies | HRE members |
+|---|---|---|---|---|---|
+| 1 (default) | none; output byte-identical to upstream | 900 | 11 (1) | 12 | 226 |
+| 2, counts and up | 13 republic counties (11 Greek ones of `k_hellas`, Benevento, Nicosia), the republic duchy of Aleppo, 6 bishops' counties (Brabant, Saarbrücken, Zeeland, Beirut, Skolt, Viena) | 919 | 25 (3) | 18 | 246 |
+| 3, leading baronies | those and 53 baronies | 973 | 78 (40) | 18 | 299 |
+| 3, no limits ticked | those and 84 baronies; 9 of them lost their only location's vote and came to nothing | 994 | 100 (58) | 18 | 321 |
+| 4, vanilla's count | those and 94 republic and 2 theocracy baronies (vanilla has 119 and 73 in the scope, the conversion 25 and 11) | 1015 | 119 (69) | 20 | 342 |
+| 3, scope 2 (vanilla's HRE land and Italy) | 2 republic and 3 bishops' counties, 25 baronies | 929 | 38 (19) | 15 | 254 |
+| 4, scope 3 (Europe) | 12 republic and 8 theocracy counts and dukes, 102 baronies; 93 join the Empire, 29 subjects | 1021 | 123 (65) | 22 | 319 |
+| 2, scope 4, ties 2 (subjects, everywhere) | 20 republic and 17 theocracy counts and dukes, all subjects | 934 | 31 (3) | 27 | 226 |
+| 3, scope 3, ties 3 (independent) | 20 counts and dukes, 62 baronies; 64 join the Empire, the rest free | 981 | 85 (41) | 20 | 290 |
+
+- With every default the output is byte-identical to upstream. No new warnings in any run.
+- The barony thresholds: 423 candidate baronies in CK3's HRE (one per mayor or bishop); development median 26, p90 33,
+  max 58; building levels median 29 (districts count), so `min_barony_buildings` only keeps out the barest. 30 is about the
+  top fifth: 84 candidates, 72 with a location of their own, 53 after `per_liege_max`. They come from all over the Empire,
+  up to 3 each from Poland, Bohemia, the Papal State and French duchies: Częstochowa, Terni, Narbonne, Monza, Nijmegen,
+  Bergen op Zoom, Épernay...
+- Fewer counts split than the save holds, because a republic keeps its patricians: the Greek republic counts under the
+  republic `x_d_republic_9320` stay.
+- Theocracies stay few: CK3 bishops in this save hold few baronies of their own (18 under lieges of another kind on the whole map),
+  so choice 4 can't fill vanilla's theocracy count.
+- **Not done:** a one-location republic takes `catholic_republic` like any other converted republic, not vanilla's
+  `catholic_free_city` template (`country_template_map.txt` has no rank condition).
+
+**Code.**
+- `Configuration::REPUBLICS`, `REPUBLICSCOPE`, `REPUBLICTIES`, `republicsKinds`, `republicBaronyLimits`.
+- `mappers::RepublicsTheocraciesMapper` (new) for `republics_theocracies.txt`.
+- `EU5::RepublicSplit` (new, pure): `pickBaronies()`, `vanillaGovernmentType()`.
+- `EU5World::splitRepublicsTheocracies()`, called in `convertCountries` before `importCK3Realms`.
+- `CountryManager::isBaronyRealm()`; `getCapitalLocation()` places a barony realm in its own barony (both now public).
+- `LocationManager::assignLocations()`: a barony realm votes for its own location; its county's realm skips that barony.
+- `SetupTemplate::governmentType`; `DiplomacyManager::getVanillaMembers()`; `TitleManager::pickSubjectTitle()` is public.
+- Tests in `RepublicSplitTests.cpp`, `RepublicsTheocraciesMapperTests.cpp`, `LocationManagerTests.cpp`,
+  `SetupTemplateLoaderTests.cpp` and `ConfigurationTests.cpp`.
+
 ---
 
 ## New and changed files
@@ -971,6 +1066,11 @@ megalopolises = "1"
 population = "1"
 population_factors = { "development" "rank" "terrain" "water" }   # tick boxes
 pop_types = "1"
+republics_theocracies = "1"
+republics_theocracies_kinds = { "republics" "theocracies" }   # tick boxes
+republics_theocracies_scope = "1"
+republics_theocracies_ties = "1"
+republic_baronies_limits = { "per_liege" "own_location" }   # tick boxes
 ```
 
 **New data files** (`configurables/`):
@@ -984,6 +1084,7 @@ pop_types = "1"
 | `dev_terrain.txt` | `terrain_development` = 2 or 3 | Development values for vegetation, climate, topography, coast, river sizes and lake shores; the rivers.png width to river size mapping. |
 | `dev_balance.txt` | `development_balance` = 2-5 | `own_share`, `deviation_factor`, `floor`, `cap`. |
 | `megalopolis.txt` | `megalopolises = 5` | `min_development`, `min_locations`, `max_count`. |
+| `republics_theocracies.txt` | `republics_theocracies` = 2-4 | Which CK3 governments are republics and theocracies, `min_barony_development`, `min_barony_buildings`, `per_liege_max`, the scope's `italy` region and `europe` continent. |
 | `population_weights.txt` | `population` = 2-5 | `dev_base`, rank factors, vegetation/climate/topography values, `coastal`, `river`, `river_widths`, `share_min/max`, `rescale_min/max`, `empty_location_share`. |
 
 **Changed data files:**
@@ -1008,6 +1109,7 @@ Newest first. Every change was tested with the unit tests and a full conversion 
 
 | Commit | Change | Kind |
 |---|---|---|
+| (2026-12-22) "Republics" | Republics and theocracies under a liege become countries: `republics_theocracies` and four more | Options |
 | `59b731d` | How many people live where, and their pop types: `population`, `population_factors`, `pop_types` | Options |
 | `5b68c8d` | `dev_terrain.txt`: hills, plateau and wetlands only slow growth in EU5 (smaller values) | Data fix |
 | `49f38b1` | Which places become megalopolises: `megalopolises` | Option |

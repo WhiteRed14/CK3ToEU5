@@ -45,6 +45,9 @@ void EU5::SetupTemplateLoader::registerKeys()
 			Log(LogLevel::Warning) << "A setup template's centralization_vs_decentralization of " << value << " is not a number.";
 		}
 	});
+	governmentParser.registerKeyword("type", [this](std::istream& theStream) {
+		currentTemplate.governmentType = commonItems::getString(theStream); // fork (plan 9)
+	});
 	governmentParser.registerKeyword("laws", [this](std::istream& theStream) {
 		for (const auto& [law, policy]: commonItems::assignments(theStream).getAssignments())
 			currentTemplate.laws[law] = policy;

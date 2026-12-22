@@ -207,6 +207,8 @@ class DiplomacyManager
 	static std::set<std::string> yieldToVanillaFactions(std::vector<InternationalOrganization>& organizations, const std::set<std::string>& vanillaTypes);
 	// location -> side, from vanilla's own guelphs_io and ghibellines_io and the vanilla countries' owned locations. A tag
 	// vanilla lists in both (ATI) counts for neither.
+	// Fork (plan 9): the tags in a vanilla organization's members = { ... } lists (none if there is no such organization).
+	[[nodiscard]] static std::set<std::string> getVanillaMembers(const std::optional<VanillaBlock>& organization);
 	[[nodiscard]] static std::map<std::string, ItalianSide> mapVanillaFactionLand(const std::optional<VanillaBlock>& vanillaGuelphs,
 		 const std::optional<VanillaBlock>& vanillaGhibellines,
 		 const std::map<std::string, std::set<std::string>>& vanillaOwnedLocations);
