@@ -54,7 +54,9 @@ void OUT::exportWorld(const Configuration& configuration, const EU5::World& worl
 	Log(LogLevel::Info) << "<- Writing Bookmark";
 	exportBookmark(outputName, world.getStartDate(), world.getPlayerTag());
 	const auto& developmentManager = world.getDevelopmentManager();
-	exportPassThroughSetupFiles(outputName, developmentManager.isVanilla());
+	exportPassThroughSetupFiles(outputName,
+		 developmentManager.isVanilla(),
+		 configuration.configBlock.guelphsSituation == Configuration::GUELPHSSITUATION::DayOne);
 	Log(LogLevel::Progress) << "86 %";
 
 	Log(LogLevel::Info) << "<- Writing Countries";

@@ -4,6 +4,7 @@
 #include "Date.h"
 #include "EU5Agreement.h"
 #include "RegionManager/RegionManager.h"
+#include "ItalianFactionMapper/ItalianFactionMapper.h"
 #include "RelationMapper/RelationMapper.h"
 #include "VanillaSetupLoader/VanillaBlock.h"
 #include <map>
@@ -21,6 +22,7 @@
  * CK3's wars, alliances and truces are between characters; they carry over between the realms those characters rule. A war
  * inside one realm (a vassal against its liege) is that realm's business and doesn't carry over. So do their rulers' rivalries,
  * friendships and grudges, as relation_map.txt has them.
+ * The guelphs_ghibellines option (fork) founds EU5's Guelph and Ghibelline factions again, from the converted Italy.
  */
 
 namespace CK3
@@ -43,6 +45,30 @@ struct HRELand
 	double share = 0.0;							  // the part of the country's locations whose CK3 county was the Empire's land, 0-1
 	std::map<std::string, int> areas; // EU5 area -> how many of the country's locations lie in it
 	bool operator==(const HRELand& rhs) const = default;
+};
+
+// Fork, guelphs_ghibellines: a side in EU5's Guelph-Ghibelline struggle.
+enum class ItalianSide
+{
+	Neutral,
+	Guelph,	  // guelphs_io, the Pope's side
+	Ghibelline // ghibellines_io, the emperor's side
+};
+
+// Fork, guelphs_ghibellines: what an Italian country EU5 lets join a faction brings to the choice. DiplomacyManager::surveyItaly
+// gathers it from the converted world; pickItalianSides decides on it alone.
+struct ItalianCountry
+{
+	std::string tag;
+	bool thePope = false;			 // PAP, or the CK3 pope's realm: always a Guelph
+	bool hreMember = false;			 // a member of EU5's HRE, as converted
+	bool catholic = false;			 // only a Catholic may lead a faction (can_lead_trigger)
+	bool subject = false;			 // nor a subject
+	int locations = 0;				 // its size: the biggest who may lead does, until EU5 re-scores by tax base a month in
+	int vanillaGuelphLand = 0;		 // its locations a vanilla 1337 Guelph country held
+	int vanillaGhibellineLand = 0; // its locations a vanilla 1337 Ghibelline country held
+	std::set<std::string> ties;	 // CK3 politics, as guelphs_ghibellines.txt names them: hre_member, popes_ally...
+	bool operator==(const ItalianCountry& rhs) const = default;
 };
 
 class DiplomacyManager
@@ -114,6 +140,40 @@ class DiplomacyManager
 	void importRelations(const std::map<std::string, std::shared_ptr<Country>>& countries,
 		 const CK3::MilitaryManager& militaryManager,
 		 const mappers::RelationMapper& relationMapper);
+
+	// Fork, guelphs_ghibellines. Last of all, after the HRE, subjects, alliances and relations, which it reads. Adds guelphs_io and
+	// ghibellines_io to the organizations, each if it has members. Whether vanilla keeps its own is only known after filterSetup,
+	// which runs later: see yieldToVanillaFactions. religionGroups: religion -> group, for EU5's Christian rule.
+	// vanillaFactionLand: location -> the faction of the vanilla 1337 country that owned it (EU5World reads it before filterSetup).
+	void importItalianFactions(const std::map<std::string, std::shared_ptr<Country>>& countries,
+		 const RegionManager& regionManager,
+		 const std::map<std::string, std::string>& religionGroups,
+		 const std::map<std::string, ItalianSide>& vanillaFactionLand,
+		 Configuration::GUELPHS guelphs,
+		 const mappers::ItalianFactionMapper& weights);
+	// The Italian countries EU5 lets join a faction (capital in italy_region, Christian group, not the HRE's emperor), with what
+	// they bring: size, Catholic, subject, vanilla faction land, ties to the emperor and the Pope. Converted countries only: a
+	// vanilla country left in Italy keeps vanilla's diplomacy.
+	[[nodiscard]] std::vector<ItalianCountry> surveyItaly(const std::map<std::string, std::shared_ptr<Country>>& countries,
+		 const RegionManager& regionManager,
+		 const std::map<std::string, std::string>& religionGroups,
+		 const std::map<std::string, ItalianSide>& vanillaFactionLand) const;
+	// Who takes which side, by the launcher's choice (see Configuration::GUELPHS). The Pope is always a Guelph. Pure.
+	[[nodiscard]] static std::map<std::string, ItalianSide> pickItalianSides(const std::vector<ItalianCountry>& italy,
+		 Configuration::GUELPHS guelphs,
+		 const mappers::ItalianFactionMapper& weights);
+	// The side's biggest member that may lead (Catholic, no subject), or nobody. Ties go to the first tag.
+	[[nodiscard]] static std::string pickFactionLeader(const std::vector<ItalianCountry>& italy,
+		 const std::map<std::string, ItalianSide>& sides,
+		 ItalianSide side);
+	// Both factions are unique in EU5: where vanilla's own survived filterSetup (vanillaTypes: the types of vanilla's surviving
+	// organizations; all of its Italian members stand outside CK3's map), ours of that type goes. Returns the types dropped.
+	static std::set<std::string> yieldToVanillaFactions(std::vector<InternationalOrganization>& organizations, const std::set<std::string>& vanillaTypes);
+	// location -> side, from vanilla's own guelphs_io and ghibellines_io and the vanilla countries' owned locations. A tag
+	// vanilla lists in both (ATI) counts for neither.
+	[[nodiscard]] static std::map<std::string, ItalianSide> mapVanillaFactionLand(const std::optional<VanillaBlock>& vanillaGuelphs,
+		 const std::optional<VanillaBlock>& vanillaGhibellines,
+		 const std::map<std::string, std::set<std::string>>& vanillaOwnedLocations);
 
 	[[nodiscard]] const auto& getAgreements() const { return agreements; }
 	[[nodiscard]] const auto& getOpinions() const { return opinions; }

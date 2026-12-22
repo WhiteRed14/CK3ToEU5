@@ -8,7 +8,7 @@ for anyone who knows the original converter. For the converter in general, see [
 
 - **Based on upstream commit:** `e072223` ("Crystal ball-ing the eu5 version.")
 - **Fork changes:** listed in the [changelog](#changelog) below.
-- **Tests:** 592 unit tests, all passing (upstream had 532 at the base commit).
+- **Tests:** 597 unit tests, all passing (upstream had 532 at the base commit).
 
 ## Contents
 - [Principles](#principles)
@@ -25,6 +25,7 @@ for anyone who knows the original converter. For the converter in general, see [
   - [Holy sites (`holy_sites`, `holy_site_cities`, `holy_site_buildings`)](#holy-sites-holy_sites-holy_site_cities-holy_site_buildings)
   - [Subjects of HRE members (`hre_subjects`)](#subjects-of-hre-members-hre_subjects)
   - [Down to counties: new choices for `shatter_hre_level`, `shatter_level` and `split_vassals`](#down-to-counties-new-choices-for-shatter_hre_level-shatter_level-and-split_vassals)
+  - [Guelphs and Ghibellines (`guelphs_ghibellines`, `guelphs_ghibellines_situation`)](#guelphs-and-ghibellines-guelphs_ghibellines-guelphs_ghibellines_situation)
 - [New and changed files](#new-and-changed-files)
 - [Building and testing](#building-and-testing)
 - [Changelog](#changelog)
@@ -59,6 +60,8 @@ for anyone who knows the original converter. For the converter in general, see [
 | Shatter the HRE down to counties | New choices 3, 4 | `shatter_hre_level` = 1-4 | 1, down to duchies (as upstream) |
 | Shatter other empires down to counties | New choices 3, 4 | `shatter_level` = 1-4 | 1, down to duchies (as upstream) |
 | Split counts off as subjects | New choices 4-6 | `split_vassals` = 1-6 | 1, large vassals (as upstream) |
+| Who joins the Guelphs and Ghibellines | Option | `guelphs_ghibellines` = 1-4 | 1, nobody (as upstream) |
+| Guelph-Ghibelline struggle running from the start | Option | `guelphs_ghibellines_situation` = 1-2 | 1, left to chance (as upstream) |
 
 ---
 
@@ -451,6 +454,73 @@ agreements written.
 - `VassalSplitoffMapper::getCountMinCounties()`.
 - Tests in `CK3TitleProcessingTests.cpp`, `ConfigurationTests.cpp` and `CK3SourceMapperTests.cpp`.
 
+### Guelphs and Ghibellines (`guelphs_ghibellines`, `guelphs_ghibellines_situation`)
+*Commit "Guelphs and Ghibellines" (2026-12-22).*
+
+**Upstream.** EU5's two Italian factions are international organizations from vanilla's setup: `guelphs_io` (25 members, led by
+Naples) and `ghibellines_io` (19, led by Milan). A vanilla organization survives conversion only if all its members do. In a
+converted Italy they don't, so both factions are gone. EU5 can't found them again in game: they are unique, and
+`create_visible_trigger` is `always = no`.
+
+**Fork.** The factions can be founded again from the converted Italy.
+- **Who counts:** only countries EU5 lets join (`can_join_trigger`): capital in `italy_region`, Christian religion group, not
+  the HRE's emperor.
+- **The Pope's realm** is always a Guelph. EU5 never lets PAP leave the Guelphs, and its scripts expect it there.
+- **Leader:** the biggest member (by locations) that may lead, which means Catholic and not a subject. EU5 re-scores leaders
+  by tax base every month anyway.
+- A faction with no members isn't written. Where vanilla's own faction survives (all its members outside CK3's map), ours
+  of that type gives way.
+
+`guelphs_ghibellines`:
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| **1** (default) | Nobody | As upstream: no factions. |
+| 2 | By vanilla's land | Each country takes the faction of the vanilla 1337 countries whose locations it now holds most of. With none of that land, or as much of each, it stays neutral. |
+| 3 | The Empire against the rest | HRE members are Ghibellines, every other country a Guelph. |
+| 4 | From CK3 politics | A score from ties to the emperor and the Pope (`configurables/guelphs_ghibellines.txt`). At +2 or more it joins the Ghibellines, at -2 or less the Guelphs; in between it stays neutral. |
+
+The ties for choice 4 are read from what the converter has already made:
+- HRE membership (+1) or not (-1);
+- subject of the emperor's country (+3) or of the Pope's (-3);
+- ruled by the emperor himself (+3);
+- ally of the emperor (+2) or of the Pope (-2);
+- friend of the emperor (+1) or of the Pope (-1);
+- rival of the emperor (-2) or of the Pope (+2);
+- a theocracy (-1).
+
+`guelphs_ghibellines_situation`:
+
+| Value | Launcher text | What it does |
+|---|---|---|
+| **1** (default) | Left to chance | As vanilla: the struggle starts at random in game. |
+| 2 | Running from the start (experimental) | `22_situations.txt` is ours instead of an include of vanilla's. It is vanilla's file with its commented-out Guelph-Ghibelline block switched on (`status=active`, both sides' progress at vanilla's starting value). Set up this way the situation's `on_start` (introduction events, the voters list) may not run. Not yet checked in game. |
+
+**Log.** Info lines `N Guelphs, led by X.` and `N Ghibellines, led by Y.`. A Debug line per Italian country gives its side,
+its vanilla land and its ties and score.
+
+**Result on the 1172 test save.** 26 countries have their capital in Italy. 20 are HRE members, the Pope among them, since
+CK3's Empire covers almost all of Italy there. The emperor's POL is in Poland.
+
+| Choice | Guelphs | Ghibellines | Neutral |
+|---|---|---|---|
+| 2, vanilla's land | 9, led by PAP: NAP, PAP, Tuscany, Salerno, Sant'Angelo, four small theocracies around Naples | 11, led by Sardinia: Genoa, Milan, Modena, Piedmont, Verona, Como (Y08), Venice, Aquileia, Fermo, Biella (Z7C) | 6 of Sicily's republics |
+| 3, Empire against the rest | 7, led by PAP: PAP, NAP, Fermo and four theocracies outside the Empire | 19, led by Sardinia | none |
+| 4, CK3 politics | 7, led by PAP (the theocracies outside the Empire) | 1: Venice, ruled by the emperor | 18 |
+
+- With choice 4, no Italian country on this save has an alliance or rivalry with the emperor, so HRE membership alone (+1)
+  decides nothing. A threshold of 1 in `guelphs_ghibellines.txt` makes every HRE member a Ghibelline, as with choice 3.
+- With `guelphs_ghibellines = 1` the output is byte-identical to upstream. No new warnings.
+
+**Code.**
+- `DiplomacyManager::surveyItaly()` (who counts, and their ties).
+- `pickItalianSides()` and `pickFactionLeader()` (pure).
+- `importItalianFactions()` (called last in `EU5World::convertDiplomacy`).
+- `mapVanillaFactionLand()` (read before `filterSetup`, in `EU5World::loadEU5Installation`) and `yieldToVanillaFactions()`
+  (after `filterSetup`).
+- `mappers::ItalianFactionMapper` and `OUT::outActiveGuelphsSituation()`.
+- Tests in `DiplomacyManagerTests.cpp`, `ConfigurationTests.cpp` and `CK3SourceMapperTests.cpp`.
+
 ---
 
 ## New and changed files
@@ -464,6 +534,8 @@ holy_sites = "1"
 holy_site_cities = "2"
 holy_site_buildings = "2"
 hre_subjects = "1"
+guelphs_ghibellines = "1"
+guelphs_ghibellines_situation = "1"
 ```
 
 **New data files** (`configurables/`):
@@ -472,6 +544,7 @@ hre_subjects = "1"
 |---|---|---|
 | `location_rank_map_big_castles.txt` | `town_ranks = 3` | Extra rank rules read before `location_rank_map.txt`: big castles may be cities. |
 | `holy_sites.txt` | `holy_sites` = 2 or 3 | Importance, holy cities, `keep_gods`, location fixes, type rules, buildings. |
+| `guelphs_ghibellines.txt` | `guelphs_ghibellines = 4` | Threshold and the weight of each tie to the emperor or the Pope. |
 
 **Changed data files:** `vassal_splitoff.txt` has a new key, `count_min_counties = 2`, read only by `split_vassals = 6`.
 
@@ -492,6 +565,7 @@ Newest first. Every change was tested with the unit tests and a full conversion 
 
 | Commit | Change | Kind |
 |---|---|---|
+| (2026-12-22) "Guelphs and Ghibellines" | Who joins the Guelphs and Ghibellines: `guelphs_ghibellines`, `guelphs_ghibellines_situation` | Options |
 | `7bd0d1a` | Down to counties: `shatter_hre_level` and `shatter_level` 3-4, `split_vassals` 4-6 | Options (new choices) |
 | `d83e032` | Which subjects of HRE members join the Empire: `hre_subjects` | Option |
 | `db847d1` | Holy site conversion: `holy_sites`, `holy_site_cities`, `holy_site_buildings` | Options |

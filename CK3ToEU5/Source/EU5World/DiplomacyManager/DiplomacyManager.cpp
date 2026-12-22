@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <ranges>
 #include <sstream>
+#include <tuple>
 
 namespace
 {
@@ -727,4 +728,263 @@ void EU5::DiplomacyManager::importTribalConfederations(const CK3::ConfederationM
 		++formed;
 	}
 	Log(LogLevel::Info) << "<> " << formed << " tribal confederations.";
+}
+
+namespace
+{
+// "= { NAP PAP BLG }" -> NAP PAP BLG.
+std::vector<std::string> listOf(const std::string& item)
+{
+	std::vector<std::string> values;
+	std::stringstream stream(item);
+	for (std::string token; stream >> token;)
+		if (token != "=" && token != "{" && token != "}")
+			values.emplace_back(token);
+	return values;
+}
+
+std::set<std::string> vanillaMembers(const std::optional<EU5::VanillaBlock>& organization)
+{
+	std::set<std::string> members;
+	if (!organization)
+		return members;
+	for (const auto& [key, value]: organization->getItems())
+		if (key == "members")
+			for (const auto& tag: listOf(value))
+				members.insert(tag);
+	return members;
+}
+} // namespace
+
+std::map<std::string, EU5::ItalianSide> EU5::DiplomacyManager::mapVanillaFactionLand(const std::optional<VanillaBlock>& vanillaGuelphs,
+	 const std::optional<VanillaBlock>& vanillaGhibellines,
+	 const std::map<std::string, std::set<std::string>>& vanillaOwnedLocations)
+{
+	const auto guelphs = vanillaMembers(vanillaGuelphs);
+	const auto ghibellines = vanillaMembers(vanillaGhibellines);
+	std::map<std::string, ItalianSide> land;
+	for (const auto& [tag, locations]: vanillaOwnedLocations)
+	{
+		const auto isGuelph = guelphs.contains(tag);
+		const auto isGhibelline = ghibellines.contains(tag);
+		if (isGuelph == isGhibelline)
+			continue; // in neither, or in both (vanilla lists ATI in both)
+		for (const auto& location: locations)
+			land.emplace(location, isGuelph ? ItalianSide::Guelph : ItalianSide::Ghibelline);
+	}
+	return land;
+}
+
+std::set<std::string> EU5::DiplomacyManager::yieldToVanillaFactions(std::vector<InternationalOrganization>& organizations,
+	 const std::set<std::string>& vanillaTypes)
+{
+	std::set<std::string> dropped;
+	std::erase_if(organizations, [&vanillaTypes, &dropped](const InternationalOrganization& organization) {
+		if ((organization.type == "guelphs_io" || organization.type == "ghibellines_io") && vanillaTypes.contains(organization.type))
+		{
+			dropped.insert(organization.type);
+			return true;
+		}
+		return false;
+	});
+	return dropped;
+}
+
+std::vector<EU5::ItalianCountry> EU5::DiplomacyManager::surveyItaly(const std::map<std::string, std::shared_ptr<Country>>& countries,
+	 const RegionManager& regionManager,
+	 const std::map<std::string, std::string>& religionGroups,
+	 const std::map<std::string, ItalianSide>& vanillaFactionLand) const
+{
+	// The two powers: the HRE's emperor (its leader, as importHRE made it) and the Pope (the Church's leader, or PAP).
+	std::string emperor;
+	std::set<std::string> hreMembers;
+	std::string pope;
+	for (const auto& organization: internationalOrganizations)
+	{
+		if (organization.type == "hre")
+		{
+			emperor = organization.leader;
+			hreMembers.insert(organization.members.begin(), organization.members.end());
+		}
+		else if (organization.type == "catholic_church")
+			pope = organization.leader;
+	}
+	if (pope.empty() && countries.contains("PAP"))
+		pope = "PAP";
+	std::string emperorsRuler;
+	if (const auto& emperorItr = countries.find(emperor); emperorItr != countries.end())
+		emperorsRuler = emperorItr->second->getDetails().ruler;
+
+	// Who is allied, friendly or rival with whom, either way round.
+	std::set<std::pair<std::string, std::string>> allies;
+	for (const auto& agreement: agreements)
+		if (agreement.type == "scripted_mutual" && agreement.relation == "alliance")
+		{
+			allies.emplace(agreement.first, agreement.second);
+			allies.emplace(agreement.second, agreement.first);
+		}
+	std::set<std::pair<std::string, std::string>> friends;
+	for (const auto& opinion: opinions)
+		if (opinion.type == "opinion_good_relations")
+		{
+			friends.emplace(opinion.first, opinion.second);
+			friends.emplace(opinion.second, opinion.first);
+		}
+	std::set<std::pair<std::string, std::string>> rivals;
+	for (const auto& rivalry: rivalries)
+	{
+		rivals.emplace(rivalry.first, rivalry.second);
+		rivals.emplace(rivalry.second, rivalry.first);
+	}
+
+	std::vector<ItalianCountry> italy;
+	for (const auto& [tag, country]: countries)
+	{
+		if (country->isVanilla() || tag == emperor)
+			continue; // EU5's auto_leave_trigger throws the emperor out of both factions.
+		const auto& details = country->getDetails();
+		if (details.capital.empty() || regionManager.getParentRegionName(details.capital) != "italy_region")
+			continue;
+		if (const auto& group = religionGroups.find(details.religion); group == religionGroups.end() || group->second != "christian")
+			continue;
+
+		ItalianCountry italian;
+		italian.tag = tag;
+		italian.thePope = tag == pope || tag == "PAP" || (country->getSourceTitle() && country->getSourceTitle()->isThePope());
+		italian.hreMember = hreMembers.contains(tag);
+		italian.catholic = details.religion == "catholic";
+		italian.subject = overlords.contains(tag);
+		italian.locations = static_cast<int>(country->getLocations().size());
+		for (const auto& location: country->getLocations())
+			if (const auto& side = vanillaFactionLand.find(location); side != vanillaFactionLand.end())
+				++(side->second == ItalianSide::Guelph ? italian.vanillaGuelphLand : italian.vanillaGhibellineLand);
+
+		// The ties guelphs_ghibellines.txt weighs.
+		italian.ties.insert(italian.hreMember ? "hre_member" : "outside_hre");
+		if (const auto& overlord = overlords.find(tag); overlord != overlords.end())
+		{
+			if (overlord->second == emperor)
+				italian.ties.insert("emperors_subject");
+			if (overlord->second == pope)
+				italian.ties.insert("popes_subject");
+		}
+		if (!emperorsRuler.empty() && details.ruler == emperorsRuler)
+			italian.ties.insert("emperors_ruler");
+		if (allies.contains({tag, emperor}))
+			italian.ties.insert("emperors_ally");
+		if (friends.contains({tag, emperor}))
+			italian.ties.insert("emperors_friend");
+		if (rivals.contains({tag, emperor}))
+			italian.ties.insert("emperors_rival");
+		if (allies.contains({tag, pope}))
+			italian.ties.insert("popes_ally");
+		if (friends.contains({tag, pope}))
+			italian.ties.insert("popes_friend");
+		if (rivals.contains({tag, pope}))
+			italian.ties.insert("popes_rival");
+		if (details.governmentType == "theocracy")
+			italian.ties.insert("theocracy");
+		italy.emplace_back(italian);
+	}
+	return italy;
+}
+
+std::map<std::string, EU5::ItalianSide> EU5::DiplomacyManager::pickItalianSides(const std::vector<ItalianCountry>& italy,
+	 const Configuration::GUELPHS guelphs,
+	 const mappers::ItalianFactionMapper& weights)
+{
+	std::map<std::string, ItalianSide> sides;
+	if (guelphs == Configuration::GUELPHS::None)
+		return sides;
+	for (const auto& italian: italy)
+	{
+		auto side = ItalianSide::Neutral;
+		if (italian.thePope)
+			side = ItalianSide::Guelph; // EU5 never lets PAP leave the Guelphs, and its scripts expect it there.
+		else if (guelphs == Configuration::GUELPHS::VanillaLand)
+		{
+			// The faction most of its old-faction land belonged to; neutral on a tie, or with none of it (Sicily, Venice in 1337).
+			if (italian.vanillaGuelphLand > italian.vanillaGhibellineLand)
+				side = ItalianSide::Guelph;
+			else if (italian.vanillaGhibellineLand > italian.vanillaGuelphLand)
+				side = ItalianSide::Ghibelline;
+		}
+		else if (guelphs == Configuration::GUELPHS::Empire)
+			side = italian.hreMember ? ItalianSide::Ghibelline : ItalianSide::Guelph;
+		else if (guelphs == Configuration::GUELPHS::Politics)
+		{
+			const auto score = weights.score(italian.ties);
+			if (score >= weights.getThreshold())
+				side = ItalianSide::Ghibelline;
+			else if (score <= -weights.getThreshold())
+				side = ItalianSide::Guelph;
+		}
+		if (side != ItalianSide::Neutral)
+			sides.emplace(italian.tag, side);
+	}
+	return sides;
+}
+
+std::string EU5::DiplomacyManager::pickFactionLeader(const std::vector<ItalianCountry>& italy,
+	 const std::map<std::string, ItalianSide>& sides,
+	 const ItalianSide side)
+{
+	// EU5 re-scores the leader by tax base every month; until then, the biggest who may lead.
+	std::string leader;
+	auto leaderSize = -1;
+	for (const auto& italian: italy)
+	{
+		const auto& sideItr = sides.find(italian.tag);
+		if (sideItr == sides.end() || sideItr->second != side || !italian.catholic || italian.subject)
+			continue;
+		if (italian.locations > leaderSize)
+		{
+			leader = italian.tag;
+			leaderSize = italian.locations;
+		}
+	}
+	return leader;
+}
+
+void EU5::DiplomacyManager::importItalianFactions(const std::map<std::string, std::shared_ptr<Country>>& countries,
+	 const RegionManager& regionManager,
+	 const std::map<std::string, std::string>& religionGroups,
+	 const std::map<std::string, ItalianSide>& vanillaFactionLand,
+	 const Configuration::GUELPHS guelphs,
+	 const mappers::ItalianFactionMapper& weights)
+{
+	if (guelphs == Configuration::GUELPHS::None)
+		return;
+	Log(LogLevel::Info) << "-> Choosing sides between Pope and Emperor in Italy.";
+	const auto italy = surveyItaly(countries, regionManager, religionGroups, vanillaFactionLand);
+	const auto sides = pickItalianSides(italy, guelphs, weights);
+	for (const auto& italian: italy)
+	{
+		const auto& side = sides.find(italian.tag);
+		std::string ties;
+		for (const auto& tie: italian.ties)
+			ties += " " + tie;
+		Log(LogLevel::Debug) << italian.tag << ": "
+								  << (side == sides.end() ? "neutral" : side->second == ItalianSide::Guelph ? "Guelph" : "Ghibelline") << " (vanilla land "
+								  << italian.vanillaGuelphLand << " Guelph, " << italian.vanillaGhibellineLand << " Ghibelline; ties" << ties
+								  << "; score " << weights.score(italian.ties) << ")";
+	}
+
+	for (const auto& [type, side, name]: {std::tuple{"guelphs_io", ItalianSide::Guelph, "Guelphs"}, std::tuple{"ghibellines_io", ItalianSide::Ghibelline, "Ghibellines"}})
+	{
+		InternationalOrganization faction;
+		faction.type = type;
+		faction.creationDate = date("1125.5.23"); // vanilla's
+		for (const auto& italian: italy)
+			if (const auto& sideItr = sides.find(italian.tag); sideItr != sides.end() && sideItr->second == side)
+				faction.members.emplace_back(italian.tag);
+		if (faction.members.empty())
+		{
+			Log(LogLevel::Info) << "<> Nobody in Italy is of the " << name << ".";
+			continue;
+		}
+		faction.leader = pickFactionLeader(italy, sides, side);
+		Log(LogLevel::Info) << "<> " << faction.members.size() << " " << name << ", led by " << (faction.leader.empty() ? std::string("nobody") : faction.leader) << ".";
+		internationalOrganizations.emplace_back(faction);
+	}
 }

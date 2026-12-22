@@ -55,6 +55,26 @@ class Configuration: commonItems::parser
 		DeJureHoles = 4  // DeJure, and any other country whose land is mostly the Empire's, in an EU5 area the Empire holds most of.
 	};
 
+	// Fork: who joins EU5's Guelph and Ghibelline factions (guelphs_io and ghibellines_io). Vanilla's go with the vanilla countries
+	// CK3's Italy replaced, and EU5 can't found them again in game. Only countries EU5 lets join count: capital in italy_region,
+	// Christian, not the HRE's emperor. The Pope's realm is always a Guelph (EU5 never lets PAP leave). DiplomacyManager::
+	// importItalianFactions.
+	enum class GUELPHS
+	{
+		None = 1,		 // Nobody: no factions, as before.
+		VanillaLand = 2, // Each takes the faction of the vanilla 1337 countries whose locations it holds most of; neutral if neither.
+		Empire = 3,		 // HRE members are Ghibellines, everyone else a Guelph.
+		Politics = 4	 // A score from CK3 ties to the emperor and the Pope (configurables/guelphs_ghibellines.txt); neutral below it.
+	};
+
+	// Fork: whether the Guelph-Ghibelline struggle (the guelphs_and_ghibellines situation) is running on day one. Vanilla leaves it
+	// commented out in its setup, and the situation starts at random in game.
+	enum class GUELPHSSITUATION
+	{
+		Chance = 1, // As vanilla: 22_situations.txt is vanilla's.
+		DayOne = 2	// Written active, with vanilla's (commented-out) starting values.
+	};
+
 	enum class SHATTER_EMPIRES
 	{
 		None = 1,
@@ -176,6 +196,8 @@ class Configuration: commonItems::parser
 		I_AM_HRE iAmHRE = I_AM_HRE::HRE;
 		SHATTER_HRE_LEVEL shatterHRELevel = SHATTER_HRE_LEVEL::Duchy;
 		HRESUBJECTS hreSubjects = HRESUBJECTS::Members;
+		GUELPHS guelphs = GUELPHS::None;
+		GUELPHSSITUATION guelphsSituation = GUELPHSSITUATION::Chance;
 		SHATTER_EMPIRES shatterEmpires = SHATTER_EMPIRES::None;
 		SHATTER_LEVEL shatterLevel = SHATTER_LEVEL::Duchy;
 		CELESTIAL celestial = CELESTIAL::Beijing;

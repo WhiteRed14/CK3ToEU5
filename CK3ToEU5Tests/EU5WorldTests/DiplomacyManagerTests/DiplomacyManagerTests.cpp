@@ -396,9 +396,9 @@ EU5::HRELand land(const double share, const std::map<std::string, int>& areas)
 {
 	return EU5::HRELand{share, areas};
 }
-std::vector<std::string> keysOf(const std::map<std::string, std::string>& joiners)
+template <typename Map> std::vector<std::string> keysOf(const Map& map)
 {
-	const auto keys = joiners | std::views::keys;
+	const auto keys = map | std::views::keys;
 	return {keys.begin(), keys.end()};
 }
 } // namespace
@@ -525,4 +525,170 @@ TEST(EU5World_DiplomacyManagerTests, theEmpireTakesInSubjectsAndUnionsAsConfigur
 	noSurvey.importSubjects(countries, date("1337.4.1"));
 	noSurvey.importHRE(makeTitle(100), countries, std::nullopt, Configuration::HRESUBJECTS::DeJure);
 	EXPECT_THAT(noSurvey.getInternationalOrganizations()[0].members, testing::ElementsAre("POL"));
+}
+
+namespace
+{
+EU5::ItalianCountry italian(const std::string& tag, const std::set<std::string>& ties, const int guelphLand = 0, const int ghibellineLand = 0)
+{
+	EU5::ItalianCountry country;
+	country.tag = tag;
+	country.hreMember = ties.contains("hre_member");
+	country.catholic = true;
+	country.locations = 1;
+	country.vanillaGuelphLand = guelphLand;
+	country.vanillaGhibellineLand = ghibellineLand;
+	country.ties = ties;
+	return country;
+}
+
+mappers::ItalianFactionMapper italianWeights()
+{
+	std::stringstream input("threshold = 2 weights = { hre_member = 1 outside_hre = -1 emperors_ally = 2 popes_subject = -3 theocracy = -1 }");
+	mappers::ItalianFactionMapper weights;
+	weights.loadMappingRules(input);
+	return weights;
+}
+} // namespace
+
+TEST(EU5World_DiplomacyManagerTests, italianSidesFollowTheChosenRule)
+{
+	auto pope = italian("PAP", {"outside_hre", "theocracy"});
+	pope.thePope = true;
+	const std::vector italy{pope,
+		 italian("MLO", {"hre_member", "emperors_ally"}, 1, 4),
+		 italian("FLO", {"outside_hre"}, 3, 0),
+		 italian("SPO", {"outside_hre", "popes_subject"}),
+		 italian("SIC", {"hre_member"}, 2, 2)};
+	const auto weights = italianWeights();
+	using EU5::ItalianSide;
+
+	EXPECT_TRUE(EU5::DiplomacyManager::pickItalianSides(italy, Configuration::GUELPHS::None, weights).empty());
+
+	// Vanilla's land: most of it decides; none, or a tie, is neutral. The Pope is a Guelph however little land he has.
+	EXPECT_EQ((std::map<std::string, ItalianSide>{{"PAP", ItalianSide::Guelph}, {"MLO", ItalianSide::Ghibelline}, {"FLO", ItalianSide::Guelph}}),
+		 EU5::DiplomacyManager::pickItalianSides(italy, Configuration::GUELPHS::VanillaLand, weights));
+
+	// The Empire against the rest; the Pope is a Guelph even as a member.
+	EXPECT_EQ((std::map<std::string, ItalianSide>{{"PAP", ItalianSide::Guelph},
+					  {"MLO", ItalianSide::Ghibelline},
+					  {"FLO", ItalianSide::Guelph},
+					  {"SPO", ItalianSide::Guelph},
+					  {"SIC", ItalianSide::Ghibelline}}),
+		 EU5::DiplomacyManager::pickItalianSides(italy, Configuration::GUELPHS::Empire, weights));
+
+	// Politics: MLO 1 + 2 = 3, Ghibelline; FLO -1 and SIC +1 stay neutral; SPO -1 - 3 = -4, Guelph.
+	EXPECT_EQ((std::map<std::string, ItalianSide>{{"PAP", ItalianSide::Guelph}, {"MLO", ItalianSide::Ghibelline}, {"SPO", ItalianSide::Guelph}}),
+		 EU5::DiplomacyManager::pickItalianSides(italy, Configuration::GUELPHS::Politics, weights));
+}
+
+TEST(EU5World_DiplomacyManagerTests, theBiggestCatholicFreeMemberLeadsAFaction)
+{
+	auto big = italian("BIG", {});
+	big.locations = 10;
+	big.subject = true; // a subject may not lead
+	auto orthodox = italian("ORT", {});
+	orthodox.locations = 8;
+	orthodox.catholic = false;
+	auto middle = italian("MID", {});
+	middle.locations = 5;
+	auto alsoMiddle = italian("MIE", {});
+	alsoMiddle.locations = 5;
+	const std::vector italy{big, orthodox, middle, alsoMiddle};
+	using EU5::ItalianSide;
+	const std::map<std::string, ItalianSide> sides{{"BIG", ItalianSide::Guelph}, {"ORT", ItalianSide::Guelph}, {"MID", ItalianSide::Guelph}, {"MIE", ItalianSide::Guelph}};
+
+	EXPECT_EQ("MID", EU5::DiplomacyManager::pickFactionLeader(italy, sides, ItalianSide::Guelph));
+	EXPECT_EQ("", EU5::DiplomacyManager::pickFactionLeader(italy, sides, ItalianSide::Ghibelline));
+}
+
+TEST(EU5World_DiplomacyManagerTests, vanillaFactionLandIsWhatTheirMembersOwned)
+{
+	std::stringstream guelphInput("type = guelphs_io members = { NAP FLO ATI }");
+	std::stringstream ghibellineInput("type = ghibellines_io members = { MLO ATI }");
+	const std::map<std::string, std::set<std::string>> owned{{"NAP", {"naples"}}, {"MLO", {"milano", "pavia"}}, {"ATI", {"asti"}}, {"VEN", {"venezia"}}};
+
+	const auto land = EU5::DiplomacyManager::mapVanillaFactionLand(EU5::VanillaBlock(guelphInput), EU5::VanillaBlock(ghibellineInput), owned);
+
+	using EU5::ItalianSide;
+	EXPECT_EQ((std::map<std::string, ItalianSide>{{"naples", ItalianSide::Guelph}, {"milano", ItalianSide::Ghibelline}, {"pavia", ItalianSide::Ghibelline}}), land);
+}
+
+TEST(EU5World_DiplomacyManagerTests, italyIsSurveyedAndItsFactionsFounded)
+{
+	// POL's ruler is the emperor and rules VEN too. MLO and VEN are HRE members; PAP is the Pope, with SPO its vassal; FLO stands
+	// apart; the Muslim emir of Palermo can't join either side.
+	std::stringstream regions(
+		 "europe = { south_europe = { italy_region = { lombardy_area = { milano_province = { milano pavia } } tuscany_area = { florence_province = { "
+		 "florence } } venetia_area = { venezia_province = { venezia } } latium_area = { roma_province = { roma viterbo orvieto spoleto } } "
+		 "sicily_area = { palermo_province = { palermo } } } poland_region = { lesser_poland_area = { krakow_province = { krakow } } } } }");
+	EU5::RegionManager regionManager;
+	regionManager.loadRegions(regions);
+	const auto realm = [](const std::string& tag, const long long id, const std::set<std::string>& locations, const std::string& capital, const std::string& religion) {
+		auto country = makeRealm(tag, id, locations, capital);
+		country->getDetails().religion = religion;
+		country->getDetails().ruler = "ck3_" + std::to_string(id);
+		country->getDetails().governmentType = "monarchy";
+		return country;
+	};
+	const auto pol = realm("POL", 1, {"krakow"}, "krakow", "catholic");
+	pol->getSourceTitle()->setHREEmperor();
+	const auto ven = realm("VEN", 1, {"venezia"}, "venezia", "catholic");
+	ven->getSourceTitle()->setInHRE();
+	const auto mlo = realm("MLO", 2, {"milano", "pavia"}, "milano", "catholic");
+	mlo->getSourceTitle()->setInHRE();
+	const auto pap = realm("PAP", 3, {"roma", "viterbo", "orvieto"}, "roma", "catholic");
+	pap->getSourceTitle()->setThePope();
+	pap->getDetails().governmentType = "theocracy";
+	const auto spo = realm("SPO", 4, {"spoleto"}, "spoleto", "catholic");
+	spo->getSourceTitle()->setGeneratedLiege(pap->getSourceTitle());
+	const auto flo = realm("FLO", 5, {"florence"}, "florence", "catholic");
+	const auto pal = realm("PAL", 6, {"palermo"}, "palermo", "sunni");
+	const std::map<std::string, std::shared_ptr<EU5::Country>> countries{{"POL", pol}, {"VEN", ven}, {"MLO", mlo}, {"PAP", pap}, {"SPO", spo}, {"FLO", flo}, {"PAL", pal}};
+	const std::map<std::string, std::string> religionGroups{{"catholic", "christian"}, {"sunni", "muslim"}};
+	using EU5::ItalianSide;
+	const std::map<std::string, ItalianSide> vanillaLand{{"milano", ItalianSide::Ghibelline}, {"florence", ItalianSide::Guelph}};
+
+	EU5::DiplomacyManager diplomacy;
+	diplomacy.importSubjects(countries, date("1337.4.1"));
+	diplomacy.importHRE(makeTitle(100), countries, std::nullopt);
+	diplomacy.importCatholicChurch(countries);
+
+	const auto italy = diplomacy.surveyItaly(countries, regionManager, religionGroups, vanillaLand);
+	std::map<std::string, EU5::ItalianCountry> byTag;
+	for (const auto& country: italy)
+		byTag.emplace(country.tag, country);
+	EXPECT_THAT(keysOf(byTag), testing::ElementsAre("FLO", "MLO", "PAP", "SPO", "VEN")); // not the emperor, not the emir
+	EXPECT_TRUE(byTag.at("PAP").thePope);
+	EXPECT_THAT(byTag.at("PAP").ties, testing::UnorderedElementsAre("outside_hre", "theocracy"));
+	EXPECT_THAT(byTag.at("VEN").ties, testing::UnorderedElementsAre("hre_member", "emperors_ruler"));
+	EXPECT_THAT(byTag.at("SPO").ties, testing::UnorderedElementsAre("outside_hre", "popes_subject"));
+	EXPECT_TRUE(byTag.at("SPO").subject);
+	EXPECT_EQ(1, byTag.at("MLO").vanillaGhibellineLand); // milano; pavia was nobody's
+	EXPECT_EQ(1, byTag.at("FLO").vanillaGuelphLand);
+
+	diplomacy.importItalianFactions(countries, regionManager, religionGroups, vanillaLand, Configuration::GUELPHS::Empire, mappers::ItalianFactionMapper());
+	const auto& organizations = diplomacy.getInternationalOrganizations();
+	ASSERT_EQ(4, organizations.size()); // the HRE, the Church, and the two factions
+	EXPECT_EQ("guelphs_io", organizations[2].type);
+	EXPECT_THAT(organizations[2].members, testing::ElementsAre("FLO", "PAP", "SPO"));
+	EXPECT_EQ("PAP", organizations[2].leader);
+	EXPECT_EQ("ghibellines_io", organizations[3].type);
+	EXPECT_THAT(organizations[3].members, testing::ElementsAre("MLO", "VEN"));
+	EXPECT_EQ("MLO", organizations[3].leader);
+
+	// By vanilla's land: MLO held Ghibelline land, FLO Guelph land, VEN and SPO none.
+	EU5::DiplomacyManager byLand;
+	byLand.importHRE(makeTitle(100), countries, std::nullopt);
+	byLand.importItalianFactions(countries, regionManager, religionGroups, vanillaLand, Configuration::GUELPHS::VanillaLand, mappers::ItalianFactionMapper());
+	ASSERT_EQ(3, byLand.getInternationalOrganizations().size());
+	EXPECT_THAT(byLand.getInternationalOrganizations()[1].members, testing::ElementsAre("FLO", "PAP"));
+	EXPECT_THAT(byLand.getInternationalOrganizations()[2].members, testing::ElementsAre("MLO"));
+
+	// Where vanilla's own Guelphs survive, ours give way.
+	auto ours = byLand.getInternationalOrganizations();
+	EXPECT_THAT(EU5::DiplomacyManager::yieldToVanillaFactions(ours, {"guelphs_io", "hre"}), testing::ElementsAre("guelphs_io"));
+	ASSERT_EQ(2, ours.size());
+	EXPECT_EQ("hre", ours[0].type); // other organizations are never touched
+	EXPECT_EQ("ghibellines_io", ours[1].type);
 }

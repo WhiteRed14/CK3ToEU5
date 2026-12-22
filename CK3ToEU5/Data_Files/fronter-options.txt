@@ -144,6 +144,56 @@ option = {
 	}
 }
 option = {
+	name = guelphs_ghibellines
+	displayName = GUELPHS
+	tooltip = GUELPHSTIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = GUELPHS1
+			tooltip = GUELPHS1TIP
+			default = true
+		}
+		radioOption = {
+			name = 2
+			displayName = GUELPHS2
+			tooltip = GUELPHS2TIP
+			default = false
+		}
+		radioOption = {
+			name = 3
+			displayName = GUELPHS3
+			tooltip = GUELPHS3TIP
+			default = false
+		}
+		radioOption = {
+			name = 4
+			displayName = GUELPHS4
+			tooltip = GUELPHS4TIP
+			default = false
+		}
+	}
+}
+option = {
+	name = guelphs_ghibellines_situation
+	displayName = GUELPHSSIT
+	tooltip = GUELPHSSITTIP
+	radioSelector = {
+		radioOption = {
+			name = 1
+			displayName = GUELPHSSIT1
+			tooltip = GUELPHSSIT1TIP
+			default = true
+		}
+		radioOption = {
+			name = 2
+			displayName = GUELPHSSIT2
+			tooltip = GUELPHSSIT2TIP
+			default = false
+		}
+	}
+}
+option = {
 	name = shatter_empires
 	displayName = SHAALL
 	tooltip = SHAALLTIP

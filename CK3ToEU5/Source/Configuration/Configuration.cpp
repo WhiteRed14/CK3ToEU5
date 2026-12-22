@@ -152,6 +152,39 @@ void Configuration::registerKeys()
 		}
 		Log(LogLevel::Info) << "HRE subjects: " << static_cast<int>(configBlock.hreSubjects);
 	});
+	// Fork: guelphs_ghibellines 1-4 and guelphs_ghibellines_situation 1-2, see GUELPHS and GUELPHSSITUATION.
+	registerKeyword("guelphs_ghibellines", [this](std::istream& theStream) {
+		const auto guelphsString = commonItems::getString(theStream);
+		try
+		{
+			const auto guelphs = std::stoi(guelphsString);
+			if (guelphs >= static_cast<int>(GUELPHS::None) && guelphs <= static_cast<int>(GUELPHS::Politics))
+				configBlock.guelphs = static_cast<GUELPHS>(guelphs);
+			else
+				Log(LogLevel::Warning) << "Guelphs and Ghibellines option " << guelphsString << " is unknown, defaulting to none.";
+		}
+		catch (const std::exception&)
+		{
+			Log(LogLevel::Warning) << "Guelphs and Ghibellines option " << guelphsString << " is garbage, defaulting to none.";
+		}
+		Log(LogLevel::Info) << "Guelphs and Ghibellines: " << static_cast<int>(configBlock.guelphs);
+	});
+	registerKeyword("guelphs_ghibellines_situation", [this](std::istream& theStream) {
+		const auto situationString = commonItems::getString(theStream);
+		try
+		{
+			const auto situation = std::stoi(situationString);
+			if (situation >= static_cast<int>(GUELPHSSITUATION::Chance) && situation <= static_cast<int>(GUELPHSSITUATION::DayOne))
+				configBlock.guelphsSituation = static_cast<GUELPHSSITUATION>(situation);
+			else
+				Log(LogLevel::Warning) << "Guelph-Ghibelline situation option " << situationString << " is unknown, defaulting to chance.";
+		}
+		catch (const std::exception&)
+		{
+			Log(LogLevel::Warning) << "Guelph-Ghibelline situation option " << situationString << " is garbage, defaulting to chance.";
+		}
+		Log(LogLevel::Info) << "Guelph-Ghibelline situation: " << static_cast<int>(configBlock.guelphsSituation);
+	});
 	registerKeyword("shatter_empires", [this](std::istream& theStream) {
 		const auto shatterEmpiresString = commonItems::getString(theStream);
 		try

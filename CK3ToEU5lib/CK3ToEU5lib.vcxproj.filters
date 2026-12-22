@@ -4,6 +4,9 @@
     <Filter Include="Output\outHolySites">
       <UniqueIdentifier>{4132adbc-4193-40cb-b483-1bfb3447a2a8}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Mappers\ItalianFactionMapper">
+      <UniqueIdentifier>{f3d5e4c8-5d2d-432a-8de4-d59787b81f08}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Mappers\HolySiteMapper">
       <UniqueIdentifier>{e72bb9b1-586e-4f8e-a9b4-15aba77e8fdd}</UniqueIdentifier>
     </Filter>
@@ -263,6 +266,9 @@
   <ItemGroup>
     <ClCompile Include="..\CK3ToEU5\Source\Output\outHolySites\outHolySites.cpp">
       <Filter>Output\outHolySites</Filter>
+    </ClCompile>
+    <ClCompile Include="..\CK3ToEU5\Source\Mappers\ItalianFactionMapper\ItalianFactionMapper.cpp">
+      <Filter>Mappers\ItalianFactionMapper</Filter>
     </ClCompile>
     <ClCompile Include="..\CK3ToEU5\Source\Mappers\HolySiteMapper\HolySiteMapper.cpp">
       <Filter>Mappers\HolySiteMapper</Filter>
@@ -731,6 +737,9 @@
   <ItemGroup>
     <ClInclude Include="..\CK3ToEU5\Source\Output\outHolySites\outHolySites.h">
       <Filter>Output\outHolySites</Filter>
+    </ClInclude>
+    <ClInclude Include="..\CK3ToEU5\Source\Mappers\ItalianFactionMapper\ItalianFactionMapper.h">
+      <Filter>Mappers\ItalianFactionMapper</Filter>
     </ClInclude>
     <ClInclude Include="..\CK3ToEU5\Source\Mappers\HolySiteMapper\HolySiteMapper.h">
       <Filter>Mappers\HolySiteMapper</Filter>

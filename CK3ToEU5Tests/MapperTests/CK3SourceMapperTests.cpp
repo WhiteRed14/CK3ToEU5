@@ -1,5 +1,6 @@
 #include "IAmHreMapper/IAmHreMapper.h"
 #include "ShatterEmpiresMapper/ShatterEmpiresMapper.h"
+#include "ItalianFactionMapper/ItalianFactionMapper.h"
 #include "VassalSplitoffMapper/VassalSplitoffMapper.h"
 #include "gtest/gtest.h"
 #include <gmock/gmock-matchers.h>
@@ -89,4 +90,22 @@ TEST(Mappers_VassalSplitoffMapperTests, sillySensitivityIsIgnored)
 	mappers::VassalSplitoffMapper mapper2;
 	mapper2.loadMappingRules(input2);
 	EXPECT_DOUBLE_EQ(1.0, mapper2.getFactor());
+}
+
+TEST(Mappers_ItalianFactionMapperTests, tiesAreWeighedAndUnknownOnesCountNothing)
+{
+	std::stringstream input("threshold = 3 weights = { hre_member = 1 popes_ally = -2 broken = lots }");
+	mappers::ItalianFactionMapper mapper;
+	mapper.loadMappingRules(input);
+	EXPECT_EQ(3, mapper.getThreshold());
+	EXPECT_EQ(-2, mapper.getWeight("popes_ally"));
+	EXPECT_EQ(0, mapper.getWeight("broken"));
+	EXPECT_EQ(0, mapper.getWeight("theocracy"));
+	EXPECT_EQ(-1, mapper.score({"hre_member", "popes_ally", "theocracy"}));
+
+	std::stringstream input2("threshold = 0");
+	mappers::ItalianFactionMapper mapper2;
+	mapper2.loadMappingRules(input2);
+	EXPECT_EQ(1, mapper2.getThreshold()); // a score of 0 is always neutral
+	EXPECT_EQ(2, mappers::ItalianFactionMapper().getThreshold());
 }

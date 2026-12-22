@@ -109,6 +109,9 @@ class World
 	VanillaSetupLoader vanillaSetup;
 	DevelopmentManager developmentManager;
 	DiscoveryManager discoveryManager;
+	// Fork, guelphs_ghibellines = 2: location -> the faction of the vanilla 1337 country that owned it, read before filterSetup
+	// cuts CK3's lands out of vanilla's countries.
+	std::map<std::string, ItalianSide> vanillaFactionLand;
 	CountryManager countryManager;
 	LocationManager locationManager;
 	CultureManager cultureManager;

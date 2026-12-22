@@ -51,12 +51,31 @@ void EU5::World::loadEU5Installation(const Configuration& configuration)
 	vanillaSetup.loadVanillaSetup(eu5FS);
 	developmentManager.loadVanillaFormula(vanillaSetup.getDevelopment());
 	discoveryManager.loadVanillaDiscovery(vanillaSetup.getCountries()); // before filterSetup cuts CK3's lands out of them
+	{
+		// Fork (guelphs_ghibellines = 2): where vanilla's Guelphs and Ghibellines stood, also before filterSetup.
+		std::map<std::string, std::set<std::string>> vanillaOwnedLocations;
+		for (const auto& [tag, vanillaCountry]: vanillaSetup.getCountries())
+			vanillaOwnedLocations.emplace(tag, vanillaCountry.getOwnedLocations());
+		vanillaFactionLand = DiplomacyManager::mapVanillaFactionLand(vanillaSetup.getOrganizationSetup("guelphs_io"),
+			 vanillaSetup.getOrganizationSetup("ghibellines_io"),
+			 vanillaOwnedLocations);
+	}
 }
 
 void EU5::World::importVanillaWorld(const std::set<std::string>& convertedLocations, const std::set<std::string>& reservedTags)
 {
 	// Whatever CK3 didn't reach stays as Paradox made it.
 	const auto& keptTags = vanillaSetup.filterSetup(convertedLocations, reservedTags);
+	{
+		// Fork (guelphs_ghibellines): a vanilla Guelph or Ghibelline faction that survived (all its members outside CK3's map)
+		// stays, and ours of the same type goes; both are unique in EU5.
+		std::set<std::string> vanillaTypes;
+		for (const auto& organization: vanillaSetup.getInternationalOrganizations())
+			if (const auto& type = organization.getValue("type"); type)
+				vanillaTypes.insert(*type);
+		for (const auto& type: DiplomacyManager::yieldToVanillaFactions(internationalOrganizations, vanillaTypes))
+			Log(LogLevel::Info) << "<> Vanilla's " << type << " still stands; ours gives way.";
+	}
 	for (const auto& [tag, vanillaCountry]: vanillaSetup.getCountries())
 	{
 		if (!keptTags.contains(tag) || countries.contains(tag))
@@ -351,6 +370,25 @@ void EU5::World::convertDiplomacy(const CK3::World& sourceWorld, const Configura
 		mappers::RelationMapper relationMapper;
 		relationMapper.loadMappingRules("configurables/relation_map.txt");
 		diplomacyManager.importRelations(countryManager.getCountries(), sourceWorld.getMilitaryManager(), relationMapper);
+	}
+	if (config.guelphs != Configuration::GUELPHS::None)
+	{
+		// Fork: the Guelphs and Ghibellines, last, as they read the HRE, subjects, alliances and relations made above.
+		std::map<std::string, std::string> religionGroups;
+		for (const auto& [name, religion]: religionLoader.getAllReligions())
+			religionGroups.emplace(name, religion.group);
+		for (const auto& religion: cultureManager.getNewReligions())
+			religionGroups.emplace(religion.key, religion.group);
+		mappers::ItalianFactionMapper weights;
+		if (config.guelphs == Configuration::GUELPHS::Politics)
+			weights.loadMappingRules("configurables/guelphs_ghibellines.txt");
+		diplomacyManager.importItalianFactions(countryManager.getCountries(),
+			 regionManager,
+			 religionGroups,
+			 vanillaFactionLand,
+			 config.guelphs,
+			 weights);
+		internationalOrganizations = diplomacyManager.getInternationalOrganizations();
 	}
 	truces = diplomacyManager.getTruces();
 	opinions = diplomacyManager.getOpinions();

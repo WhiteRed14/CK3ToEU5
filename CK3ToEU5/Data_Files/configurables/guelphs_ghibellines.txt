@@ -1,0 +1,47 @@
+# Guelphs and Ghibellines from CK3 politics (fork).
+#
+# Read only when the launcher's "Guelphs and Ghibellines" option is "From CK3 politics" (guelphs_ghibellines = 4); the other
+# choices don't use this file.
+#
+# Who is weighed: countries EU5 lets join a faction (capital in italy_region, Christian, not the HRE's emperor). The Pope's realm
+# is always a Guelph, whatever its score: EU5 never lets PAP leave the Guelphs.
+#
+# How: each country's score is the sum of the weights of the ties below that it has. Positive leans Ghibelline (the emperor's
+# side), negative Guelph (the Pope's side). A country joins the Ghibellines with a score of at least +threshold, the Guelphs with
+# at most -threshold; everyone in between stays neutral, as vanilla leaves some Italian countries neutral. A tie left out counts 0.
+#
+# The ties, as the converter sees them after converting subjects, alliances and relations:
+#   hre_member        a member of EU5's HRE (as converted, hre_subjects included)
+#   outside_hre       not a member of EU5's HRE
+#   emperors_subject  a vassal or tributary of the emperor's country
+#   emperors_ruler    ruled by the emperor himself (a crown he holds in personal union)
+#   emperors_ally     allied with the emperor's country
+#   emperors_friend   good relations with the emperor's country, either way (relation_map.txt: friends, best friends...)
+#   emperors_rival    a rival of the emperor's country, either way
+#   popes_subject     a vassal or tributary of the Pope's realm
+#   popes_ally        allied with the Pope's realm
+#   popes_friend      good relations with the Pope's realm, either way
+#   popes_rival       a rival of the Pope's realm, either way
+#   theocracy         a theocracy itself (bishops and abbots side with Rome)
+#
+# Why these values: membership alone (+1 / -1) is a lean, not a side, so with threshold 2 an HRE member with no other tie stays
+# neutral; where CK3's Empire covers most of Italy that keeps most of it from turning Ghibelline wholesale. Being ruled by, or a
+# subject of, either power is the strongest tie (3): it decides on its own. Alliances and rivalries (2) decide with membership
+# behind them; friendships and a bishop's government (1) only add up.
+
+threshold = 2
+
+weights = {
+	hre_member = 1
+	outside_hre = -1
+	emperors_subject = 3
+	emperors_ruler = 3
+	emperors_ally = 2
+	emperors_friend = 1
+	emperors_rival = -2
+	popes_subject = -3
+	popes_ally = -2
+	popes_friend = -1
+	popes_rival = 2
+	theocracy = -1
+}

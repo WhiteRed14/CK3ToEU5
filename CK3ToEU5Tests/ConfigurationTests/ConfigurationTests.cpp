@@ -153,6 +153,8 @@ TEST(ConfigurationTests, OptionsDefaultToFronterDefaults)
 	EXPECT_EQ(Configuration::HOLYSITES::Off, configuration.configBlock.holySites);
 	EXPECT_EQ(Configuration::HOLYSITECITIES::Eminent, configuration.configBlock.holySiteCities);
 	EXPECT_EQ(Configuration::HOLYSITEBUILDINGS::Great, configuration.configBlock.holySiteBuildings);
+	EXPECT_EQ(Configuration::GUELPHS::None, configuration.configBlock.guelphs);
+	EXPECT_EQ(Configuration::GUELPHSSITUATION::Chance, configuration.configBlock.guelphsSituation);
 }
 
 TEST(ConfigurationTests, OptionsCanBeSet)
@@ -165,6 +167,8 @@ TEST(ConfigurationTests, OptionsCanBeSet)
 	configurationInput << "i_am_hre = \"4\"\n";
 	configurationInput << "shatter_hre_level = \"2\"\n";
 	configurationInput << "hre_subjects = \"4\"\n";
+	configurationInput << "guelphs_ghibellines = \"4\"\n";
+	configurationInput << "guelphs_ghibellines_situation = \"2\"\n";
 	configurationInput << "shatter_empires = \"3\"\n";
 	configurationInput << "shatter_level = \"2\"\n";
 	configurationInput << "celestial_emperor = \"4\"\n";
@@ -187,6 +191,8 @@ TEST(ConfigurationTests, OptionsCanBeSet)
 	EXPECT_EQ(Configuration::I_AM_HRE::Custom, configuration.configBlock.iAmHRE);
 	EXPECT_EQ(Configuration::SHATTER_HRE_LEVEL::Kingdom, configuration.configBlock.shatterHRELevel);
 	EXPECT_EQ(Configuration::HRESUBJECTS::DeJureHoles, configuration.configBlock.hreSubjects);
+	EXPECT_EQ(Configuration::GUELPHS::Politics, configuration.configBlock.guelphs);
+	EXPECT_EQ(Configuration::GUELPHSSITUATION::DayOne, configuration.configBlock.guelphsSituation);
 	EXPECT_EQ(Configuration::SHATTER_EMPIRES::Custom, configuration.configBlock.shatterEmpires);
 	EXPECT_EQ(Configuration::SHATTER_LEVEL::Kingdom, configuration.configBlock.shatterLevel);
 	EXPECT_EQ(Configuration::CELESTIAL::Destroy, configuration.configBlock.celestial);

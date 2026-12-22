@@ -22,10 +22,13 @@ void outBookmark(std::ostream& output, const date& startDate);
 void outScenarios(std::ostream& output, const std::string& playerTag);
 void outIncludeFile(std::ostream& output, const std::string& fileStem);
 void outEmptyFile(std::ostream& output, const std::string& fileStem);
+// Fork, guelphs_ghibellines_situation = 2: vanilla's 22_situations.txt with its commented-out Guelph-Ghibelline block switched on.
+void outActiveGuelphsSituation(std::ostream& output);
 
 void exportBookmark(const std::filesystem::path& outputName, const date& startDate, const std::string& playerTag);
 // The setup files we take from vanilla unchanged, or leave empty because everything in them belonged to vanilla countries.
-void exportPassThroughSetupFiles(const std::filesystem::path& outputName, bool vanillaDevelopment);
+// guelphsDayOne (fork): 22_situations.txt is ours, with the Guelph-Ghibelline struggle running, instead of vanilla's.
+void exportPassThroughSetupFiles(const std::filesystem::path& outputName, bool vanillaDevelopment, bool guelphsDayOne = false);
 } // namespace OUT
 
 #endif // OUT_SETUP_H
