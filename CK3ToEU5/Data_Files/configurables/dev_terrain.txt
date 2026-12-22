@@ -26,13 +26,15 @@
 # match wins": every location has exactly one vegetation, climate and topography, and all applicable values add up.
 #
 # Where the numbers come from (the user's formula, 2026-12-22): EU5 gives these traits pop capacity and development growth
-# modifiers (main_menu/common/static_modifiers/location.txt). Value = pop capacity in % / 30 + development growth in % x 0.2.
+# modifiers (in_game/common/vegetation, climates and topography; main_menu/common/static_modifiers/location.txt for coast and
+# rivers). Value = pop capacity in % / 30 + development growth in % x 0.2. Vegetation's pop capacity is a flat number in EU5
+# (farmland +100); it is counted here as that many %.
 # The pop capacity scale makes mediterranean's +150% worth +5, three times vanilla's +2 at most; the growth factor is damped:
 # taken literally (1 per 1%) it swamped everything else (arctic -26, a size 5 river +27). Vanilla's terms for comparison are in
 # brackets. These are much bigger than vanilla's on both ends: a mountain location loses 11.7 instead of 3. Tune them here.
 #
 # Measured on the Leszek 1172 save (final development of converted locations before roads; mean / at 1 or below / spread inside
-# an EU5 province): vanilla's terms 15.0 / 3408 / 8.0; choice 2 14.4 / 3547 / 8.2; choice 3 15.5 / 3198 / 8.5. EU5's own river
+# an EU5 province): vanilla's terms 15.0 / 3408 / 8.0; choice 2 14.6 / 3495 / 8.2; choice 3 15.7 / 3119 / 8.5. EU5's own river
 # term isn't in these numbers, only choice 3's difference to it. Choice 3 found a river in 6338 of 13815 converted locations
 # (11778 of 28573 on the whole map) and a lake shore beside 891.
 
@@ -62,10 +64,11 @@ climate = {
 
 topography = {
 	# flatland isn't named: it keeps vanilla's +1 (EU5 gives flatland no modifier; the formula would make it 0).
-	plateau = -2.3		# -10% pop capacity, -10% growth (vanilla -1)
-	hills = -5.8		# -25%, -25% growth (vanilla -2)
-	wetlands = -7		# -30%, -30% growth (vanilla -4)
-	mountains = -11.7	# -50%, -50% growth (vanilla -3)
+	# Only mountains change pop capacity in EU5; hills, plateau and wetlands only slow development growth.
+	plateau = -2		# -10% growth (vanilla -1)
+	hills = -5		# -25% growth (vanilla -2)
+	wetlands = -6		# -30% growth (vanilla -4)
+	mountains = -11.7	# -50% pop capacity, -50% growth (vanilla -3)
 }
 
 # coastal: +25% pop capacity, +10% growth. Vanilla: 5 x natural harbour suitability, so 0-5 and about 2.5 for a middling port.

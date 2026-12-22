@@ -763,16 +763,16 @@ whose rank differs from the defaults' run.
 | Run | Mean | ≤ 1 | Max | > 50 | Spread in a province | Herat / Karokh / Spoleto / Camerino / Kraków | Holy cities | Ranks |
 |---|---|---|---|---|---|---|---|---|
 | defaults | 15.0 | 3408 | 102 | 294 | 8.0 | 79 / 0 / 75 / 2 / 99 | 20 | 0 |
-| terrain 2 | 14.4 | 3547 | 107 | 307 | 8.2 | 81 / 0 / 69 / 0 / 102 | 20 | 0 |
-| terrain 3 | 15.5 | 3198 | 111 | 355 | 8.5 | 82 / 1 / 69 / 0 / 103 | 20 | 0 |
-| terrain 3, thresholds 2 | 15.5 | 3198 | 111 | 358 | 8.5 | the same | 21 | 220 |
+| terrain 2 | 14.6 | 3495 | 107 | 311 | 8.2 | 81 / 0 / 69 / 0 / 102 | 20 | 0 |
+| terrain 3 | 15.7 | 3119 | 111 | 359 | 8.5 | 82 / 1 / 69 / 0 / 103 | 20 | 0 |
+| terrain 3, thresholds 2 | 15.7 | 3119 | 111 | 362 | 8.5 | the same | 21 | 215 |
 | balance 2 | 14.4 | 2044 | 84 | 89 | 4.6 | 52 / 10 / 60 / 9 / 84 | 20 | 0 |
 | balance 2, thresholds 2 | 14.4 | 2044 | 84 | 91 | 4.5 | the same | 9 | 280 |
 | balance 3 | 15.0 | 1344 | 61 | 16 | 4.6 | 44 / 1 / 42 / 3 / 49 | 20 | 0 |
 | balance 4 | 15.4 | 999 | 48 | 0 | 3.9 | 43 / 10 / 48 / 18 / 48 | 20 | 0 |
 | balance 5 | 15.0 | 1341 | 48 | 0 | 4.5 | 43 / 1 / 42 / 3 / 48 | 20 | 0 |
 | all three inputs | 15.9 | 456 | 58 | 8 | 4.8 | 42 / 14 / 48 / 2 / 58 | 5 | 167 |
-| terrain 3 + balance 4 + inputs + thresholds 2 | 16.3 | 584 | 48 | 0 | 4.2 | 35 / 18 / 36 / 6 / 48 | 1 | 417 |
+| terrain 3 + balance 4 + inputs + thresholds 2 | 16.5 | 524 | 48 | 0 | 4.2 | 35 / 18 / 36 / 7 / 48 | 1 | 407 |
 
 - With every default the output is byte-identical to upstream. No new warnings in any run.
 - Terrain 3 found a river in 6338 of 13815 converted locations (11778 of 28573 on the whole map) and a lake shore beside 891.
