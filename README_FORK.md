@@ -800,7 +800,7 @@ whose rank differs from the defaults' run.
   and `ConfigurationTests.cpp`.
 
 ### Megalopolises (`megalopolises`)
-*Commit "Megalopolises" (2026-12-22).*
+*Commit `49f38b1`.*
 
 **Upstream.** EU5's rank above city is the megalopolis (`common/location_ranks`):
 - pop capacity +400 and +50%, four times the burghers and labourers wanted;
@@ -917,7 +917,7 @@ Newest first. Every change was tested with the unit tests and a full conversion 
 
 | Commit | Change | Kind |
 |---|---|---|
-| (2026-12-22) "Megalopolises" | Which places become megalopolises: `megalopolises` | Option |
+| `49f38b1` | Which places become megalopolises: `megalopolises` | Option |
 | `253a0b9` | Development: `terrain_development`, `development_balance`, `development_inputs`, `development_thresholds` | Options |
 | `cbac99b` | Who takes the Mandate of Heaven and who is in the Middle Kingdom: `celestial_emperor` 5-7, `middle_kingdom_members` | Options |
 | `a54e88f` | What countries know of the world: `discoveredBy` 3-6 | Option (new choices) |
