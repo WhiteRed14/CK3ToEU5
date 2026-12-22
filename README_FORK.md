@@ -863,7 +863,7 @@ Only the ranks of those places change (and the holy city with choice 3). No new 
 - Tests in `LocationManagerTests.cpp`, `MegalopolisMapperTests.cpp`, `BuildingTypeLoaderTests.cpp` and `ConfigurationTests.cpp`.
 
 ### Population (`population`, `population_factors`, `pop_types`)
-*Commit "Population" (2026-12-22).*
+*Commit `59b731d`.*
 
 **Upstream.** Every converted location keeps vanilla's 1337 pops: their sizes and types (peasants, burghers, nobles...) stay
 as EU5 has them, and only their culture and faith change to the converted ones. So a place CK3 built up keeps vanilla's
@@ -1008,7 +1008,7 @@ Newest first. Every change was tested with the unit tests and a full conversion 
 
 | Commit | Change | Kind |
 |---|---|---|
-| (2026-12-22) "Population" | How many people live where, and their pop types: `population`, `population_factors`, `pop_types` | Options |
+| `59b731d` | How many people live where, and their pop types: `population`, `population_factors`, `pop_types` | Options |
 | `5b68c8d` | `dev_terrain.txt`: hills, plateau and wetlands only slow growth in EU5 (smaller values) | Data fix |
 | `49f38b1` | Which places become megalopolises: `megalopolises` | Option |
 | `253a0b9` | Development: `terrain_development`, `development_balance`, `development_inputs`, `development_thresholds` | Options |
