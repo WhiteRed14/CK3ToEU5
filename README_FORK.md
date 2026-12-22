@@ -1046,7 +1046,7 @@ republics and theocracies are those the converter writes; vanilla's 1337 Europe 
 ---
 
 ### Unowned land (`uncolonize`, `uncolonize_governments`, `uncolonize_pops`)
-*Commit "Unowned land" (2026-12-22).*
+*Commit `80ab89e`.*
 
 **Upstream.** Every converted location belongs to the CK3 realm that held most of its baronies. CK3 has no empty land, so
 neither has the converted part of the map. Vanilla's 1337 setup leaves about half its peopled locations unowned (14,980 of
@@ -1190,7 +1190,7 @@ Newest first. Every change was tested with the unit tests and a full conversion 
 
 | Commit | Change | Kind |
 |---|---|---|
-| (2026-12-22) "Unowned land" | Thinly settled land left unowned, with pop countries: `uncolonize`, `uncolonize_governments`, `uncolonize_pops` | Options |
+| `80ab89e` | Thinly settled land left unowned, with pop countries: `uncolonize`, `uncolonize_governments`, `uncolonize_pops` | Options |
 | `7e0012d` | Republics and theocracies under a liege become countries: `republics_theocracies` and four more | Options |
 | `59b731d` | How many people live where, and their pop types: `population`, `population_factors`, `pop_types` | Options |
 | `5b68c8d` | `dev_terrain.txt`: hills, plateau and wetlands only slow growth in EU5 (smaller values) | Data fix |
