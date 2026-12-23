@@ -3,4 +3,5 @@
 	url = https://github.com/ParadoxGameConverters/commonItems.git
 [submodule "Fronter"]
 	path = Fronter
-	url = https://github.com/ParadoxGameConverters/Fronter.git
+	url = https://github.com/WhiteRed14/Fronter.git
+	branch = ck3toeu5-fork

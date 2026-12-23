@@ -8,6 +8,8 @@ for anyone who knows the original converter. For the converter in general, see [
 
 - **Based on upstream commit:** `e072223` ("Crystal ball-ing the eu5 version.")
 - **Fork changes:** listed in the [changelog](#changelog) below.
+- **Launcher library:** the `Fronter` submodule comes from [WhiteRed14/Fronter](https://github.com/WhiteRed14/Fronter),
+  branch `ck3toeu5-fork`: upstream Fronter `0fa9f7d` plus one fix (see [the launcher](#the-launcher-fronter)).
 - **Tests:** 699 unit tests, all passing (upstream had 532 at the base commit).
 
 ## Contents
@@ -18,6 +20,7 @@ for anyone who knows the original converter. For the converter in general, see [
   - [Cadet houses merge into their dynasty's main house](#cadet-houses-merge-into-their-dynastys-main-house)
   - [New cultures get the culture groups of all their ancestors](#new-cultures-get-the-culture-groups-of-all-their-ancestors)
   - [Rulers are placed before consorts and heirs](#rulers-are-placed-before-consorts-and-heirs)
+- [The launcher (Fronter)](#the-launcher-fronter)
 - [New launcher options](#new-launcher-options)
   - [Towns and cities (`town_ranks`)](#towns-and-cities-town_ranks)
   - [Country culture (`country_culture`)](#country-culture-country_culture)
@@ -49,7 +52,7 @@ for anyone who knows the original converter. For the converter in general, see [
   without rebuilding.
 - **Measured on a real save.** Every change was checked with the unit tests and a full conversion of a test save: an
   1140 Holy Roman Empire playthrough (later saves of it: 1169 for the holy sites, 1172 for `hre_subjects`). The numbers below come from those saves.
-- **Personal.** Nothing here has been sent upstream.
+- **Personal.** Nothing here has been sent upstream, to the converter or to Fronter.
 
 ## Summary
 
@@ -181,6 +184,24 @@ all rulers.
 
 **Code.** `CharacterManager::importRulers()`, now split into `importRuler()` and `importConsortAndHeir()`
 (`Source/EU5World/CharacterManager/`). Tests in `CharacterManagerTests.cpp`.
+
+---
+
+## The launcher (Fronter)
+
+The launcher is [Fronter](https://github.com/ParadoxGameConverters/Fronter), shared by all of Paradox Game Converters'
+converters and included as the `Fronter` git submodule. The fork points that submodule at its own Fronter fork,
+[WhiteRed14/Fronter](https://github.com/WhiteRed14/Fronter), branch `ck3toeu5-fork` (`.gitmodules`), so that Fronter
+fixes can be kept without sending them upstream. The branch is upstream Fronter `0fa9f7d` ("Update commonItems (#290)")
+plus the commits below. Fronter's own submodules (wxWidgets, commonItems) still come from ParadoxGameConverters.
+
+**Option boxes grow to fit all their choices** (Fronter commit `10cc8f3`). Upstream Fronter makes each option box as tall
+as its content (Fronter `2ca3d66`), but the bordered panel inside the box kept its fixed minimum height of 140 pixels, so
+the choices below that were cut off. Upstream's own options never needed more room; the fork's do: `celestial_emperor`
+(7 choices, two-line question) lost its last two choices, and the boxes with 5 or 6 choices (`split_vassals`,
+`megalopolises`, `discoveredBy`, `i_am_hre` and others) were at or past the edge. The panel now grows with its content
+(`Fronter/Source/Frames/Tabs/OptionBox.cpp`, `OptionBox::initializeOption()`); boxes that fit in 140 pixels keep their
+size. This is the launcher's own drawing, so it is not an option. It changes no conversion.
 
 ---
 
@@ -1278,11 +1299,19 @@ MSBuild.exe -m -p:Configuration=Release CK3ToEU5.sln
 The converter goes to `Release\CK3ToEU5\` and the launcher to `Release\ConverterFrontend.exe`. To run the tests, run
 `CK3ToEU5Tests.exe` from inside `Release-Tests\`.
 
+The `Fronter` submodule comes from the fork's own Fronter repository (see [the launcher](#the-launcher-fronter)). In a
+clone made before that change, run `git submodule sync Fronter` once, then `git submodule update --init --recursive`.
+
+The launcher reads its options and texts from `Release\Configuration\`, which the build fills from
+`CK3ToEU5/Data_Files/` (`Copy_Files.bat`). After changing `fronter-options.txt` or an `options_l_*.yml`, build again (or
+copy them there), or the launcher shows the old texts or bare keys such as `BANKSHANSA`.
+
 ## Changelog
 Newest first. Every change was tested with the unit tests and a full conversion of the test save.
 
 | Commit | Change | Kind |
 |---|---|---|
+| `FORKHASH` | Launcher: Fronter submodule moved to WhiteRed14/Fronter `ck3toeu5-fork`, whose `10cc8f3` makes option boxes grow to fit all their choices | Launcher fix |
 | `a6b2cd8` | Vanilla's banks, the Hansa and Japanese clans kept or made from CK3: `banks_hansa`, `banks_hansa_sites`, `japanese_clans` | Options |
 | `80ab89e` | Thinly settled land left unowned, with pop countries: `uncolonize`, `uncolonize_governments`, `uncolonize_pops` | Options |
 | `7e0012d` | Republics and theocracies under a liege become countries: `republics_theocracies` and four more | Options |
