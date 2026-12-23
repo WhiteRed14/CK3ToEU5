@@ -1311,7 +1311,7 @@ Newest first. Every change was tested with the unit tests and a full conversion 
 
 | Commit | Change | Kind |
 |---|---|---|
-| `FORKHASH` | Launcher: Fronter submodule moved to WhiteRed14/Fronter `ck3toeu5-fork`, whose `10cc8f3` makes option boxes grow to fit all their choices | Launcher fix |
+| `75cd447` | Launcher: Fronter submodule moved to WhiteRed14/Fronter `ck3toeu5-fork`, whose `10cc8f3` makes option boxes grow to fit all their choices | Launcher fix |
 | `a6b2cd8` | Vanilla's banks, the Hansa and Japanese clans kept or made from CK3: `banks_hansa`, `banks_hansa_sites`, `japanese_clans` | Options |
 | `80ab89e` | Thinly settled land left unowned, with pop countries: `uncolonize`, `uncolonize_governments`, `uncolonize_pops` | Options |
 | `7e0012d` | Republics and theocracies under a liege become countries: `republics_theocracies` and four more | Options |
